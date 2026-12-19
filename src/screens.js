@@ -100,7 +100,7 @@ function cabinet(){
   stack(panel('Comptes trimestriels',accounts(last||r)+(last?execution(last):''),last?'Réalisé · '+date(last.t):'Prévision d’ouverture')+
   panel('Historique annuel',annual()+note('Le déficit augmente la dette. Les intérêts portent sur le stock d’ouverture. Environ 1/24 de la dette est refinancé chaque trimestre.'))))
  }
- return t+pairs(stack(panel(g?'Gouvernement en fonction':'Affaires courantes',g?`${g.jobs.map((j,i)=>row(ministries[i],partyName(j,true))).join('')}
+ return t+deadlinesTimeline(s)+pairs(stack(panel(g?'Gouvernement en fonction':'Affaires courantes',g?`${g.jobs.map((j,i)=>row(ministries[i],partyName(j,true))).join('')}
  ${row('Soutiens extérieurs',g.outside.map(i=>partyName(i,true)).join(' ')||'Aucun')+row('Voix de confiance',seats(s,allies(g))+' / 100')}
  ${s.phase==='action'&&allies(g).includes(s.me)?btn('leave','Quitter l’accord','red wide'):''}`:'<p>Les réformes structurelles sont suspendues. Les urgences nécessitent un financement par redéploiement.</p>'+(s.phase==='formation'?btn('deal','Négocier','primary'):''),'','','coalition')+
  panel('Présidence',row(esc(s.parties[s.president].leader),partyName(s.president,true))+row('Élection',date(s.pres-1))+(s.president===s.me&&canDissolve(s)?btn('dissolve','Dissoudre l’Assemblée','red'):''))),
@@ -258,37 +258,11 @@ function goalSummary(){
 function campaignError(cost){return you().money<cost?'Fonds insuffisants.':you().spent+cost>6?'Plafond trimestriel (6 M C) atteint.':''}
 
 function partyView(){
- const p=you(),a=s.phase==='action',t=tabs(['Direction','Campagne','Relations','Presse & L’Agora','Sondages'])
+ const p=you(),a=s.phase==='action',t=tabs(['Programme & Profil','Campagne','Relations','Studio Médias & L’Agora','Sondages'])
 
  if(sub===4)return t+pairs(panel('Intentions de vote',bars(s.poll.pct)+row('Participation estimée (corps électoral)',pct(s.poll.turnout))+note('Parmi les suffrages exprimés, hors abstention. Incertitude indicative de ± '+fmt(diffSpec(s).pollErr)+' points ('+DIFFS[diffKey(s.diff)].name+'), sans garantie du résultat.'),date(s.t),'','indicators'),stack(panel('Votre trajectoire',spark('pct')+regionTable(s.poll))+panel('Débat public',climateDisplay())))
 
- if(sub===3){
-  // Presse & réseau social fictif local L'Agora
-  const inbox=s.press?.inbox||[],agora=s.press?.agora||[]
-  return t+pairs(
-   stack(
-    panel('Sollicitations presse & invitations',inbox.length?inbox.map(it=>`<div class="item">
-     <div><b>${esc(it.title)}</b><small>${esc(it.media)} · Statut : ${it.status==='open'?'En attente':it.status==='relance'?'Relance immédiate':it.status==='done'?'Traité':it.status==='deferred'?'Différé':'Clos'}</small></div>
-     ${it.status==='open'||it.status==='relance'?btn('openPress '+it.id,'Répondre','primary'):chip('Clos')}
-    </div>`).join(''):'<p class="muted">Aucune sollicitation presse ce trimestre.</p>','Interviews, questions surprises et réunions · 0 PA','','press')+
-    panel('Publier sur L’Agora (réseau fictif local)',`
-     <p class="muted">Une prise de position gratuite par trimestre. Elle modifie votre image perçue et fait réagir les autres partis, sans changer aucune loi. Répéter le même thème entraîne une usure.</p>
-     ${p.postedAgora?note('Vous avez déjà publié sur L’Agora ce trimestre.'):AGORA_THEMES.map((th,ti)=>{
-      const wear=s.press?.lastTopics?.['ag_'+th.id]||0
-      return `<div class="agoraTheme"><b>${esc(th.label)}</b> ${wear>=2?chip('Thème usé','no'):wear>=1?chip('Déjà abordé'):''}
-      <div class="btns">${th.angles.map((ang,ai)=>btn(`postAgora ${ti} ${ai}`,esc(ang.label),'soft')).join('')}</div></div>`
-     }).join('')}
-    `,'Parole publique fictive · 100 % locale','','press')
-   ),
-   stack(
-    panel('Fil de L’Agora',agora.length?agora.map(post=>`<article class="agoraPost">
-     <div class="agoraHead"><span class="agoraWho">${partyPortrait(s,post.actor,32)}<b>${esc(post.name)}</b> (${esc(post.tag)})</span><small>${date(post.t)} · ${esc(post.tone)}</small></div>
-     <p>${esc(post.text)}</p>
-     ${post.reactions?.length?`<div class="agoraReplies">${post.reactions.map(r=>`<div class="agoraReply"><i class="dot" style="--c:${esc(r.color)}"></i><span>${esc(r.text)}</span></div>`).join('')}</div>`:''}
-    </article>`).join(''):'<p class="muted">Aucune publication sur L’Agora pour le moment.</p>','Réactions politiques en Astrée')
-   )
-  )
- }
+ if(sub===3)return t+pressStudioView()
 
  if(sub===2){
   return t+`<div class="cards">${s.parties.filter(q=>q.id!==s.me).map(q=>panel(esc(q.name)+' ('+esc(q.orientation||'')+')',
@@ -323,25 +297,8 @@ function partyView(){
   )
  }
 
- // sub === 0 : Direction (distinction Programme officiel / Image perçue / Crédibilité + Fondation/Scission)
- const imgGap=p.image?round(distance(p.x,p.image)):0
- return t+pairs(
-  stack(
-   panel(esc(p.leader),`<div class="partyHero">${partyPortrait(s,s.me,68)}<div><p style="margin:0">${partyName(s.me,false,true)}</p><small><b>${p.seats} sièges</b> · ${partyStatus(p)}</small></div></div>
-    ${row('Popularité',pct(p.pop))}
-    ${row('Crédibilité',fmt(p.cred,0)+' / 100')}
-    ${row('Cohésion interne',fmt(p.coh,0)+' / 100')}
-    ${row('Écart programme / image perçue',imgGap<.35?'Aligné ('+fmt(imgGap)+')':imgGap<1?'Léger décalage ('+fmt(imgGap)+')':'Divergence marquée ('+fmt(imgGap)+')')}
-    ${imgGap>=.8?note('Vos prises de parole déplacent votre image perçue par rapport au programme officiel. Un congrès permet de réaligner la ligne.'):''}
-    <p class="muted">${esc(p.wings)}</p>
-    ${actionsBar(a?pa('rally','Réunir les adhérents'):'',a?pa('congress','Tenir un congrès',1,'soft'):'',a?btn('openFoundation','Fonder un mouvement / scission','soft'):'',btn('openShare',ic('share')+'Carte de bilan & partage','soft'))}`,'Direction','','press')+
-   panel('Trésorerie',row('Solde',fmt(p.money,2)+' M C')+row('Prochain versement',fmt(grants(p),2)+' M C')+note('À chaque clôture : 0,35 M C de socle, +0,028 M C par siège et +0,005 M C par point de cohésion (plus cotisations d’adhérents à 0 siège).'))
-  ),
-  stack(
-   panel('Objectifs de mandat',goalSummary()+note('Portez une loi jusqu’à son adoption dans chacun des trois domaines choisis.'))+
-   panel('Programme officiel et image perçue',positions(p,true),'7 niveaux par axe · ⓘ pour comprendre chaque degré','','axes')
-  )
- )
+ // sub === 0 : Atelier du Programme & Profil vivant (slogan, 3 piliers, diagnostic en direct, origine, 4 traits, surnom)
+ return t+programWorkshopView()
 }
 
 function positions(p,showImage=false){

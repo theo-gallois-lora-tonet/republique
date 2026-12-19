@@ -57,7 +57,38 @@ p{margin:8px 0 13px}small,.muted,.block{color:var(--dim);font-size:.875rem;line-
 .ibtn:hover{background:transparent}.ibtn:hover span{background:var(--nav);color:#fff;border-color:var(--nav)}
 .helpbackdrop{position:fixed;inset:0;background:#0b1c2e66;backdrop-filter:blur(2px);z-index:9990}.helpbackdrop[hidden]{display:none}
 .helppop{position:fixed;right:20px;bottom:20px;width:min(430px,calc(100vw - 24px));max-height:74dvh;overflow:auto;background:#fffdf7;color:var(--ink);border:2px solid var(--nav);border-radius:14px;padding:14px 18px 18px;box-shadow:0 18px 50px #0b1c2e4a;z-index:9999;animation:slideIn .16s ease-out both}
-.helppop[hidden]{display:none}.hpHead{justify-content:space-between;gap:10px;margin-bottom:6px}.hpEx{background:#f3efe3;border-left:3px solid var(--gold);padding:9px 12px;border-radius:5px;font-size:.9rem}
+.helppop[hidden]{display:none}.hpHead{justify-content:space-between;gap:10px;margin-bottom:6px}.hpEx{background:#f3efe3;border-left:3px solid var(--gold);padding:9px 12px;border-radius:5px;font-size:.9rem}.hpFoot{margin-top:10px}
+/* Fiches ⓘ Niveau 2 (POUR / CONTRE / CE QUI VA SE PASSER / QUI RÉAGIT) & Aperçus d'impact */
+.deepGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.deepCard{border-radius:10px;padding:13px 15px;border:1px solid var(--border);background:#fafaf8}
+.deepCard ul{margin:6px 0 0;padding-left:18px;font-size:.91rem}.deepCard li{margin:4px 0}.deepCard p{margin:6px 0 0;font-size:.91rem}
+.deepLbl{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.12em;padding:2px 8px;border-radius:4px;margin-bottom:4px}
+.deepCard.isPro{background:#eef8f4;border-color:#b8dece}.deepCard.isPro .deepLbl{background:#cdece0;color:#0e5242}
+.deepCard.isCon{background:#fdf2f4;border-color:#ecc6cd}.deepCard.isCon .deepLbl{background:#f7d9df;color:#8a283d}
+.deepCard.isOut{background:#f0f5fa;border-color:#c6d7e8}.deepCard.isOut .deepLbl{background:#d8e6f3;color:#12385c}
+.deepCard.isReact{background:#fdf8ed;border-color:#e6d5af}.deepCard.isReact .deepLbl{background:#f4e3bd;color:#784d10}
+.deepTip{background:#10283f;color:#f7f1e1;border-left:4px solid var(--gold2);border-radius:9px;padding:12px 15px;font-size:.92rem;margin:12px 0 14px}
+.impactRow{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+.impTag{display:inline-flex;align-items:center;gap:4px;font-size:.76rem;font-weight:700;padding:3px 8px;border-radius:99px}
+.impCost{background:#edf1f4;color:#274059}.impUp{background:#e1f4ec;color:var(--green)}.impDown{background:#fae9ec;color:var(--red)}.impRisk{background:#fdf2db;color:#85510f}
+/* Frise chronologique des échéances + Atelier Programme + Studio Médias */
+.frisePanel{margin-bottom:18px;background:#fffdf8;border-color:#ddd4c1}
+.friseRail{display:flex;gap:12px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:6px 2px 8px;scrollbar-width:thin}
+.friseNode{flex:0 0 228px;background:#fff;border:1px solid var(--border);border-top:3px solid var(--ink);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:5px}
+.friseNode.isUrgent{border-top-color:var(--red);background:#fff9f9}
+.friseTop{display:flex;align-items:center;justify-content:space-between;gap:6px}.friseDate{font-size:.78rem;font-weight:700;color:var(--dim)}.friseCta{margin-top:auto}
+.atelierSlogan{display:flex;gap:10px;align-items:flex-end}.atelierSlogan label{flex:1;margin:0}
+.pillarGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 14px}
+.pillarCard{background:#fffdf8;border:1px solid #dfd6c1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.pillarTop{display:flex;align-items:center;justify-content:space-between;gap:4px}.pillarCard button{margin-top:auto}
+.diagBox{background:#f5f7f9;border:1px solid #d9e1e7;border-radius:10px;padding:12px 14px;margin:10px 0}
+.traitList{display:grid;gap:8px;margin:10px 0 14px}.traitRow .line{border:0;padding:4px 0}
+.studioHeader{display:flex;align-items:center;gap:14px;background:#f7f5ee;border:1px solid #e3dac6;border-radius:10px;padding:10px 12px}
+.toneGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 10px}
+.toneBtn{display:block;text-align:left;background:#fff;border:1px solid var(--border);border-radius:9px;padding:9px 11px;min-height:56px;font-weight:400}
+.toneBtn b{display:block;font-size:.9rem}.toneBtn.chosen{border-color:var(--ink);background:#eef4f9;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.reviewList{display:grid;gap:10px;margin-top:8px}.reviewCard{display:flex;align-items:flex-start;gap:11px;background:#fffdf8;border:1px solid #e2dac9;border-radius:9px;padding:10px 12px}
+.reviewCard p{margin:4px 0 0;font-size:.9rem}
 
 /* Rythme des 3 premiers trimestres */
 .paceStrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;background:#fffdf7;border:1px solid #e1d8c5;border-radius:10px;padding:10px 14px}
@@ -272,7 +303,8 @@ dialog.big{width:960px}dialog::backdrop{background:#0b1c2ed1;backdrop-filter:blu
 @media(max-width:980px){
  .inside{flex-wrap:wrap;gap:0;padding:6px 3% 0}.deskNav{order:3;flex:0 0 100%;justify-content:space-between;min-height:48px}
  .navbtn{flex-direction:column;gap:4px;padding:6px;min-width:72px;font-size:.85rem}
- .deskLayout,.cols,.dealgrid,.cards.twoCards,.selSlots,.fbGrid,.q4Grid,.paceStrip{grid-template-columns:minmax(0,1fr)}
+ .deskLayout,.cols,.dealgrid,.cards.twoCards,.selSlots,.fbGrid,.q4Grid,.paceStrip,.deepGrid,.pillarGrid,.toneGrid{grid-template-columns:minmax(0,1fr)}
+ .atelierSlogan{flex-direction:column;align-items:stretch}
  .form.three{grid-template-columns:minmax(0,1fr)}
 }
 

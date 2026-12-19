@@ -3,7 +3,7 @@ import {readFileSync as read, writeFileSync, mkdirSync, copyFileSync, existsSync
 // URL publique de base (modifiable ici ou via la variable d'environnement SITE_URL lors du passage sur domaine personnalisé)
 export const SITE_URL=(process.env.SITE_URL||'https://republique-astree.vercel.app').replace(/\/+$/,'')
 
-const modules=['legacy-v1','data','content','economy','opinion','coalition','parliament','territories','press','events','stories','bots','portraits','figures','game','share']
+const modules=['legacy-v1','data','content','economy','opinion','coalition','parliament','territories','press','events','stories','bots','portraits','figures','info-sheets','game','share']
 const js=name=>read('src/'+name+'.js','utf8')
 export const engine=modules.map(js).join('\n')
 
@@ -11,7 +11,7 @@ export function build(){
  let style=read('src/style.css','utf8').replace(/ASSET\(([\w.-]+)\)/g,(_,name)=>'url(data:'+(name.endsWith('webp')?'image/webp':'font/woff')+';base64,'+read('assets/'+name).toString('base64')+')')
  const licenses=['dm-sans','lora'].map(font=>read('assets/'+font+'-OFL.txt','utf8')).join('\n')
  style+='\n/* '+licenses+' */'
- const code=engine+'\n'+['atlas','interface','strategy','screens','browser'].map(js).join('\n')
+ const code=engine+'\n'+['atlas','press-studio','interface','strategy','screens','browser'].map(js).join('\n')
  new Function(code)
 
  const title='République · Jeu de stratégie politique dans la République d’Astrée'

@@ -28,17 +28,34 @@ function closeInfo(){
  lastInfoTrigger=null
 }
 function openInfo(helpKey,trigger=null){
- const h=dynamicHelpContent(helpKey)
+ const h=typeof getInfoSheet==='function'?getInfoSheet(s,helpKey):dynamicHelpContent(helpKey)
  if(!helpPop)return
  lastInfoTrigger=trigger||document.activeElement
  helpPop.innerHTML=`<div class="hpHead"><strong>${esc(h.title)}</strong>${btn('closeInfo','×','icon smallIcon')}</div>
   <p>${esc(h.short)}</p>
   ${h.example?`<p class="hpEx">${esc(h.example)}</p>`:''}
-  ${h.detail?`<details><summary>En savoir plus</summary><p>${h.detail}</p></details>`:''}`
+  <div class="hpFoot">${btn('infoDeep '+helpKey,'En savoir plus →','primary wide')}</div>`
  if(helpBackdrop)helpBackdrop.hidden=false
  document.body.classList.add('helpOpen')
  helpPop.hidden=false
  helpPop.querySelector('button')?.focus({preventScroll:true})
+}
+function openInfoDeep(helpKey){
+ const h=getInfoSheet(s,helpKey)
+ closeInfo()
+ popup='infoDeep'
+ show(esc(h.title),`
+  <p class="dossierLead">${esc(h.short)}</p>
+  ${h.example?`<p class="hpEx">${esc(h.example)}</p>`:''}
+  <div class="deepGrid">
+   <div class="deepCard isPro"><span class="deepLbl">POUR</span><ul>${(h.pros||[]).map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></div>
+   <div class="deepCard isCon"><span class="deepLbl">CONTRE</span><ul>${(h.cons||[]).map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></div>
+   <div class="deepCard isOut"><span class="deepLbl">CE QUI VA SE PASSER</span><p>${esc(h.outcomes||'')}</p></div>
+   <div class="deepCard isReact"><span class="deepLbl">QUI RÉAGIT</span><p>${esc(h.reactors||'')}</p></div>
+  </div>
+  ${h.tip?`<div class="deepTip"><b>Conseil tactique :</b> ${esc(h.tip)}</div>`:''}
+  ${btn('close','Compris','primary wide')}
+ `,true)
 }
 function render(reset=true){
  closeInfo()
@@ -199,8 +216,11 @@ function pressModal(id){
  const it=s.press?.inbox?.find(x=>x.id===id)
  if(!it)return
  popup='press'
+ const jPort=it.media.includes('Radio')?'fig_radio':'fig_courrier'
+ const jName=it.media.includes('Radio')?'Thomas Lefèvre':'Élodie Chassagne'
  if(it.status==='relance'&&it.followup){
   show('Relance · '+esc(it.media),`
+   <div class="partyHero">${portraitSvg(jPort,{size:52,accent:'#b84055',label:jName})}<div><b>${esc(jName)}</b><small>${esc(it.media)} · Relance directe</small></div></div>
    <p class="muted">Votre première réponse : <i>${esc(it.dodgeQuote)}</i></p>
    <div class="briefing"><h3>Relance du journaliste</h3><p>${esc(it.followup.prompt)}</p></div>
    ${it.followup.options.map((opt,oi)=>`<div class="project">${btn(`pressAct ${it.id} followup ${oi}`,esc(opt.label),'primary wide')}<small>${esc(opt.quote)}</small></div>`).join('')}
@@ -209,12 +229,14 @@ function pressModal(id){
   return
  }
  show(esc(it.title),`
-  ${small(esc(it.media)+' · '+esc(it.context))}
+  <div class="partyHero">${portraitSvg(jPort,{size:52,accent:'#9c6d27',label:jName})}<div><b>${esc(jName)}</b><small>${esc(it.media)} · ${esc(it.context)}</small></div></div>
   <div class="briefing"><p>${esc(it.prompt)}</p></div>
-  ${note('Répondre à la presse est gratuit (0 PA) et ne modifie aucune loi ni aucun budget. Votre réponse déplace votre image perçue, votre crédibilité et fait réagir les autres partis.')}
+  <div class="eyebrow">Choisir le ton de votre réponse</div>
+  <div class="toneGrid">${STUDIO_TONES.map(tn=>`<button type="button" class="toneBtn ${pressTone===tn.id?'chosen':''}" data-a="setModalTone ${tn.id} ${it.id}"><b>${esc(tn.label)}</b><small>${esc(tn.desc)}</small></button>`).join('')}</div>
+  ${note('Répondre à la presse est gratuit (0 PA) et ne modifie aucune loi ni aucun budget. Le fond + le ton façonnent votre image perçue, votre crédibilité et la revue de presse à chaud.')}
   ${it.options.map((opt,oi)=>`<div class="project">${btn(`pressAct ${it.id} answer ${oi}`,esc(opt.label),opt.dodge?'soft wide':'primary wide')}<small>${esc(opt.quote)}${opt.dodge?' · <b>Risque de relance immédiate</b>':''}</small></div>`).join('')}
   ${actionsBar(it.canDefer?btn(`pressAct ${it.id} defer 0`,'Différer au trimestre suivant','soft'):'',btn(`pressAct ${it.id} decline 0`,'Décliner l’invitation','text'),btn(`pressAct ${it.id} silence 0`,'Garder le silence','text'))}
- `)
+ `,true)
 }
 function brevalModal(){
  const b=s.terr?.breval
@@ -337,9 +359,15 @@ function programModal(){
  if(pickerTarget===null)pickerTarget=0
  show('Programme électoral · Choisir 3 engagements',measurePicker({mode:'program',selected:edit})+btn('promise','Publier le programme · 1 PA','primary wide',unique(edit)?'':'Choisissez trois mesures distinctes.'),true)
 }
+function pillarModal(){
+ popup='pillar'
+ if(pickerTarget===null)pickerTarget=0
+ show('Atelier du programme · Choisir vos 3 piliers',measurePicker({mode:'program',selected:edit})+btn('savePillars','Enregistrer mes 3 piliers (0 PA)','primary wide',unique(edit)?'':'Choisissez trois mesures distinctes.'),true)
+}
 function refreshActivePicker(){
  if(modal.open&&popup==='deal')deal()
  else if(modal.open&&popup==='program')programModal()
+ else if(modal.open&&popup==='pillar')pillarModal()
  else render(false)
 }
 function applyQuizAnswers(){
@@ -364,6 +392,7 @@ function click(a,trigger=null){
  case 'close':close();break
  case 'closeInfo':closeInfo();break
  case 'info':openInfo(v,trigger);break
+ case 'infoDeep':openInfoDeep(v);break
  case 'home':goto('home');break
  case 'quickStart':{
   const fresh=create({...defaults,seed:seed(),mode:2,scenario:-1,diff:'standard',me:0,custom:clone(profiles[0])})
@@ -432,6 +461,8 @@ function click(a,trigger=null){
    deal()
   }else if(popup==='program'){
    edit[slot]=v;pickerTarget=(slot+1)%3;programModal()
+  }else if(popup==='pillar'){
+   edit[slot]=v;pickerTarget=(slot+1)%3;pillarModal()
   }
   break}
  case 'mtag':mTag=v||'';refreshActivePicker();break
@@ -444,13 +475,24 @@ function click(a,trigger=null){
  case 'localAct':dispatch('localChoice',j,true);break
  case 'openPress':pressModal(v);break
  case 'pressAct':{
-  const prevOpen=s.press?.inbox?.find(x=>x.id===v)
-  const next=reduce(s,command(s,'press',{id:v,action:w,choice:Number(z)||0}))
+  const next=reduce(s,command(s,'press',{id:v,action:w,choice:Number(z)||0,tone:pressTone}))
   s=next;save();sound()
   const updated=s.press?.inbox?.find(x=>x.id===v)
   if(updated&&updated.status==='relance'){pressModal(v);render(false)}
-  else{close();render(false);notify(w==='defer'?'Sollicitation reportée.':w==='answer'||w==='followup'?'Prise de parole enregistrée.':'Sollicitation close.')}
+  else{close();render(false);notify(w==='defer'?'Sollicitation reportée.':w==='answer'||w==='followup'?'Prise de parole enregistrée (revue de presse disponible).':'Sollicitation close.')}
   break}
+ case 'setModalTone':pressTone=v||'pedagogique';pressModal(w);break
+ case 'setTone':pressTone=v||'pedagogique';render(false);break
+ case 'studioFmt':studioFormat=v||'conference';render(false);break
+ case 'studioTheme':studioTheme=j;studioAngle=0;render(false);break
+ case 'studioAngle':studioAngle=j;render(false);break
+ case 'studioReg':studioRegion=j;render(false);break
+ case 'launchStudio':dispatch('pressStudio',{formatId:studioFormat,themeIdx:studioTheme,angleIdx:studioAngle,toneId:pressTone,regionIdx:studioRegion},true);break
+ case 'saveSlogan':{
+  const val=$('[data-k="sloganEdit"]')?.value||''
+  dispatch('updateProgram',{slogan:val},true);break}
+ case 'pickPillar':ensureV3(s);edit=s.profile.pillars.slice();pickerTarget=j;pillarModal();break
+ case 'savePillars':dispatch('updateProgram',{pillars:edit},true);break
  case 'postAgora':dispatch('agora',{themeIdx:j,angleIdx:Number(w)},true);break
  case 'closeTurn':confirmTurn();break
  case 'law':editLaw(v);break

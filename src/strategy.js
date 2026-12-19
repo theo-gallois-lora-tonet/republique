@@ -329,10 +329,10 @@ function measurePicker(ctx){
    }
    return `<div class="measureRow ${isSel?'isSelected':''}">
     <div class="measureInfo">
-     <div class="measureHead"><strong>${esc(p.title)}</strong>${chip(areas[p.area])}${inLaw?chip('En vigueur','yes'):inPending?chip('Promulguée'):''}${p.revision?chip('67 voix'):''}${p.risky?chip('Libertés / Cour','no'):''}</div>
+     <div class="measureHead"><strong>${esc(p.title)}</strong>${chip(areas[p.area])}${inLaw?chip('En vigueur','yes'):inPending?chip('Promulguée'):''}${p.revision?chip('67 voix'):''}${p.risky?chip('Libertés / Cour','no'):''}${infoBtn('pol-'+p.id,'Fiche complète · '+p.title)}</div>
      <p>${esc(p.desc)}</p>
+     ${impactPreview({ap:1,money:measureCostLabel(p),up:Object.entries(p.fx).filter(([,v])=>v>0).slice(0,2).map(([k])=>effects[k]||k),down:Object.entries(p.fx).filter(([,v])=>v<0).slice(0,1).map(([k])=>effects[k]||k),risk:p.risky?'Cour à 150 %':p.revision?'67 voix':''})}
      <div class="measureFacts">
-      <span><b>Coût :</b> ${measureCostLabel(p)}</span>
       <span><b>Bénéficiaires :</b> ${groups[p.focus]}</span>
       <span><b>Délai :</b> ${p.lag?p.lag+' trim. travaux':'Immédiat'}${p.lag>1?' (+1 trim. prép.)':''}</span>
       <span><b>Zone :</b> ${zoneNames}</span>

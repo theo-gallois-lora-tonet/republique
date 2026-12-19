@@ -57,7 +57,38 @@ p{margin:8px 0 13px}small,.muted,.block{color:var(--dim);font-size:.875rem;line-
 .ibtn:hover{background:transparent}.ibtn:hover span{background:var(--nav);color:#fff;border-color:var(--nav)}
 .helpbackdrop{position:fixed;inset:0;background:#0b1c2e66;backdrop-filter:blur(2px);z-index:9990}.helpbackdrop[hidden]{display:none}
 .helppop{position:fixed;right:20px;bottom:20px;width:min(430px,calc(100vw - 24px));max-height:74dvh;overflow:auto;background:#fffdf7;color:var(--ink);border:2px solid var(--nav);border-radius:14px;padding:14px 18px 18px;box-shadow:0 18px 50px #0b1c2e4a;z-index:9999;animation:slideIn .16s ease-out both}
-.helppop[hidden]{display:none}.hpHead{justify-content:space-between;gap:10px;margin-bottom:6px}.hpEx{background:#f3efe3;border-left:3px solid var(--gold);padding:9px 12px;border-radius:5px;font-size:.9rem}
+.helppop[hidden]{display:none}.hpHead{justify-content:space-between;gap:10px;margin-bottom:6px}.hpEx{background:#f3efe3;border-left:3px solid var(--gold);padding:9px 12px;border-radius:5px;font-size:.9rem}.hpFoot{margin-top:10px}
+/* Fiches ⓘ Niveau 2 (POUR / CONTRE / CE QUI VA SE PASSER / QUI RÉAGIT) & Aperçus d'impact */
+.deepGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.deepCard{border-radius:10px;padding:13px 15px;border:1px solid var(--border);background:#fafaf8}
+.deepCard ul{margin:6px 0 0;padding-left:18px;font-size:.91rem}.deepCard li{margin:4px 0}.deepCard p{margin:6px 0 0;font-size:.91rem}
+.deepLbl{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.12em;padding:2px 8px;border-radius:4px;margin-bottom:4px}
+.deepCard.isPro{background:#eef8f4;border-color:#b8dece}.deepCard.isPro .deepLbl{background:#cdece0;color:#0e5242}
+.deepCard.isCon{background:#fdf2f4;border-color:#ecc6cd}.deepCard.isCon .deepLbl{background:#f7d9df;color:#8a283d}
+.deepCard.isOut{background:#f0f5fa;border-color:#c6d7e8}.deepCard.isOut .deepLbl{background:#d8e6f3;color:#12385c}
+.deepCard.isReact{background:#fdf8ed;border-color:#e6d5af}.deepCard.isReact .deepLbl{background:#f4e3bd;color:#784d10}
+.deepTip{background:#10283f;color:#f7f1e1;border-left:4px solid var(--gold2);border-radius:9px;padding:12px 15px;font-size:.92rem;margin:12px 0 14px}
+.impactRow{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+.impTag{display:inline-flex;align-items:center;gap:4px;font-size:.76rem;font-weight:700;padding:3px 8px;border-radius:99px}
+.impCost{background:#edf1f4;color:#274059}.impUp{background:#e1f4ec;color:var(--green)}.impDown{background:#fae9ec;color:var(--red)}.impRisk{background:#fdf2db;color:#85510f}
+/* Frise chronologique des échéances + Atelier Programme + Studio Médias */
+.frisePanel{margin-bottom:18px;background:#fffdf8;border-color:#ddd4c1}
+.friseRail{display:flex;gap:12px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:6px 2px 8px;scrollbar-width:thin}
+.friseNode{flex:0 0 228px;background:#fff;border:1px solid var(--border);border-top:3px solid var(--ink);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:5px}
+.friseNode.isUrgent{border-top-color:var(--red);background:#fff9f9}
+.friseTop{display:flex;align-items:center;justify-content:space-between;gap:6px}.friseDate{font-size:.78rem;font-weight:700;color:var(--dim)}.friseCta{margin-top:auto}
+.atelierSlogan{display:flex;gap:10px;align-items:flex-end}.atelierSlogan label{flex:1;margin:0}
+.pillarGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 14px}
+.pillarCard{background:#fffdf8;border:1px solid #dfd6c1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.pillarTop{display:flex;align-items:center;justify-content:space-between;gap:4px}.pillarCard button{margin-top:auto}
+.diagBox{background:#f5f7f9;border:1px solid #d9e1e7;border-radius:10px;padding:12px 14px;margin:10px 0}
+.traitList{display:grid;gap:8px;margin:10px 0 14px}.traitRow .line{border:0;padding:4px 0}
+.studioHeader{display:flex;align-items:center;gap:14px;background:#f7f5ee;border:1px solid #e3dac6;border-radius:10px;padding:10px 12px}
+.toneGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 10px}
+.toneBtn{display:block;text-align:left;background:#fff;border:1px solid var(--border);border-radius:9px;padding:9px 11px;min-height:56px;font-weight:400}
+.toneBtn b{display:block;font-size:.9rem}.toneBtn.chosen{border-color:var(--ink);background:#eef4f9;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.reviewList{display:grid;gap:10px;margin-top:8px}.reviewCard{display:flex;align-items:flex-start;gap:11px;background:#fffdf8;border:1px solid #e2dac9;border-radius:9px;padding:10px 12px}
+.reviewCard p{margin:4px 0 0;font-size:.9rem}
 
 /* Rythme des 3 premiers trimestres */
 .paceStrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;background:#fffdf7;border:1px solid #e1d8c5;border-radius:10px;padding:10px 14px}
@@ -272,7 +303,8 @@ dialog.big{width:960px}dialog::backdrop{background:#0b1c2ed1;backdrop-filter:blu
 @media(max-width:980px){
  .inside{flex-wrap:wrap;gap:0;padding:6px 3% 0}.deskNav{order:3;flex:0 0 100%;justify-content:space-between;min-height:48px}
  .navbtn{flex-direction:column;gap:4px;padding:6px;min-width:72px;font-size:.85rem}
- .deskLayout,.cols,.dealgrid,.cards.twoCards,.selSlots,.fbGrid,.q4Grid,.paceStrip{grid-template-columns:minmax(0,1fr)}
+ .deskLayout,.cols,.dealgrid,.cards.twoCards,.selSlots,.fbGrid,.q4Grid,.paceStrip,.deepGrid,.pillarGrid,.toneGrid{grid-template-columns:minmax(0,1fr)}
+ .atelierSlogan{flex-direction:column;align-items:stretch}
  .form.three{grid-template-columns:minmax(0,1fr)}
 }
 
@@ -4886,6 +4918,237 @@ function quarterChecklist(s){
  return items
 }
 
+// Système ⓘ à 2 niveaux (Niveau 1 : résumé 2 phrases + « En savoir plus → » ;
+// Niveau 2 : fiche structurée POUR / CONTRE / CE QUI VA SE PASSER / QUI RÉAGIT + Conseil tactique)
+// + Aperçus d'impact avant action (PA, budget, flèches ▲/▼, risques).
+
+const DEEP_SHEETS={
+ bureau:{
+  pros:['Vue consolidée de votre rôle, de votre majorité et de l’urgence prioritaire du trimestre.','Consulter la carte, les jauges et les 54 mesures reste intégralement gratuit (0 PA).'],
+  cons:['Ignorer un dossier prioritaire ou une échéance de coalition dégrade tension ou confiance sans vous prévenir davantage.'],
+  outcomes:'Chaque action consomme vos 3 PA trimestriels ; à la clôture, les 8 autres partis agissent puis les textes inscrits passent au vote.',
+  reactors:'Votre majorité, l’opposition parlementaire, les territoires touchés et la presse observent vos priorités dès le premier tour.',
+  tip:'Traitez d’abord les actions obligatoires (checklist rouge), puis utilisez vos PA restants sur une loi ou le terrain avant de clore.'
+ },
+ dossier:{
+  pros:['Un arbitrage rapide (1 PA) apaise la tension locale et ancre votre leadership sans attendre un vote de loi.','Les dossiers locaux améliorent votre implantation régionale et votre crédibilité.'],
+  cons:['Certaines réponses engagent des crédits ponctuels ou déclenchent une promesse suivie par la presse (comme à Bréval).'],
+  outcomes:'En majorité, la décision engage l’exécutif immédiatement. En opposition ou à 0 siège, elle produit un effet d’opinion et de pression publique sans toucher le Trésor.',
+  reactors:'Les syndicats, les maires de la région concernée et les rédactions nationales réagissent dès la clôture.',
+  tip:'Vérifiez toujours la case « Compétence & rôle » : sur un dossier industriel comme Bréval, combinez prise de position et loi avec clause emploi.'
+ },
+ inbox:{
+  pros:['Répondre aux interviews (0 PA) forge votre image perçue et renforce votre dynamique sans coûter de budget.','Vous pouvez décliner ou reporter une invitation si le moment est mal choisi.'],
+  cons:['Une esquive entraîne une relance immédiate du journaliste ; répéter le même thème use votre audience.'],
+  outcomes:'Une déclaration ne modifie jamais la loi ni le budget, mais déplace votre image perçue et crée des promesses vérifiées plus tard.',
+  reactors:'Les journalistes (Courrier d’Astrée, Radio Astrée), L’Agora et les partis proches ou opposés commentent immédiatement.',
+  tip:'Choisissez un ton Pédagogique pour sécuriser la crédibilité, Rassembleur avant une coalition, ou Offensif en campagne.'
+ },
+ hemicycle:{
+  pros:['Les 100 députés reflètent fidèlement les rapports de force proportionnels ; former un groupe (≥ 5 sièges) ouvre la priorité d’ordre du jour.','Les seuils clairs (51 / 67) permettent de bâtir des majorités texte par texte.'],
+  cons:['Sous 51 voix, gouverner exige des compromis durables ; à 0 siège, aucun dépôt ni vote en séance n’est autorisé.'],
+  outcomes:'Une loi ordinaire passe si au moins 51 députés sont présents (abstentions incluses) et si les Pour dépassent strictement les Contre.',
+  reactors:'Les 9 formations votent selon leur utilité sur le texte, leur confiance envers vous et leur discipline interne (risque de dissidents si cohésion basse).',
+  tip:'Avant de déposer un texte serré, vérifiez le décompte estimé et négociez un soutien ponctuel (1 PA) avec un groupe charnière.'
+ },
+ voteRule:{
+  pros:['Une abstention compte dans le quorum des 51 présents sans s’ajouter aux Contre : une majorité relative peut faire passer une loi.','Voter en séance ne consomme aucun PA.'],
+  cons:['En cas d’égalité parfaite (ex. 25 Pour / 25 Contre), le texte est automatiquement rejeté.'],
+  outcomes:'Un texte adopté est promulgué (sauf contrôle de la Cour constitutionnelle ou nouvelle lecture demandée par la Présidence).',
+  reactors:'Les groupes minoritaires peuvent proposer un amendement en séance ou contester un texte adopté lors de leur campagne.',
+  tip:'Si un vote s’annonce trop juste, un amendement d’intensité ou de financement peut faire basculer un groupe hésitant.'
+ },
+ coalition:{
+  pros:['Gouverner donne la maîtrise du budget annuel, des décrets d’urgence et d’une capacité d’exécution pleine.','Un soutien extérieur vote la confiance et le budget tout en gardant sa liberté sur les lois ordinaires.'],
+  cons:['Chaque engagement du pacte est daté : tout retard coûte 13 points de confiance ; deux ruptures peuvent renverser le cabinet.'],
+  outcomes:'Le premier envoi d’offre coûte 1 PA (3 tours max). Réponses, contre-offres et vote d’investiture sont gratuits.',
+  reactors:'Les partenaires vérifient les portefeuilles, la ligne budgétaire, les trois engagements et leur jauge de confiance envers vous.',
+  tip:'Évitez les promesses longues (chantiers > 3 trim.) sur un pacte court (4 trim.), et étudiez toujours la contre-offre.'
+ },
+ trust:{
+  pros:['Une confiance élevée (> 65) débloque les accords de coalition, les soutiens ponctuels de loi et les médiations rapides.','Les causes datées montrent exactement pourquoi une relation progresse ou se dégrade.'],
+  cons:['La confiance n’efface pas les divergences idéologiques : un partenaire amical peut rejeter un texte contraire à son électorat.'],
+  outcomes:'Les médiations, compromis tenus et tons rassembleurs font monter la jauge ; attaques publiques et promesses rompues la font chuter.',
+  reactors:'Les chefs de partis et les 13 personnalités non partisanes mémorisent vos actes dans la durée.',
+  tip:'Séparez toujours proximité (axes) et confiance (comportement) : une médiation (1 PA) suffit souvent à franchir le seuil de 44/100.'
+ },
+ budget:{
+  pros:['Un budget équilibré ou maîtrisé contient la dette, calme les taux de refinancement et rassure les partenaires gestionnaires.','La priorité aux services soutient la qualité des hôpitaux, écoles et transports.'],
+  cons:['Un budget rejeté bascule le pays en régime provisoire (3/12es) : toute nouvelle dépense non redéployée devient impossible.'],
+  outcomes:'Le déficit trimestriel s’ajoute intégralement à la dette ; environ 1/24 du stock est refinancé chaque trimestre au taux en vigueur.',
+  reactors:'La Banque d’Astrée (Benoît Vasseur), le patronat, les syndicats et vos partenaires scrutent le ratio dette / PIB.',
+  tip:'Évitez de cumuler plusieurs chantiers lourds simultanément quand la capacité de chantier ou le ratio dette/PIB dépasse 95 %.'
+ },
+ map:{
+  pros:['L’atlas réunit les 6 régions d’Astrée et les 4 voisins (Lydor, Valmont, Maréa, Sévérie) avec 9 couches sociales et électorales.','Zoom, pan, vue liste et motifs graphiques garantissent une lecture complète sur ordinateur comme sur mobile.'],
+  cons:['Négliger une région en alerte (ex. Bassin du Nord) alimente la mobilisation locale et érode vos intentions de vote.'],
+  outcomes:'Chaque scrutin législatif archive les scores régionaux réels ; les campagnes et projets ciblés font évoluer la carte trimestre après trimestre.',
+  reactors:'Les barons régionaux (maires, sénateurs), entreprises locales et électeurs réagissent aux investissements et crises de leur territoire.',
+  tip:'Cliquez aussi sur les 4 pays voisins autour d’Astrée pour suivre les enjeux gaziers, portuaires, hospitaliers et frontaliers.'
+ },
+ press:{
+  pros:['Le Studio Médias et L’Agora façonnent votre image perçue, mobilisent vos soutiens et permettent de lancer des thèmes.','La revue de presse à chaud révèle immédiatement comment vos propos sont reçus.'],
+  cons:['Un discours en contradiction avec vos votes ou votre ligne réduit la crédibilité ; répéter un même thème crée une usure rapide.'],
+  outcomes:'Les prises de parole déplacent votre image sur les axes, alimentent votre dynamique électorale et déclenchent des réponses des autres partis.',
+  reactors:'Élodie Chassagne (Le Courrier), Thomas Lefèvre (Radio Astrée), Salomé Béranger (L’Agora) et les 8 formations concurrentes.',
+  tip:'Variez vos thèmes d’un trimestre à l’autre et alignez votre ton avec votre situation (majorité vs opposition).'
+ },
+ foundation:{
+  pros:['Permet de créer un mouvement sur mesure avec vos propres axes, priorités, nom, couleur et ancrage régional.','Offre une vraie trajectoire d’outsider (format Percée ou scission en carrière).'],
+  cons:['Exige des prérequis réels (soutiens locaux, adhérents, trésorerie, crédibilité) avec un véritable risque d’échec si lancé trop tôt.'],
+  outcomes:'En cas de scission réussie, votre ancien parti continue d’exister en autonomie ; à 0 siège, visez les 4 % nationaux aux législatives.',
+  reactors:'Les députés proches peuvent rallier votre mouvement ; la coalition sortante peut perdre sa majorité si vous franchissez le seuil.',
+  tip:'Préparez votre comité local (1 PA · 0,5 M C) tant que tous les voyants de faisabilité ne sont pas au vert.'
+ },
+ migration:{
+  pros:['Permet d’ajuster finement visas de travail, études, instruction d’asile, intégration, répartition territoriale et frontières.','Distingue rigoureusement résidents totaux, population active et électeurs inscrits.'],
+  cons:['Les mesures unilatérales ou excessives peuvent provoquer des tensions sur le logement, les métiers en tension ou les libertés.'],
+  outcomes:'Les flux agissent sur l’emploi (métiers en tension), l’attractivité universitaire, les délais d’asile et la pression locale selon les régions.',
+  reactors:'Les communes d’accueil, les hôpitaux, les entreprises et l’Union de Sévérie sur la frontière orientale.',
+  tip:'Combinez répartition territoriale ou intégration avec toute hausse des flux pour éviter de surcharger Grand-Val.'
+ },
+ neighbors:{
+  pros:['Les coopérations (Lydor, Valmont, Maréa) soutiennent le commerce, les ports, la recherche et la formation médicale.','La sobriété diplomatique rend chaque incident frontalier directement lisible.'],
+  cons:['Les chocs gaziers (Lydor) ou frontaliers (Sévérie) pèsent sur les prix de l’énergie, l’industrie du Nord ou les communes d’accueil.'],
+  outcomes:'Des événements ciblés apparaissent dans l’actualité et sur l’atlas lorsqu’un dossier extérieur touche concrètement Astrée.',
+  reactors:'Les régions limitrophes (Nord, Hautes-Terres, Azurine, Plaines) et les formations souverainistes ou coopératives.',
+  tip:'Diversifiez les capacités énergétiques et portuaires avant une renégociation gazière avec le Lydor.'
+ },
+ indicators:{
+  pros:['Suivi transparent en glissement annuel (inflation, croissance) et séparation entre effets comptables certains et interprétations.','Les tendances aident à anticiper l’humeur des électeurs avant les scrutins.'],
+  cons:['Les sondages comportent toujours une marge d’erreur réelle (± 1,5 à ± 4 pts selon la difficulté).'],
+  outcomes:'Revenu réel des ménages, chômage, services et tension sociale pèsent ensemble sur la popularité gouvernementale et les élections.',
+  reactors:'Les six catégories socio-économiques réagissent différemment à l’inflation, aux impôts et aux services publics.',
+  tip:'Au bilan trimestriel, comparez toujours le bloc « Effets certains » (comptes) et le bloc « Interprétations » (opinion).'
+ },
+ axes:{
+  pros:['Sept nuances précises (−3 à +3) donnent à votre parti une identité claire et des alliances réalistes.','Les extrêmes galvanisent leur socle militant sur leurs thèmes clés.'],
+  cons:['Plus une position est extrême, plus les lignes rouges se durcissent avec le reste de l’Assemblée.'],
+  outcomes:'Aucune position extrême ne permet de contourner la Constitution (51 voix pour gouverner, 67 pour réviser, contrôle de la Cour).',
+  reactors:'Chaque modification en Congrès recalcule votre orientation, votre image perçue et les jauges de confiance.',
+  tip:'Utilisez le questionnaire en 6 dilemmes ou les aides ⓘ sur chaque axe pour trouver un équilibre cohérent.'
+ },
+ picker:{
+  pros:['Un seul sélecteur unifié pour les 54 lois, les accords de coalition et votre programme électoral.','Recherche insensible aux accents et par synonymes (« hopital », « écologie », « redistribution », « Bréval »).'],
+  cons:['Un texte voté avec travaux longs mobilise la capacité de chantier limitée du pays et peut être décalé si elle sature.'],
+  outcomes:'Vous pouvez simuler intensité, financement, durée et clause emploi avant de déposer (le dépôt seul coûte 1 PA).',
+  reactors:'La table des votes estimés affiche immédiatement quels groupes soutiennent ou rejettent la rédaction choisie.',
+  tip:'Consultez la fiche « En savoir plus → » d’une mesure pour voir ses Pour, Contre et réactions avant d’investir 1 PA.'
+ },
+ deadline_leg:{
+  pros:['Renouvelle les 100 députés à la proportionnelle nationale (seuil 4 %, D’Hondt) et archive la carte électorale réelle.','C’est l’opportunité décisive de passer majoritaire ou d’entrer à l’Assemblée en mode Percée.'],
+  cons:['Les textes encore en file d’attente non votés deviennent caducs ; un bilan économique dégradé sanctionne la majorité sortante.'],
+  outcomes:'À l’issue du scrutin, un bilan détaillé (avec carte PNG partageable) s’affiche avant la formation d’une nouvelle majorité.',
+  reactors:'L’ensemble du corps électoral des 6 régions arbitre selon votre crédibilité, votre implantation locale et vos promesses tenues.',
+  tip:'Quatre trimestres avant le scrutin, publiez vos 3 engagements électoraux, tenez des meetings dans vos régions clés et évitez les promesses non tenues.'
+ },
+ deadline_pres:{
+  pros:['Un mandat de 20 trimestres conférant la promulgation, la saisie de la Cour, une nouvelle lecture et le droit de dissolution.','Qualifie les deux premiers au second tour si personne n’atteint 50 %.'],
+  cons:['Ne donne pas la maîtrise directe du budget (qui reste au gouvernement et à l’Assemblée).'],
+  outcomes:'Entre les deux tours, les candidats éliminés peuvent donner ou non une consigne de vote qui influence leurs électeurs sans les contraindre.',
+  reactors:'Les chefs de partis et l’électorat national jugent votre stature (Envergure) et votre crédibilité personnelle.',
+  tip:'Soignez votre crédibilité (> 60) et votre image nationale deux trimestres avant la présidentielle.'
+ },
+ deadline_budget:{
+  pros:['Autorise officiellement les dépenses et recettes de l’exercice annuel selon votre cap (Équilibre, Services ou Maîtrise).'],
+  cons:['En cas de rejet, le pays tombe en régime provisoire (3/12es) bloquant tout financement nouveau hors redéploiement.'],
+  outcomes:'Le texte est inscrit d’office à la séance du trimestre ; le Premier ministre doit choisir son orientation avant de clore.',
+  reactors:'Vos alliés de coalition, la Banque d’Astrée et l’opposition jugent immédiatement la soutenabilité budgétaire.',
+  tip:'Choisissez « Priorité aux services » si la dette est sous 85 %, ou « Maîtrise » si les taux et le déficit s’emballent.'
+ }
+}
+
+// Construit dynamiquement une fiche structurée Niveau 1 + Niveau 2 pour n'importe quelle clé (notion, axe, échéance ou des 54 lois)
+function getInfoSheet(s,key){
+ // 1. Mesure politique parmi les 54 lois : pol-<id>
+ if(key.startsWith('pol-')){
+  const id=key.slice(4),p=policies[id]
+  if(p){
+   const zNames=p.zones.length===6?'tout le pays (6 régions)':p.zones.map(z=>REGION_DATA[z].name).join(', ')
+   const fxList=Object.entries(p.fx).map(([k,v])=>(effects[k]||k)+(v>0?' ▲':' ▼'))
+   const pros=[
+    `Cible prioritairement : ${groups[p.focus]} (${areas[p.area]}).`,
+    fxList.length?'Effets directs attendus : '+fxList.join(' · ')+'.':'Effet ciblé sur le domaine '+areas[p.area]+'.'
+   ]
+   if(p.cost<0)pros.push(`Apporte une recette estimée de +${fmt(Math.abs(p.cost))} Md C / an pour réduire le déficit.`)
+   if(CLAUSE_ELIGIBLE.includes(p.id))pros.push('Compatible avec la clause contraignante de maintien de l’emploi (+12 % coût, décisive sur Bréval).')
+
+   const cons=[]
+   if(p.cost>0)cons.push(`Coût de référence : ${fmt(p.cost)} Md C${p.once?' (versement unique)':' / an'}, pesant sur la dette sauf financement compensé.`)
+   if(p.lag>0)cons.push(`Délai de chantier de ${p.lag} trimestre(s) (${p.admin} unités de capacité mobilisées)${p.lag>1?' + 1 trim. de préparation':''}.`)
+   if(p.risky)cons.push('À pleine intensité (150 %), risque de censure par la Cour constitutionnelle sur les libertés.')
+   if(p.revision)cons.push('Exige une majorité constitutionnelle qualifiée de 67 voix sur 100.')
+   if(p.conflict&&policies[p.conflict])cons.push(`Incompatible avec la mesure « ${policies[p.conflict].title} ».`)
+   if(!cons.length)cons.push('Peut susciter l’opposition des groupes éloignés de votre orientation sur cet axe.')
+
+   const nearParties=s?s.parties.filter(q=>q.seats>0&&q.x[p.axis]*p.side>=0).slice(0,4).map(q=>q.tag):[]
+   const farParties=s?s.parties.filter(q=>q.seats>0&&q.x[p.axis]*p.side<=-2).slice(0,4).map(q=>q.tag):[]
+   return {
+    key,title:p.title,
+    short:p.desc+' ('+areas[p.area]+' · '+zNames+').',
+    example:`Coût réf. : ${p.cost<0?'+'+fmt(Math.abs(p.cost))+' Md C recette':fmt(p.cost)+' Md C'+(p.once?' unique':'/an')} · Délai : ${p.lag?p.lag+' trim.':'immédiat'}.`,
+    pros,cons,
+    outcomes:`Une fois déposée (1 PA) puis votée à l’Assemblée${p.revision?' (67 voix)':' (quorum 51)'}, la mesure s’applique sur ${zNames}${p.life?' pendant '+p.life+' trimestres':' de façon pérenne'}.`,
+    reactors:`Bénéficiaires directs : ${groups[p.focus]}.${nearParties.length?' Favorables probables : '+nearParties.join(', ')+'.':''}${farParties.length?' Opposants probables : '+farParties.join(', ')+'.':''}`,
+    tip:p.lag>1?'Déposez ce chantier tôt dans la législature afin d’en récolter les effets avant les élections.':p.cost>2?'Envisagez un financement par contribution temporaire si votre dette/PIB dépasse 90 %.':'Testez l’intensité (50 % / 100 % / 150 %) dans le simulateur pour sécuriser la majorité en séance.'
+   }
+  }
+ }
+
+ // 2. Niveau d'axe : axis-<i>-<l>
+ if(key.startsWith('axis-')){
+  const [,ai,li]=key.split('-').map(Number)
+  const h=axisHelp[ai]?.[li]
+  if(h)return {
+   key,title:axes[ai].join(' / ')+' · '+axisLabels[ai][li],
+   short:h.sense,
+   example:'Exemple concret : '+h.example,
+   pros:[h.pro],
+   cons:[h.risk],
+   outcomes:'Cette position oriente vos électeurs naturels, les calculs d’utilité sur les 54 lois et votre proximité avec les 8 autres partis.',
+   reactors:'Les partis proches sur cet axe facilitent vos coalitions ; les formations opposées durcissent leurs lignes rouges.',
+   tip:'Les positions extrêmes (−3 ou +3) renforcent la mobilisation militante mais restent toujours soumises aux seuils constitutionnels (51 et 67 voix).'
+  }
+ }
+
+ // 3. Notions clés et échéances
+ const base=HELP[key]||{
+  title:key==='deadline_leg'?'Élections législatives':key==='deadline_pres'?'Élection présidentielle':key==='deadline_budget'?'Vote du budget annuel':'Information',
+  short:DEEP_SHEETS[key]?.outcomes||'Explication contextuelle de la règle.',
+  detail:''
+ }
+ const deep=DEEP_SHEETS[key]||{
+  pros:['Permet d’éclairer votre décision avant d’engager vos points d’action.'],
+  cons:['Un choix mal séquencé peut réduire vos marges de manœuvre au trimestre suivant.'],
+  outcomes:base.detail||base.short,
+  reactors:'Votre majorité, vos adversaires parlementaires et l’opinion publique d’Astrée.',
+  tip:'Comparez toujours les effets immédiats et les conséquences à moyen terme avant de valider.'
+ }
+ let example=''
+ if(s){
+  const p=s.parties[s.me]
+  if(key==='hemicycle')example=p.seats>=51?`Avec ${p.seats} sièges, votre groupe détient la majorité absolue.`:p.seats>0?`Avec ${p.seats} sièges (${partyStatus(p)}), il vous manque ${51-p.seats} voix pour atteindre 51.`:`Avec 0 siège, visez le seuil national de 4 % aux prochaines législatives (${date(s.leg-1)}).`
+  else if(key==='voteRule')example='25 Pour, 24 Contre et 2 abstentions = 51 présents → la loi passe. À 25 Pour et 25 Contre → rejetée.'
+  else if(key==='budget'||key==='deadline_budget')example=`Dette actuelle : ${fmt(s.m.debt,2)} Md C (${fmt(debtPct(s.m))} % du PIB). Coupon moyen : ${fmt(s.m.coupon,2)} %.`
+  else if(key==='dossier')example=s.gov?`Gouvernement : ${s.parties[s.gov.pm].leader} (${seats(s,allies(s.gov))} voix). Vous êtes ${inPower(s)?'en majorité':'en opposition'}.`:'Pays en affaires courantes.'
+  else if(key==='migration')example=`${fmt(s.demo.residents/1e6,2)} M résidents · ${fmt(s.demo.residents*s.demo.activeShare/1e6,2)} M actifs · ${fmt(s.demo.voters/1e6,2)} M électeurs.`
+  else if(key==='deadline_leg')example=`Prochaines législatives : ${date(s.leg-1)} (dans ${Math.max(0,s.leg-s.t)} trimestre(s)).`
+  else if(key==='deadline_pres')example=`Prochaine présidentielle : ${date(s.pres-1)} (dans ${Math.max(0,s.pres-s.t)} trimestre(s)).`
+ }
+ return {key,title:base.title,short:base.short,detail:base.detail,example,...deep}
+}
+
+// Aperçu d'impact compact avant action (coût PA/budget, flèches ▲/▼, risque)
+function impactPreview(spec={}){
+ const tags=[]
+ if(spec.ap!==undefined)tags.push(`<span class="impTag impCost">${spec.ap} PA</span>`)
+ if(spec.money)tags.push(`<span class="impTag impCost">${esc(spec.money)}</span>`)
+ if(spec.up)for(const u of spec.up)tags.push(`<span class="impTag impUp">▲ ${esc(u)}</span>`)
+ if(spec.down)for(const d of spec.down)tags.push(`<span class="impTag impDown">▼ ${esc(d)}</span>`)
+ if(spec.risk)tags.push(`<span class="impTag impRisk">⚠ ${esc(spec.risk)}</span>`)
+ return tags.length?`<div class="impactRow" aria-label="Aperçu d’impact">${tags.join('')}</div>`:''
+}
+
 function log(s,title,body,type='pays'){
  s.news.unshift({title,body,t:s.t,type});s.news.length=Math.min(220,s.news.length)
 }
@@ -5819,6 +6082,184 @@ function neighborInspectorHtml(nbId){
  `,'Pays voisin · Relations extérieures','','neighbors')
 }
 
+// V3 Jalon 3 : Studio Médias (ton + fond + revue de presse à chaud), Atelier du Programme & Personnalité,
+// et Frise chronologique des échéances structurantes.
+
+function deadlinesTimeline(s){
+ const p=you(),g=s.gov
+ const items=[]
+ if(s.phase==='formation'){
+  items.push({when:date(s.t),tag:'En cours',urgent:true,title:'Investiture du gouvernement',sub:'51 voix requises · 3 offres max',help:'coalition',action:'deal',cta:'Négocier'})
+ }
+ if(g&&(s.provisional||s.budgetYear<Math.floor(s.t/4))){
+  items.push({when:date(s.t),tag:g.pm===s.me?'Obligatoire':'Session',urgent:g.pm===s.me&&!s.budget,title:'Budget annuel '+(2027+Math.floor(s.t/4)),sub:s.budget?'Proposé : '+frames[s.budget.frame]:'Orientation à arbitrer avant clôture',help:'deadline_budget',action:'page gov 1',cta:'Budget'})
+ }
+ const nextPledge=g?.pledges?.find(q=>q.status==='ouvert')
+ if(nextPledge){
+  const rem=nextPledge.due-s.t
+  items.push({when:date(nextPledge.due),tag:rem<=0?'Dernier délai':'Dans '+rem+' trim.',urgent:rem<=1,title:'Engagement : '+policies[nextPledge.id].title,sub:'Accord de coalition (−13 confiance si rompu)',help:'coalition',action:'law '+nextPledge.id,cta:'Préparer'})
+ }
+ if(s.terr?.breval?.stage>=1&&!s.terr.breval.resolved){
+  const rem=Math.max(0,s.terr.breval.resolveAt-s.t)
+  items.push({when:date(s.terr.breval.resolveAt),tag:'Dans '+rem+' trim.',urgent:rem<=1,title:'Décision FerroNord (Bréval)',sub:'1 450 emplois · clause emploi & rail',help:'dossier',action:'openBreval',cta:'Dossier'})
+ }
+ const legRem=Math.max(0,s.leg-s.t),presRem=Math.max(0,s.pres-s.t)
+ items.push({when:date(s.pres-1),tag:'Dans '+presRem+' trim.',urgent:presRem<=2,title:'Présidentielle',sub:'Mandat 20 trim. · duel si < 50 %',help:'deadline_pres',action:'page party 1',cta:'Préparer'})
+ items.push({when:date(s.leg-1),tag:'Dans '+legRem+' trim.',urgent:legRem<=2,title:'Législatives (100 sièges)',sub:p.seats===0?'Objectif seuil 4 %':'Proportionnelle · D’Hondt',help:'deadline_leg',action:'page party 1',cta:'Campagne'})
+
+ return `<section class="panel frisePanel">
+  <div class="panelHelp">${infoBtn('deadline_leg','Comprendre les échéances')}</div>
+  ${small('Frise chronologique · Échéances structurantes')}
+  <div class="friseRail">${items.map(it=>`<div class="friseNode ${it.urgent?'isUrgent':''}">
+   <div class="friseTop"><span class="friseDate">${esc(it.when)}</span>${chip(esc(it.tag),it.urgent?'no':'')}${infoBtn(it.help,'Détail · '+it.title)}</div>
+   <b>${esc(it.title)}</b>
+   <small>${esc(it.sub)}</small>
+   ${btn(it.action,esc(it.cta),'soft friseCta')}
+  </div>`).join('')}</div>
+ </section>`
+}
+
+function programDiagnostic(s){
+ ensureV3(s)
+ const p=you(),pillars=s.profile.pillars||[]
+ const pols=pillars.map(id=>policies[id]).filter(Boolean)
+ const totalCost=round(sum(pols.map(x=>x.once?x.cost/4:x.cost)))
+ const alignScore=pols.length?sum(pols.map(x=>limit(65+p.x[x.axis]*x.side*12,18,98)))/pols.length:70
+ const coherence=Math.round(limit(alignScore,18,98))
+ const coveredZones=new Set(pols.flatMap(x=>x.zones)).size
+ const partnerFit=s.parties.filter(q=>q.id!==s.me&&q.seats>0).filter(q=>pols.every(x=>q.x[x.axis]*x.side>=-1)).map(q=>q.tag)
+ return {totalCost,coherence,coveredZones,partnerFit}
+}
+
+function programWorkshopView(){
+ ensureV3(s)
+ const p=you(),a=s.phase==='action'
+ const diag=programDiagnostic(s)
+ const tn=computeTraitsAndNickname(s)
+ const orig=ORIGINS.find(o=>o.id===s.profile.originId)||ORIGINS[0]
+ const env=computeEnvergure(s)
+ const imgGap=p.image?round(distance(p.x,p.image)):0
+
+ return pairs(
+  stack(
+   panel('Atelier du programme & cap politique',`
+    <div class="atelierSlogan">
+     ${input('sloganEdit','Votre slogan / cap public (modifiable librement)',s.profile.slogan,90)}
+     ${btn('saveSlogan','Enregistrer le cap (0 PA)','primary')}
+    </div>
+    <div class="eyebrow" style="margin-top:14px">Vos 3 piliers phares</div>
+    <div class="pillarGrid">${s.profile.pillars.map((pid,idx)=>{
+     const pol=policies[pid]
+     return `<div class="pillarCard">
+      <div class="pillarTop"><small>Pilier #${idx+1}</small>${pol?infoBtn('pol-'+pol.id,'Fiche · '+pol.title):''}</div>
+      <b>${pol?esc(pol.title):'—'}</b>
+      <small>${pol?esc(areas[pol.area])+' · '+measureCostLabel(pol):''}</small>
+      ${btn('pickPillar '+idx,'Changer ce pilier','soft')}
+     </div>`
+    }).join('')}</div>
+    <div class="diagBox">
+     <div class="eyebrow">Diagnostic en direct du programme</div>
+     <div class="kpiGrid smallKpi">
+      <div class="kpiTile"><span>Cohérence axes</span><strong class="${diag.coherence>=70?'good':diag.coherence<45?'bad':''}">${diag.coherence}/100</strong></div>
+      <div class="kpiTile"><span>Impact budg.</span><strong>${signed(diag.totalCost,1)} Md/an</strong></div>
+      <div class="kpiTile"><span>Portée carte</span><strong>${diag.coveredZones}/6 rég.</strong></div>
+      <div class="kpiTile"><span>Alliés naturels</span><strong style="font-size:.86rem">${diag.partnerFit.length?diag.partnerFit.slice(0,3).join(', '):'Ciblé'}</strong></div>
+     </div>
+     <small class="muted">${diag.coherence>=70?'Vos trois piliers sont solidement alignés avec votre ligne officielle : vos interventions médias gagnent en crédibilité.':'Écart notable entre vos piliers et vos cinq axes : ajustez un pilier ou tenez un Congrès pour réaligner votre ligne.'}</small>
+    </div>
+    ${impactPreview({ap:1,up:['Réaligne ligne & image'],risk:'Coût crédibilité proportionnel au revirement'})}
+    ${a?pa('congress','Tenir un congrès (réviser les 5 axes)',1,'soft wide'):''}
+   `,'Atelier du programme','','axes')+
+   panel('Programme officiel et image perçue',positions(p,true)+(imgGap>=.8?note('Écart programme / image perçue ('+fmt(imgGap)+') : vos sorties médiatiques déplacent la perception publique.'):''),'7 niveaux par axe · ⓘ → En savoir plus','','axes')
+  ),
+  stack(
+   panel('Personnalité, origine & traits dynamiques',`
+    <div class="partyHero">${partyPortrait(s,s.me,72)}<div>
+     <div class="eyebrow">Envergure niveau ${env.level}/5 · ${esc(env.title)}</div>
+     <b>${esc(p.leader)}</b>
+     <small>Surnom de presse : <b>« ${esc(tn.nickname)} »</b></small>
+     <small>Origine : <b>${esc(orig.name)}</b> (${esc(orig.tag)})</small>
+    </div></div>
+    <p class="muted">${esc(orig.desc)} <i>${esc(orig.bonus)}</i></p>
+    <div class="traitList">${tn.traits.map(tr=>`<div class="traitRow">
+     <div class="line"><span><b>${esc(tr.label)}</b> <small>${esc(tr.desc)}</small></span><strong>${tr.value}/100</strong></div>
+     <div class="track"><i style="width:${tr.value}%;--c:${tr.value>=65?'#146653':tr.value>=45?'#2965a4':'#a86814'}"></i></div>
+    </div>`).join('')}</div>
+    ${actionsBar(a?pa('rally','Réunir les adhérents',1,'soft'):'',a?btn('openFoundation','Fonder / scission','soft'):'',btn('openShare',ic('share')+'Carte de bilan','primary'))}
+   `,'Identité vivante · évolue selon vos actes','','press')+
+   panel('Trésorerie & objectifs de mandat',`
+    ${row('Solde partisan',fmt(p.money,2)+' M C')}
+    ${row('Prochain versement',fmt(grants(p),2)+' M C')}
+    ${goalSummary()}
+   `)
+  )
+ )
+}
+
+function pressStudioView(){
+ ensureV3(s)
+ const p=you(),a=s.phase==='action'
+ const inbox=s.press?.inbox||[],agora=s.press?.agora||[],rev=s.press?.lastReview
+ const curFmt=STUDIO_FORMATS.find(f=>f.id===studioFormat)||STUDIO_FORMATS[0]
+ const curTone=STUDIO_TONES.find(t=>t.id===pressTone)||STUDIO_TONES[0]
+ const curTheme=AGORA_THEMES[studioTheme]||AGORA_THEMES[0]
+ const curAngle=curTheme.angles[studioAngle]||curTheme.angles[0]
+ const wear=s.press?.lastTopics?.['st_'+curTheme.id]||0
+ const alreadyStudio=(s.press?.lastStudioT??-10)>=s.t
+ const studioErr=!a?'Attendez la phase d’action.':alreadyStudio?'Déjà une sortie Studio Médias ce trimestre.':p.ap<curFmt.ap?'PA insuffisants.':p.money<curFmt.cost?'Fonds insuffisants.':p.spent+curFmt.cost>6?'Plafond trimestriel atteint.':''
+
+ return pairs(
+  stack(
+   panel('Studio Médias · Conférence, entretien, tribune & terrain',`
+    <div class="studioHeader">${themeVignetteSvg('medias',120,74)}<div>
+     <p style="margin:0">Choisissez un <b>format</b>, un <b>sujet</b> et un <b>ton</b> pour peser sur l’opinion. Les rédactions publient une revue de presse à chaud juste après.</p>
+    </div></div>
+    <div class="eyebrow" style="margin-top:10px">1. Format d’intervention</div>
+    <div class="chipRow chipRail">${STUDIO_FORMATS.map(f=>btn('studioFmt '+f.id,f.label+(f.ap?' · 1 PA':' · 0 PA'),'chipBtn '+(studioFormat===f.id?'on':''))).join('')}</div>
+    <small class="muted" style="margin:4px 0 10px">${esc(curFmt.desc)}</small>
+    <div class="eyebrow">2. Thème & position (fond)</div>
+    <div class="chipRow chipRail">${AGORA_THEMES.map((th,ti)=>btn('studioTheme '+ti,th.label,'chipBtn '+(studioTheme===ti?'on':''))).join('')}</div>
+    ${wear>=2?note('Thème déjà très répété récemment : usure médiatique active (portée réduite).',true):''}
+    <div class="quizOpts" style="margin:8px 0 12px">${curTheme.angles.map((ang,ai)=>`<button type="button" class="quizOpt ${studioAngle===ai?'chosen':''}" data-a="studioAngle ${ai}"><span>${esc(ang.label)}</span><small>« ${esc(ang.text)} »</small></button>`).join('')}</div>
+    ${studioFormat==='terrain'?`<div class="eyebrow">Région du discours</div><div class="chipRow chipRail" style="margin-bottom:10px">${REGION_DATA.map((rg,ri)=>btn('studioReg '+ri,rg.short,'chipBtn '+(studioRegion===ri?'on':''))).join('')}</div>`:''}
+    <div class="eyebrow">3. Ton de l’intervention</div>
+    <div class="toneGrid">${STUDIO_TONES.map(tn=>`<button type="button" class="toneBtn ${pressTone===tn.id?'chosen':''}" data-a="setTone ${tn.id}"><b>${esc(tn.label)}</b><small>${esc(tn.desc)}</small></button>`).join('')}</div>
+    ${impactPreview({
+     ap:curFmt.ap,
+     money:curFmt.cost?fmt(curFmt.cost,2)+' M C':'',
+     up:[curTone.cred>0?'Crédibilité':'Dynamique',studioFormat==='terrain'?'Ancrage '+REGION_DATA[studioRegion].short:'Image perçue'],
+     down:curTone.cred<0?['Crédibilité / Adversaires']:[],
+     risk:wear>=2?'Usure thématique active':Math.sign(p.x[curTheme.axis])&&Math.sign(p.x[curTheme.axis])!==curAngle.dir?'Écart avec votre ligne officielle':''
+    })}
+    ${btn('launchStudio',ic('mic')+'Lancer : '+curFmt.label+' ('+curTone.label+')','primary wide',studioErr)}
+   `,'Studio Médias · 1 sortie / trimestre','','press')+
+   panel('Sollicitations presse & invitations (0 PA)',inbox.length?inbox.map(it=>`<div class="item">
+    <div class="partyHero" style="margin:0">${portraitSvg(it.media.includes('Radio')?'fig_radio':'fig_courrier',{size:42,accent:'#9c6d27',label:it.media})}<div><b>${esc(it.title)}</b><small>${esc(it.media)} · ${it.status==='open'?'En attente':it.status==='relance'?'Relance immédiate':it.status==='done'?'Traité':'Clos'}</small></div></div>
+    ${it.status==='open'||it.status==='relance'?btn('openPress '+it.id,'Répondre','primary'):chip('Clos')}
+   </div>`).join(''):'<p class="muted">Aucune sollicitation presse en attente ce trimestre.</p>','Interviews et questions surprises · choix du fond + du ton','','press')
+  ),
+  stack(
+   rev?panel('Revue de presse à chaud · '+esc(rev.format),`
+    <p class="briefing"><b>${esc(rev.theme)}</b> · Ton ${esc(rev.tone)}<br>${esc(rev.quote)}</p>
+    <div class="reviewList">${rev.items.map(r=>`<div class="reviewCard">${portraitSvg(r.portrait,{size:44,accent:'#10283f',label:r.author})}<div><b>${esc(r.author)}</b> <small>${esc(r.media)}</small><p>${esc(r.text)}</p></div></div>`).join('')}</div>
+   `,date(rev.t)+' · Réactions immédiates des rédactions'):'',
+   panel('Publier sur L’Agora (0 PA · 1/trim.)',`
+    <p class="muted">Prise de position gratuite sur le réseau fictif local. Déplace votre image perçue et déclenche des réactions partisanes.</p>
+    ${p.postedAgora?note('Vous avez déjà publié sur L’Agora ce trimestre.'):AGORA_THEMES.map((th,ti)=>{
+     const w=s.press?.lastTopics?.['ag_'+th.id]||0
+     return `<div class="agoraTheme"><b>${esc(th.label)}</b> ${w>=2?chip('Thème usé','no'):w>=1?chip('Déjà abordé'):''}
+     <div class="btns">${th.angles.map((ang,ai)=>btn(`postAgora ${ti} ${ai}`,esc(ang.label),'soft')).join('')}</div></div>`
+    }).join('')}
+   `,'Réseau public local','','press'),
+   panel('Fil de L’Agora',agora.length?agora.map(post=>`<article class="agoraPost">
+    <div class="agoraHead"><span class="agoraWho">${partyPortrait(s,post.actor,32)}<b>${esc(post.name)}</b> (${esc(post.tag)})</span><small>${date(post.t)} · ${esc(post.tone)}</small></div>
+    <p>${esc(post.text)}</p>
+    ${post.reactions?.length?`<div class="agoraReplies">${post.reactions.map(r=>`<div class="agoraReply"><i class="dot" style="--c:${esc(r.color)}"></i><span>${esc(r.text)}</span></div>`).join('')}</div>`:''}
+   </article>`).join(''):'<p class="muted">Aucune publication sur L’Agora pour le moment.</p>','Réactions en Astrée')
+  )
+ )
+}
+
 const $=q=>document.querySelector(q),root=$('#root'),modal=$('#modal'),helpPop=$('#helpPop'),helpBackdrop=$('#helpBackdrop')
 let s=null,page='home',sub=0,edit=null,options=null,setupStep=1,quizAnswers=[1,1,1,1,1,0],settings={volume:25,sound:false,size:1,reduced:false,fast:false,tips:true}
 let picking=0,guide=0,activeGroup=0,localError='',mapMode='poll',mapLayer='party',mapDisplayMode='map',mapHighlightLaw='',mSearch='',mArea=-1,mTag='',pickerTarget=null,foundDraft=null,feedbackPage='bureau',portraitFilter='all',figureFilter='all',figureView='grid',pressTone='pedagogique',studioFormat='conference',studioTheme=0,studioAngle=0,studioRegion=0
@@ -6501,10 +6942,10 @@ function measurePicker(ctx){
    }
    return `<div class="measureRow ${isSel?'isSelected':''}">
     <div class="measureInfo">
-     <div class="measureHead"><strong>${esc(p.title)}</strong>${chip(areas[p.area])}${inLaw?chip('En vigueur','yes'):inPending?chip('Promulguée'):''}${p.revision?chip('67 voix'):''}${p.risky?chip('Libertés / Cour','no'):''}</div>
+     <div class="measureHead"><strong>${esc(p.title)}</strong>${chip(areas[p.area])}${inLaw?chip('En vigueur','yes'):inPending?chip('Promulguée'):''}${p.revision?chip('67 voix'):''}${p.risky?chip('Libertés / Cour','no'):''}${infoBtn('pol-'+p.id,'Fiche complète · '+p.title)}</div>
      <p>${esc(p.desc)}</p>
+     ${impactPreview({ap:1,money:measureCostLabel(p),up:Object.entries(p.fx).filter(([,v])=>v>0).slice(0,2).map(([k])=>effects[k]||k),down:Object.entries(p.fx).filter(([,v])=>v<0).slice(0,1).map(([k])=>effects[k]||k),risk:p.risky?'Cour à 150 %':p.revision?'67 voix':''})}
      <div class="measureFacts">
-      <span><b>Coût :</b> ${measureCostLabel(p)}</span>
       <span><b>Bénéficiaires :</b> ${groups[p.focus]}</span>
       <span><b>Délai :</b> ${p.lag?p.lag+' trim. travaux':'Immédiat'}${p.lag>1?' (+1 trim. prép.)':''}</span>
       <span><b>Zone :</b> ${zoneNames}</span>
@@ -6707,7 +7148,7 @@ function cabinet(){
   stack(panel('Comptes trimestriels',accounts(last||r)+(last?execution(last):''),last?'Réalisé · '+date(last.t):'Prévision d’ouverture')+
   panel('Historique annuel',annual()+note('Le déficit augmente la dette. Les intérêts portent sur le stock d’ouverture. Environ 1/24 de la dette est refinancé chaque trimestre.'))))
  }
- return t+pairs(stack(panel(g?'Gouvernement en fonction':'Affaires courantes',g?`${g.jobs.map((j,i)=>row(ministries[i],partyName(j,true))).join('')}
+ return t+deadlinesTimeline(s)+pairs(stack(panel(g?'Gouvernement en fonction':'Affaires courantes',g?`${g.jobs.map((j,i)=>row(ministries[i],partyName(j,true))).join('')}
  ${row('Soutiens extérieurs',g.outside.map(i=>partyName(i,true)).join(' ')||'Aucun')+row('Voix de confiance',seats(s,allies(g))+' / 100')}
  ${s.phase==='action'&&allies(g).includes(s.me)?btn('leave','Quitter l’accord','red wide'):''}`:'<p>Les réformes structurelles sont suspendues. Les urgences nécessitent un financement par redéploiement.</p>'+(s.phase==='formation'?btn('deal','Négocier','primary'):''),'','','coalition')+
  panel('Présidence',row(esc(s.parties[s.president].leader),partyName(s.president,true))+row('Élection',date(s.pres-1))+(s.president===s.me&&canDissolve(s)?btn('dissolve','Dissoudre l’Assemblée','red'):''))),
@@ -6865,37 +7306,11 @@ function goalSummary(){
 function campaignError(cost){return you().money<cost?'Fonds insuffisants.':you().spent+cost>6?'Plafond trimestriel (6 M C) atteint.':''}
 
 function partyView(){
- const p=you(),a=s.phase==='action',t=tabs(['Direction','Campagne','Relations','Presse & L’Agora','Sondages'])
+ const p=you(),a=s.phase==='action',t=tabs(['Programme & Profil','Campagne','Relations','Studio Médias & L’Agora','Sondages'])
 
  if(sub===4)return t+pairs(panel('Intentions de vote',bars(s.poll.pct)+row('Participation estimée (corps électoral)',pct(s.poll.turnout))+note('Parmi les suffrages exprimés, hors abstention. Incertitude indicative de ± '+fmt(diffSpec(s).pollErr)+' points ('+DIFFS[diffKey(s.diff)].name+'), sans garantie du résultat.'),date(s.t),'','indicators'),stack(panel('Votre trajectoire',spark('pct')+regionTable(s.poll))+panel('Débat public',climateDisplay())))
 
- if(sub===3){
-  // Presse & réseau social fictif local L'Agora
-  const inbox=s.press?.inbox||[],agora=s.press?.agora||[]
-  return t+pairs(
-   stack(
-    panel('Sollicitations presse & invitations',inbox.length?inbox.map(it=>`<div class="item">
-     <div><b>${esc(it.title)}</b><small>${esc(it.media)} · Statut : ${it.status==='open'?'En attente':it.status==='relance'?'Relance immédiate':it.status==='done'?'Traité':it.status==='deferred'?'Différé':'Clos'}</small></div>
-     ${it.status==='open'||it.status==='relance'?btn('openPress '+it.id,'Répondre','primary'):chip('Clos')}
-    </div>`).join(''):'<p class="muted">Aucune sollicitation presse ce trimestre.</p>','Interviews, questions surprises et réunions · 0 PA','','press')+
-    panel('Publier sur L’Agora (réseau fictif local)',`
-     <p class="muted">Une prise de position gratuite par trimestre. Elle modifie votre image perçue et fait réagir les autres partis, sans changer aucune loi. Répéter le même thème entraîne une usure.</p>
-     ${p.postedAgora?note('Vous avez déjà publié sur L’Agora ce trimestre.'):AGORA_THEMES.map((th,ti)=>{
-      const wear=s.press?.lastTopics?.['ag_'+th.id]||0
-      return `<div class="agoraTheme"><b>${esc(th.label)}</b> ${wear>=2?chip('Thème usé','no'):wear>=1?chip('Déjà abordé'):''}
-      <div class="btns">${th.angles.map((ang,ai)=>btn(`postAgora ${ti} ${ai}`,esc(ang.label),'soft')).join('')}</div></div>`
-     }).join('')}
-    `,'Parole publique fictive · 100 % locale','','press')
-   ),
-   stack(
-    panel('Fil de L’Agora',agora.length?agora.map(post=>`<article class="agoraPost">
-     <div class="agoraHead"><span class="agoraWho">${partyPortrait(s,post.actor,32)}<b>${esc(post.name)}</b> (${esc(post.tag)})</span><small>${date(post.t)} · ${esc(post.tone)}</small></div>
-     <p>${esc(post.text)}</p>
-     ${post.reactions?.length?`<div class="agoraReplies">${post.reactions.map(r=>`<div class="agoraReply"><i class="dot" style="--c:${esc(r.color)}"></i><span>${esc(r.text)}</span></div>`).join('')}</div>`:''}
-    </article>`).join(''):'<p class="muted">Aucune publication sur L’Agora pour le moment.</p>','Réactions politiques en Astrée')
-   )
-  )
- }
+ if(sub===3)return t+pressStudioView()
 
  if(sub===2){
   return t+`<div class="cards">${s.parties.filter(q=>q.id!==s.me).map(q=>panel(esc(q.name)+' ('+esc(q.orientation||'')+')',
@@ -6930,25 +7345,8 @@ function partyView(){
   )
  }
 
- // sub === 0 : Direction (distinction Programme officiel / Image perçue / Crédibilité + Fondation/Scission)
- const imgGap=p.image?round(distance(p.x,p.image)):0
- return t+pairs(
-  stack(
-   panel(esc(p.leader),`<div class="partyHero">${partyPortrait(s,s.me,68)}<div><p style="margin:0">${partyName(s.me,false,true)}</p><small><b>${p.seats} sièges</b> · ${partyStatus(p)}</small></div></div>
-    ${row('Popularité',pct(p.pop))}
-    ${row('Crédibilité',fmt(p.cred,0)+' / 100')}
-    ${row('Cohésion interne',fmt(p.coh,0)+' / 100')}
-    ${row('Écart programme / image perçue',imgGap<.35?'Aligné ('+fmt(imgGap)+')':imgGap<1?'Léger décalage ('+fmt(imgGap)+')':'Divergence marquée ('+fmt(imgGap)+')')}
-    ${imgGap>=.8?note('Vos prises de parole déplacent votre image perçue par rapport au programme officiel. Un congrès permet de réaligner la ligne.'):''}
-    <p class="muted">${esc(p.wings)}</p>
-    ${actionsBar(a?pa('rally','Réunir les adhérents'):'',a?pa('congress','Tenir un congrès',1,'soft'):'',a?btn('openFoundation','Fonder un mouvement / scission','soft'):'',btn('openShare',ic('share')+'Carte de bilan & partage','soft'))}`,'Direction','','press')+
-   panel('Trésorerie',row('Solde',fmt(p.money,2)+' M C')+row('Prochain versement',fmt(grants(p),2)+' M C')+note('À chaque clôture : 0,35 M C de socle, +0,028 M C par siège et +0,005 M C par point de cohésion (plus cotisations d’adhérents à 0 siège).'))
-  ),
-  stack(
-   panel('Objectifs de mandat',goalSummary()+note('Portez une loi jusqu’à son adoption dans chacun des trois domaines choisis.'))+
-   panel('Programme officiel et image perçue',positions(p,true),'7 niveaux par axe · ⓘ pour comprendre chaque degré','','axes')
-  )
- )
+ // sub === 0 : Atelier du Programme & Profil vivant (slogan, 3 piliers, diagnostic en direct, origine, 4 traits, surnom)
+ return t+programWorkshopView()
 }
 
 function positions(p,showImage=false){
@@ -7000,17 +7398,34 @@ function closeInfo(){
  lastInfoTrigger=null
 }
 function openInfo(helpKey,trigger=null){
- const h=dynamicHelpContent(helpKey)
+ const h=typeof getInfoSheet==='function'?getInfoSheet(s,helpKey):dynamicHelpContent(helpKey)
  if(!helpPop)return
  lastInfoTrigger=trigger||document.activeElement
  helpPop.innerHTML=`<div class="hpHead"><strong>${esc(h.title)}</strong>${btn('closeInfo','×','icon smallIcon')}</div>
   <p>${esc(h.short)}</p>
   ${h.example?`<p class="hpEx">${esc(h.example)}</p>`:''}
-  ${h.detail?`<details><summary>En savoir plus</summary><p>${h.detail}</p></details>`:''}`
+  <div class="hpFoot">${btn('infoDeep '+helpKey,'En savoir plus →','primary wide')}</div>`
  if(helpBackdrop)helpBackdrop.hidden=false
  document.body.classList.add('helpOpen')
  helpPop.hidden=false
  helpPop.querySelector('button')?.focus({preventScroll:true})
+}
+function openInfoDeep(helpKey){
+ const h=getInfoSheet(s,helpKey)
+ closeInfo()
+ popup='infoDeep'
+ show(esc(h.title),`
+  <p class="dossierLead">${esc(h.short)}</p>
+  ${h.example?`<p class="hpEx">${esc(h.example)}</p>`:''}
+  <div class="deepGrid">
+   <div class="deepCard isPro"><span class="deepLbl">POUR</span><ul>${(h.pros||[]).map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></div>
+   <div class="deepCard isCon"><span class="deepLbl">CONTRE</span><ul>${(h.cons||[]).map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></div>
+   <div class="deepCard isOut"><span class="deepLbl">CE QUI VA SE PASSER</span><p>${esc(h.outcomes||'')}</p></div>
+   <div class="deepCard isReact"><span class="deepLbl">QUI RÉAGIT</span><p>${esc(h.reactors||'')}</p></div>
+  </div>
+  ${h.tip?`<div class="deepTip"><b>Conseil tactique :</b> ${esc(h.tip)}</div>`:''}
+  ${btn('close','Compris','primary wide')}
+ `,true)
 }
 function render(reset=true){
  closeInfo()
@@ -7171,8 +7586,11 @@ function pressModal(id){
  const it=s.press?.inbox?.find(x=>x.id===id)
  if(!it)return
  popup='press'
+ const jPort=it.media.includes('Radio')?'fig_radio':'fig_courrier'
+ const jName=it.media.includes('Radio')?'Thomas Lefèvre':'Élodie Chassagne'
  if(it.status==='relance'&&it.followup){
   show('Relance · '+esc(it.media),`
+   <div class="partyHero">${portraitSvg(jPort,{size:52,accent:'#b84055',label:jName})}<div><b>${esc(jName)}</b><small>${esc(it.media)} · Relance directe</small></div></div>
    <p class="muted">Votre première réponse : <i>${esc(it.dodgeQuote)}</i></p>
    <div class="briefing"><h3>Relance du journaliste</h3><p>${esc(it.followup.prompt)}</p></div>
    ${it.followup.options.map((opt,oi)=>`<div class="project">${btn(`pressAct ${it.id} followup ${oi}`,esc(opt.label),'primary wide')}<small>${esc(opt.quote)}</small></div>`).join('')}
@@ -7181,12 +7599,14 @@ function pressModal(id){
   return
  }
  show(esc(it.title),`
-  ${small(esc(it.media)+' · '+esc(it.context))}
+  <div class="partyHero">${portraitSvg(jPort,{size:52,accent:'#9c6d27',label:jName})}<div><b>${esc(jName)}</b><small>${esc(it.media)} · ${esc(it.context)}</small></div></div>
   <div class="briefing"><p>${esc(it.prompt)}</p></div>
-  ${note('Répondre à la presse est gratuit (0 PA) et ne modifie aucune loi ni aucun budget. Votre réponse déplace votre image perçue, votre crédibilité et fait réagir les autres partis.')}
+  <div class="eyebrow">Choisir le ton de votre réponse</div>
+  <div class="toneGrid">${STUDIO_TONES.map(tn=>`<button type="button" class="toneBtn ${pressTone===tn.id?'chosen':''}" data-a="setModalTone ${tn.id} ${it.id}"><b>${esc(tn.label)}</b><small>${esc(tn.desc)}</small></button>`).join('')}</div>
+  ${note('Répondre à la presse est gratuit (0 PA) et ne modifie aucune loi ni aucun budget. Le fond + le ton façonnent votre image perçue, votre crédibilité et la revue de presse à chaud.')}
   ${it.options.map((opt,oi)=>`<div class="project">${btn(`pressAct ${it.id} answer ${oi}`,esc(opt.label),opt.dodge?'soft wide':'primary wide')}<small>${esc(opt.quote)}${opt.dodge?' · <b>Risque de relance immédiate</b>':''}</small></div>`).join('')}
   ${actionsBar(it.canDefer?btn(`pressAct ${it.id} defer 0`,'Différer au trimestre suivant','soft'):'',btn(`pressAct ${it.id} decline 0`,'Décliner l’invitation','text'),btn(`pressAct ${it.id} silence 0`,'Garder le silence','text'))}
- `)
+ `,true)
 }
 function brevalModal(){
  const b=s.terr?.breval
@@ -7309,9 +7729,15 @@ function programModal(){
  if(pickerTarget===null)pickerTarget=0
  show('Programme électoral · Choisir 3 engagements',measurePicker({mode:'program',selected:edit})+btn('promise','Publier le programme · 1 PA','primary wide',unique(edit)?'':'Choisissez trois mesures distinctes.'),true)
 }
+function pillarModal(){
+ popup='pillar'
+ if(pickerTarget===null)pickerTarget=0
+ show('Atelier du programme · Choisir vos 3 piliers',measurePicker({mode:'program',selected:edit})+btn('savePillars','Enregistrer mes 3 piliers (0 PA)','primary wide',unique(edit)?'':'Choisissez trois mesures distinctes.'),true)
+}
 function refreshActivePicker(){
  if(modal.open&&popup==='deal')deal()
  else if(modal.open&&popup==='program')programModal()
+ else if(modal.open&&popup==='pillar')pillarModal()
  else render(false)
 }
 function applyQuizAnswers(){
@@ -7336,6 +7762,7 @@ function click(a,trigger=null){
  case 'close':close();break
  case 'closeInfo':closeInfo();break
  case 'info':openInfo(v,trigger);break
+ case 'infoDeep':openInfoDeep(v);break
  case 'home':goto('home');break
  case 'quickStart':{
   const fresh=create({...defaults,seed:seed(),mode:2,scenario:-1,diff:'standard',me:0,custom:clone(profiles[0])})
@@ -7404,6 +7831,8 @@ function click(a,trigger=null){
    deal()
   }else if(popup==='program'){
    edit[slot]=v;pickerTarget=(slot+1)%3;programModal()
+  }else if(popup==='pillar'){
+   edit[slot]=v;pickerTarget=(slot+1)%3;pillarModal()
   }
   break}
  case 'mtag':mTag=v||'';refreshActivePicker();break
@@ -7416,13 +7845,24 @@ function click(a,trigger=null){
  case 'localAct':dispatch('localChoice',j,true);break
  case 'openPress':pressModal(v);break
  case 'pressAct':{
-  const prevOpen=s.press?.inbox?.find(x=>x.id===v)
-  const next=reduce(s,command(s,'press',{id:v,action:w,choice:Number(z)||0}))
+  const next=reduce(s,command(s,'press',{id:v,action:w,choice:Number(z)||0,tone:pressTone}))
   s=next;save();sound()
   const updated=s.press?.inbox?.find(x=>x.id===v)
   if(updated&&updated.status==='relance'){pressModal(v);render(false)}
-  else{close();render(false);notify(w==='defer'?'Sollicitation reportée.':w==='answer'||w==='followup'?'Prise de parole enregistrée.':'Sollicitation close.')}
+  else{close();render(false);notify(w==='defer'?'Sollicitation reportée.':w==='answer'||w==='followup'?'Prise de parole enregistrée (revue de presse disponible).':'Sollicitation close.')}
   break}
+ case 'setModalTone':pressTone=v||'pedagogique';pressModal(w);break
+ case 'setTone':pressTone=v||'pedagogique';render(false);break
+ case 'studioFmt':studioFormat=v||'conference';render(false);break
+ case 'studioTheme':studioTheme=j;studioAngle=0;render(false);break
+ case 'studioAngle':studioAngle=j;render(false);break
+ case 'studioReg':studioRegion=j;render(false);break
+ case 'launchStudio':dispatch('pressStudio',{formatId:studioFormat,themeIdx:studioTheme,angleIdx:studioAngle,toneId:pressTone,regionIdx:studioRegion},true);break
+ case 'saveSlogan':{
+  const val=$('[data-k="sloganEdit"]')?.value||''
+  dispatch('updateProgram',{slogan:val},true);break}
+ case 'pickPillar':ensureV3(s);edit=s.profile.pillars.slice();pickerTarget=j;pillarModal();break
+ case 'savePillars':dispatch('updateProgram',{pillars:edit},true);break
  case 'postAgora':dispatch('agora',{themeIdx:j,angleIdx:Number(w)},true);break
  case 'closeTurn':confirmTurn();break
  case 'law':editLaw(v);break
