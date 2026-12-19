@@ -104,20 +104,31 @@ function pouvoirView(){
 }
 
 function cabinet(tabIdx=0){
+ ensureV5(s)
  const g=s.gov,r=forecast(s),y=annualPlan(s),last=s.accounts.at(-1),due=s.phase==='action'&&g&&s.budgetYear<Math.floor(s.t/4)||s.phase==='action'&&g&&s.provisional
- const subBar=`<div class="subSwitchRow">${btn('govSub 0',ic('gov',16)+'Conseil, Coalition & Échéances',tabIdx===0?'primary':'soft')}${btn('govSub 1',ic('coin',16)+'PLF, Budget & Finances'+(due?' · À arbitrer':''),tabIdx===1?'primary':'soft')}</div>`
+ const subBar=`<div class="subSwitchRow">${btn('govSub 0',ic('gov',16)+'Conseil des 7 ministres, Coalition & Opposition',tabIdx===0?'primary':'soft')}${btn('govSub 1',ic('coin',16)+'Cycle PLF, 7 Enveloppes & Finances'+(due?' · À arbitrer':''),tabIdx===1?'primary':'soft')}</div>`
  if(tabIdx===1){
-  const f=s.m.gdp/500
-  return subBar+pairs(stack(panel('Exercice '+(2027+Math.floor(s.t/4)),(s.provisional?note('Budget rejeté. Trois douzièmes des crédits précédents et aucun financement nouveau.',true):'')+
-  row('Orientation',frames[s.frame])+row('Taux moyen de la dette',pct(s.m.coupon,2))+row('Ajustement des crédits',money(r.adjust*4))+
-  (due?`<h3>Budget à voter</h3><p>Le texte est inscrit d’office. Une hausse soutient les services. Une coupe les fragilise et réduit le déficit.</p>${g.pm===s.me?frames.map((x,j)=>btn('budget '+j,x+' · '+signed([0,4,-5][j]*f)+'\u00a0Md\u00a0C\u00a0/\u00a0an',(s.budget?.frame??g.frame)===j?'primary wide':'soft wide')).join(''):''}${row('Proposé',frames[s.budget?.frame??g.frame])}`:'<p>Les autorisations sont reconduites jusqu’au prochain exercice ou au prochain vote.</p>'),'','','budget')+
-  panel('Exercice · réalisé et prévision',accounts(y)+`<details><summary>Détail des recettes</summary>${y.sources.map((v,j)=>row(incomeLabels[j],money(v))).join('')}${row('Mesures fiscales',money(y.tax))}</details>
-  <details><summary>Crédits primaires</summary>${y.uses.map((v,j)=>row(outLabels[j],money(v))).join('')}${row('Mesures et arbitrages',money(y.adjust+y.spend))}</details>`,y.known+'\u00a0trim. réalisés · reste à bases constantes')),
-  stack(panel('Comptes trimestriels',accounts(last||r)+(last?execution(last):''),last?'Réalisé · '+date(last.t):'Prévision d’ouverture')+
-  panel('Historique annuel',annual()+note('Le déficit augmente la dette. Les intérêts portent sur le stock d’ouverture. Environ 1/24 de la dette est refinancé chaque trimestre.'))))
+  const f=s.m.gdp/500,envSum=sum(s.v5.plfEnvelopes)
+  const plfSimHtml=`<div class="eyebrow" style="margin-top:10px">Simulateur budgétaire PLF · 7 enveloppes ministérielles ${infoBtn('budget','Fonctionnement du PLF')}</div>
+   <p class="muted" style="margin:2px 0 8px">Solde net des arbitrages : <b>${signed(envSum*.8,1)}\u00a0Md\u00a0C/an</b> · Effet estimé sur taux directeur : <b>${envSum>2?'+0,06\u00a0pt':envSum<-2?'−0,06\u00a0pt':'Neutre'}</b>.</p>
+   <div class="plfGrid">${MINISTRIES_V5.map((m,idx)=>{
+    const cur=s.v5.plfEnvelopes[idx]||0
+    const canEdit=s.phase==='action'&&g?.pm===s.me
+    return `<div class="plfRow">
+     <div><b>${esc(m.name)}</b><small>${esc(m.effect)}</small></div>
+     <div class="btns">${[[-1,'−1\u00a0Éco'],[0,'0\u00a0Éq.'],[1,'+1\u00a0Prio']].map(([v,lbl])=>btn(`plfEnv ${idx} ${v}`,lbl,cur===v?'primary':'soft',canEdit?'':'Réservé au Premier ministre en phase d’action.')).join('')}</div>
+    </div>`
+   }).join('')}</div>`
+  return subBar+pairs(stack(panel('PLF · Exercice '+(2027+Math.floor(s.t/4)),(s.provisional?note('Budget rejeté. Trois douzièmes des crédits précédents et aucun financement nouveau.',true):'')+
+  row('Orientation votée',frames[s.frame])+row('Taux directeur / Coupon moyen',pct(s.m.rate,2)+' · '+pct(s.m.coupon,2))+row('Ajustement global des crédits',money(r.adjust*4))+
+  (due?`<h3>Budget annuel à voter</h3><p>Le texte est inscrit d’office. Une hausse soutient les services ; une coupe les fragilise et calme la dette.</p>${g.pm===s.me?frames.map((x,j)=>btn('budget '+j,x+' · '+signed([0,4,-5][j]*f)+'\u00a0Md\u00a0C\u00a0/\u00a0an',(s.budget?.frame??g.frame)===j?'primary wide':'soft wide')).join(''):''}${row('Proposé',frames[s.budget?.frame??g.frame])}`:'<p>En T3–T4, préparez vos 7 enveloppes ci-dessous avant le vote solennel du PLF.</p>')+plfSimHtml,'','','budget'),
+  panel('Exercice · Recettes détaillées & Crédits',accounts(y)+`<div class="eyebrow" style="margin-top:8px">Recettes (TVA, IR, IS, énergie/douanes)</div>${y.sources.map((v,j)=>row(incomeLabels[j],money(v))).join('')}${row('Mesures fiscales',money(y.tax))}
+  <details><summary>Crédits primaires par mission</summary>${y.uses.map((v,j)=>row(outLabels[j],money(v))).join('')}${row('Mesures et arbitrages',money(y.adjust+y.spend))}</details>`,y.known+'\u00a0trim. réalisés · reste à bases constantes')),
+  stack(panel('Comptes trimestriels',accounts(last||r)+(last?execution(last):''),last?'Réalisé · '+date(last.t):'Prévision d’ouverture'),
+  panel('Historique annuel',annual()+note('Le déficit augmente la dette. La crédibilité du PLF agit directement sur le taux directeur et le refinancement (~1/24 du stock/trim.).'))))
  }
 
- // tabIdx === 0 : Gouvernement, Présidence (portrait 58px + teinte), 3 emplacements Programme commun & jauge Contrôle parlementaire
+ // tabIdx === 0 : Conseil des 7 ministres (portraits, compétence, loyauté, remaniement), Présidence, Programme commun, Décrets & Opposition
  const presP=s.parties[s.president]
  const presProg=Math.round(limit(((20-(s.pres-s.t))/20)*100,5,100))
  const ctrlReq=s.laws.some(l=>l.id==='controle')?5:10
@@ -131,16 +142,48 @@ function cabinet(tabIdx=0){
    }).join('')}</div>${note('Les échéances non tenues coûtent 13\u00a0points de confiance. Deux ruptures peuvent provoquer un retrait.')}`
   :`<div class="pledgeSlots">${[1,2,3].map(n=>`<div class="pledgeSlot"><div><small>Emplacement ${n}\u00a0/\u00a03</small><b>Engagement commun à négocier</b></div>${s.phase==='formation'?btn('deal','Négocier','soft'):`<span class="semPill is-warn">En attente</span>`}</div>`).join('')}</div>`
 
+ const ministersHtml=g?`<div class="legend" style="margin-bottom:10px">${s.v5.ministers.map((m,idx)=>{
+  const mp=s.parties[m.partyId]||s.parties[g.pm]
+  const canReshuf=s.phase==='action'&&inPower(s)&&(m.lastReshuffle??-10)<s.t
+  return `<div class="ministerCard partyTint" style="--party-color:${esc(mp.color)}">
+   <div class="seatWho">${portraitSvg(m.portrait,{size:40,accent:mp.color,label:m.holder})}<div>
+    <b>${esc(m.name)}</b>
+    <small class="seatSub">${esc(m.holder)} (${esc(mp.tag)}) · ${esc(MINISTRIES_V5[idx].effect)}</small>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:3px;font-size:.74rem">
+     <span class="semPill ${m.competence>=68?'is-good':m.competence>=54?'is-warn':'is-bad'}">Comp. ${m.competence}/100</span>
+     <span class="semPill ${m.loyalty>=65?'is-good':m.loyalty>=45?'is-warn':'is-bad'}">Loyauté ${m.loyalty}/100</span>
+    </div>
+   </div></div>
+   ${canReshuf?pa(`reshuffle ${m.id} ${s.me}`,'Remanier',1,'soft'):''}
+  </div>`
+ }).join('')}</div>`:''
+
+ const oppBlock=!inPower(s)?panel('Stratégie d’opposition active · Cabinet fantôme & Enquêtes',`
+  <p style="margin-top:0">Hors gouvernement, menez l’offensive : nommez votre <b>Cabinet fantôme</b>, opposez un <b>contre-budget</b> chiffré au PLF et ouvrez des <b>commissions d’enquête</b> capables de révéler des affaires du cabinet.</p>
+  <div class="kpiGrid smallKpi" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+   <div class="kpiTile tone-${s.v5.shadowCabinet?'good':'warn'}"><span>Cabinet fantôme (7 porte-parole)</span><strong>${s.v5.shadowCabinet?'Actif (+35\u00a0% impact)':'Non constitué'}</strong></div>
+   <div class="kpiTile"><span>Voix d’opposition</span><strong>${censureSeats}\u00a0/\u00a051 (censure)</strong></div>
+  </div>
+  ${s.phase==='action'?actionsBar(
+   !s.v5.shadowCabinet?pa('shadowCab','Constituer le Cabinet fantôme',1,'primary'):'',
+   pa('counterBud '+(you().x[0]<0?1:you().x[0]>0?2:0),'Publier un contre-budget',1,'soft',s.t-(s.v5.counterBudgetT??-10)<2?'Déjà publié récemment.':''),
+   g?pa('inquiry','Ouvrir une commission d’enquête',1,'soft',!you().seats?'0 siège.':s.t-(s.v5.inquiryT??-10)<3?'Enquête trop récente.':''):''
+  ):note('Actions d’opposition disponibles dès l’ouverture de la phase d’action.')}
+ `,'Contre-pouvoir vivant · 0 temps mort en opposition','','opposition'):''
+
+ const decreesHtml=s.v5.decrees.length?panel('Fabrique de la loi · Décrets & bilans ex-post',s.v5.decrees.slice(0,5).map(dec=>{
+  const stPill=dec.status==='evaluee'?`<span class="semPill is-good">Évaluée</span>`:dec.status==='montee'?`<span class="semPill is-warn">Montée en charge</span>`:`<span class="semPill is-muted">Décrets en cours</span>`
+  return `<div class="item"><div><b>${esc(dec.title)}</b><small>Promulguée ${date(dec.enactedT)}${dec.verdict?' · '+esc(dec.verdict):''}</small></div>${stPill}</div>`
+ }).join(''),'Suivi réel après promulgation','contextCard'):''
+
  return subBar+deadlinesTimeline(s)+pairs(
   stack(
-   panel(g?'Gouvernement en fonction':'Affaires courantes',g?`<div class="legend" style="margin-bottom:10px">${g.jobs.map((j,i)=>{
-    const mp=s.parties[j]
-    return `<div class="seat partyTint" style="--party-color:${esc(mp.color)};cursor:default"><span class="seatWho">${partyPortrait(s,j,34)}<span><b>${esc(ministries[i])}</b><small class="seatSub">${esc(mp.leader)} · ${esc(mp.name)}</small></span></span><strong>${esc(mp.tag)}</strong></div>`
-   }).join('')}</div>
+   panel(g?'Conseil des 7 ministres en fonction':'Affaires courantes',g?`${ministersHtml}
    ${row('Soutiens extérieurs',g.outside.map(i=>partyName(i,true)).join(' ')||'Aucun')}
    ${row('Voix de confiance',`<b>${seats(s,allies(g))}\u00a0/\u00a0100</b>`)}
    ${s.phase==='action'&&allies(g).includes(s.me)?btn('leave','Quitter l’accord','red wide'):''}`
-   :'<p>Les réformes structurelles sont suspendues. Les urgences nécessitent un financement par redéploiement budgétaire.</p>'+(s.phase==='formation'?btn('deal','Ouvrir les négociations de coalition','primary wide'):''),'','','coalition')+
+   :'<p>Les réformes structurelles sont suspendues. Les urgences nécessitent un financement par redéploiement budgétaire.</p>'+(s.phase==='formation'?btn('deal','Ouvrir les négociations de coalition','primary wide'):''),'Compétence, loyauté & remaniement','','remaniement'),
+   oppBlock,
    `<section class="panel partyTint" style="--party-color:${esc(presP.color)}">
     ${small('Présidence de la République')}
     <div class="partyHero" style="margin-top:6px">${partyPortrait(s,s.president,58)}<div>
@@ -154,10 +197,11 @@ function cabinet(tabIdx=0){
    </section>`
   ),
   stack(
-   panel('Programme commun',pledgeHtml,'Trois piliers contractuels de majorité','','coalition')+
+   panel('Programme commun',pledgeHtml,'Trois piliers contractuels de majorité','','coalition'),
+   decreesHtml,
    panel('Contrôle parlementaire',`
     <div class="thresholdBox">
-     <div class="line" style="border:0;padding:2px 0"><span>Seuil de commission d’enquête</span><strong>${you().seats}\u00a0/\u00a0${ctrlReq}\u00a0sièges · <span class="semPill ${you().seats>=ctrlReq?'is-good':'is-warn'}">${you().seats>=ctrlReq?'Éligible':'Insuffisant'}</span></strong></div>
+     <div class="line" style="border:0;padding:2px 0"><span>Seuil de commission de contrôle</span><strong>${you().seats}\u00a0/\u00a0${ctrlReq}\u00a0sièges · <span class="semPill ${you().seats>=ctrlReq?'is-good':'is-warn'}">${you().seats>=ctrlReq?'Éligible':'Insuffisant'}</span></strong></div>
      <div class="microTrack" style="height:7px"><i style="width:${ctrlPct}%;background:${you().seats>=ctrlReq?'var(--sem-good)':'var(--sem-warn)'}"></i></div>
      <small class="muted">Seuil de 10\u00a0sièges, abaissé à 5 avec la révision du droit de contrôle.</small>
     </div>
@@ -176,23 +220,46 @@ function cabinet(tabIdx=0){
 }
 
 function coulissesView(){
- ensureV4(s)
- const a=s.phase==='action',me=you()
+ ensureV4(s);ensureV5(s)
+ const a=s.phase==='action'
  const seated=s.parties.filter(q=>q.id!==s.me&&q.seats>0)
  const pacts=s.v4.pacts||[]
  const scHist=s.v4.scandalHistory||[]
+ const socialHtml=SOCIAL_GROUPS_V5.map(sg=>{
+  const st=s.v5.socialGroups[sg.id]||{mood:sg.baseMood,lastAct:-10,strike:false}
+  const tone=st.mood>=62?'good':st.mood>=40?'warn':'bad'
+  const done=(st.lastAct??-10)>=s.t
+  return `<div class="ministerCard" style="background:var(--surface-context);border:1px solid #d5cab7">
+   <div class="seatWho">${portraitSvg(sg.portrait,{size:44,accent:tone==='good'?'#2d7a57':tone==='warn'?'#b8761c':'#b23b3b',label:sg.leader})}<div>
+    <b>${esc(sg.name)} ${st.strike?'<span class="semPill is-bad">Mobilisation !</span>':''}</b>
+    <small class="seatSub">${esc(sg.leader)} · ${esc(sg.desc)}</small>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+     <div class="microTrack" style="width:110px;margin:0"><i style="width:${st.mood}%;background:var(--sem-${tone})"></i></div>
+     <span class="semPill is-${tone}">Humeur ${st.mood}/100</span>
+    </div>
+   </div></div>
+   ${a?(done?'<small class="muted">Concerté</small>':pa('concert '+sg.id,'Concertation',1,'soft')):''}
+  </div>`
+ }).join('')
+
  return v4UrgentCards()+pairs(
-  panel('Accords de coulisses (Pactes secrets)',`
-   <p>Négociez discrètement un soutien parlementaire contre une concession locale ciblée (<b>+10 utilité</b> sur votre prochain scrutin · <b>1\u00a0PA · 0,6\u00a0M\u00a0C</b>).</p>
-   ${note('<b>Risque de fuite réel :</b> tout pacte secret a une probabilité élevée d’être révélé par <i>Le Courrier d’Astrée</i> dans <b>1 à 3 trimestres</b>, déclenchant une crise médiatique jouable (nier, assumer ou contre-attaquer).',true)}
-   <div class="legend" style="margin-top:10px">${seated.map(q=>{
-    const hasActive=pacts.some(p=>p.partyId===q.id&&!p.used)
-    return `<div class="partnerPick partyTint" style="--party-color:${esc(q.color)}">
-     <div class="partyHero" style="margin-bottom:6px">${partyPortrait(s,q.id,44)}<div><b>${esc(q.name)} (${esc(q.tag)})</b><small>${esc(q.leader)} · ${q.seats}\u00a0sièges · Confiance ${Math.round(q.trust[s.me]??50)}/100</small></div></div>
-     ${hasActive?chip('Pacte discret actif pour le prochain vote','yes'):a?pa('makeSecretPact '+q.id,'Sceller un pacte discret · 0,6\u00a0M\u00a0C',1,'soft wide',campaignError(.6)):note('Disponible en phase d’action.')}
-    </div>`
-   }).join('')||'<p class="muted">Aucun autre groupe siégeant.</p>'}</div>
-  `,'Diplomatie parlementaire confidentielle','','trust'),
+  stack(
+   panel('Corps intermédiaires & Société civile (5)',`
+    <p style="margin-top:0">Consultez les 5 organisations avant une réforme sensible pour prévenir les mobilisations et grèves (1\u00a0PA → humeur +16, tension apaisée).</p>
+    <div class="legend">${socialHtml}</div>
+   `,'Syndicats, patronat, maires, hôpitaux & agriculture','','corps_intermediaires'),
+   panel('Accords de coulisses (Pactes secrets)',`
+    <p style="margin-top:0">Négociez discrètement un soutien parlementaire contre une concession locale ciblée (<b>+10 utilité</b> sur votre prochain scrutin · <b>1\u00a0PA · 0,6\u00a0M\u00a0C</b>).</p>
+    ${note('<b>Risque de fuite réel :</b> tout pacte secret peut être révélé par <i>Le Courrier d’Astrée</i> dans <b>1 à 3 trimestres</b>, déclenchant une crise médiatique jouable.',true)}
+    <div class="legend" style="margin-top:10px">${seated.map(q=>{
+     const hasActive=pacts.some(p=>p.partyId===q.id&&!p.used)
+     return `<div class="partnerPick partyTint" style="--party-color:${esc(q.color)}">
+      <div class="partyHero" style="margin-bottom:6px">${partyPortrait(s,q.id,42)}<div><b>${esc(q.name)} (${esc(q.tag)})</b><small>${esc(q.leader)} · ${q.seats}\u00a0sièges · Confiance ${Math.round(q.trust[s.me]??50)}/100</small></div></div>
+      ${hasActive?chip('Pacte discret actif pour le prochain vote','yes'):a?pa('makeSecretPact '+q.id,'Sceller un pacte discret · 0,6\u00a0M\u00a0C',1,'soft wide',campaignError(.6)):note('Disponible en phase d’action.')}
+     </div>`
+    }).join('')||'<p class="muted">Aucun autre groupe siégeant.</p>'}</div>
+   `,'Diplomatie parlementaire confidentielle','','trust')
+  ),
   stack(
    panel('Pactes conclus ('+pacts.length+')',pacts.length?pacts.map(pk=>`<div class="item"><div><b>${esc(pk.partyName)} (${esc(pk.partyTag)})</b><small>${date(pk.t)} · ${esc(pk.concession)}</small></div>${pk.leaked?chip('Révélé !','no'):pk.used?chip('Consommé','yes'):chip('Actif · secret','warn')}</div>`).join(''):'<p class="muted">Aucun accord de coulisses conclu pour le moment.</p>','Suivi & fuites potentielles'),
    panel('Affaires & scandales ('+scHist.length+')',scHist.length?scHist.map(sc=>`<div class="item"><div><b>${esc(sc.title)}</b><small>${date(sc.t)} · ${esc(sc.role)}</small></div>${sc.leaked?chip('Éclaté au grand jour','no'):sc.covered?chip('Couvert · risque actif','warn'):chip('Sanctionné','yes')}</div>`).join(''):'<p class="muted">Aucune affaire sensible enregistrée jusqu’ici.</p>','Mémoire médiatique et intégrité')

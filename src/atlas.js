@@ -431,35 +431,44 @@ function neighborInspectorHtml(nbId){
  const geo=NEIGHBOR_GEO[nb.id],dip=neighborDiplo(s,nb.id),dm=DIPLO_META[dip.status]||DIPLO_META.neutre
  const ev=s.terr?.neighborEvent?.neighbor===nb.id?s.terr.neighborEvent:null
  const actUsed=(dip.lastAct??-10)>=s.t,a=s.phase==='action'
- const relatedLaws=nb.id==='lydor'?['douanes','interco','reserve']:nb.id==='valmont'?['hopital','rail','visas_etudes']:nb.id==='marea'?['ports','douanes','reserve']:['controle_frontieres','instruction_asile','repartition_accueil']
- return panel(nb.name,`
-  <div class="partyHero">
-   <svg width="54" height="54" viewBox="-22 -22 44 44" aria-hidden="true"><circle cx="0" cy="0" r="20" fill="#efe8da" stroke="${dm.bg}" stroke-width="2.6"/>${geo?.crest||''}</svg>
-   <div>
-    <div class="nbBadgeRow" style="margin:0 0 4px"><span class="semPill" style="background:${dm.bg};color:${dm.txt}">${esc(dm.label)} · ${dip.score}/100</span>${chip(nb.orientation)}</div>
-    <b>${esc(geo?.leader||nb.party)}</b>
-    <small>${esc(nb.party)}</small>
+  const relatedLaws=nb.id==='lydor'?['accord','diversifier','reserve']:nb.id==='valmont'?['hopital','rail','accueil_etudes']:nb.id==='marea'?['missions','diversifier','reserve']:['frontieres_controle','asile_delais','repartition_accueil']
+  const trSpec=typeof TREATIES_V5!=='undefined'?TREATIES_V5.find(x=>x.nb===nb.id):null
+  const trState=trSpec?s.v5?.treaties?.[trSpec.id]:null
+  const trHtml=trSpec?`<div class="companyCard" style="margin-top:10px">
+   <div class="companyHead"><b>${esc(trSpec.title)}</b><span class="semPill ${trState?.active?'is-good':'is-muted'}" style="flex-shrink:0">${trState?.active?'En vigueur':'Non ratifié'}</span></div>
+   <small>${esc(trSpec.desc)}</small>
+   <p style="margin:4px 0 8px"><b>Effet :</b> ${esc(trSpec.bonus)} ${infoBtn('traites','Comprendre les traités')}</p>
+   ${a?((trState?.lastAct??-10)>=s.t?'<small class="muted">Décision déjà prise sur ce traité ce trimestre.</small>':trState?.active?pa('treaty '+trSpec.id+' suspend','Suspendre le traité',1,'soft'):pa('treaty '+trSpec.id+' sign','Ratifier / Renouveler',1,'primary')):''}
+  </div>`:''
+  return panel(nb.name,`
+   <div class="partyHero">
+    <svg width="54" height="54" viewBox="-22 -22 44 44" aria-hidden="true"><circle cx="0" cy="0" r="20" fill="#efe8da" stroke="${dm.bg}" stroke-width="2.6"/>${geo?.crest||''}</svg>
+    <div>
+     <div class="nbBadgeRow" style="margin:0 0 4px"><span class="semPill" style="background:${dm.bg};color:${dm.txt}">${esc(dm.label)} · ${dip.score}/100</span>${chip(nb.orientation)}</div>
+     <b>${esc(geo?.leader||nb.party)}</b>
+     <small>${esc(nb.party)}</small>
+    </div>
    </div>
-  </div>
-  <p>${esc(nb.relation)}</p>
-  <p class="muted">${esc(geo?.borderNote||'')}</p>
-  ${dip.status==='crise'?note('<b>Tension frontalière active :</b> '+esc(dip.crisisText||'Mesures de rétorsion commerciale/frontalière en cours, impactant croissance, prix ou accueil en Astrée.'),true):''}
-  ${ev?note('<b>Actualité frontalière ('+date(ev.t)+') :</b> '+esc(ev.title)+' — '+esc(ev.text)):''}
-  <div class="kpiGrid smallKpi">
-   <div class="kpiTile"><span>Population</span><strong>${fmt(nb.pop)}\u00a0M</strong></div>
-   <div class="kpiTile"><span>PIB estimé</span><strong>${fmt(nb.gdp,0)}\u00a0Md</strong></div>
-   <div class="kpiTile"><span>Relations</span><strong>${dip.score}/100</strong></div>
-   <div class="kpiTile"><span>Statut</span><strong style="font-size:.86rem">${esc(dm.label)}</strong></div>
-  </div>
-  ${a?`<div class="eyebrow" style="margin-top:12px">Actions diplomatiques directes</div>
-   ${actUsed?note('Mission déjà conduite avec '+esc(nb.name)+' ce trimestre.'):`
-   ${impactPreview({ap:1,up:['Relations +14','Apaise les frontières / échanges'],risk:dip.status==='crise'?'Lève l’embargo actif':''})}
-   ${actionsBar(
-    pa('diploAct '+nb.id+' negotiate','Ouvrir négociation · 1\u00a0PA',1,'primary'),
-    pa('diploAct '+nb.id+' retaliate','Riposte / protection · 1\u00a0PA',1,'soft')
-   )}`}`:''}
-  <h3>Mesures d’Astrée liées à cette frontière</h3>
-  <div class="btns">${relatedLaws.filter(id=>policies[id]).map(id=>btn('law '+id,esc(policies[id].title),'soft')).join('')}</div>
-  ${btn('region '+activeGroup,'Inspecter la région '+REGION_DATA[activeGroup].short,'text wide')}
- `,'Tiroir diplomatique · Pays voisin','','neighbors')
+   <p>${esc(nb.relation)}</p>
+   <p class="muted">${esc(geo?.borderNote||'')}</p>
+   ${dip.status==='crise'?note('<b>Tension frontalière active :</b> '+esc(dip.crisisText||'Mesures de rétorsion commerciale/frontalière en cours, impactant croissance, prix ou accueil en Astrée.'),true):''}
+   ${ev?note('<b>Actualité frontalière ('+date(ev.t)+') :</b> '+esc(ev.title)+' — '+esc(ev.text)):''}
+   <div class="kpiGrid smallKpi">
+    <div class="kpiTile"><span>Population</span><strong>${fmt(nb.pop)}\u00a0M</strong></div>
+    <div class="kpiTile"><span>PIB estimé</span><strong>${fmtInt(nb.gdp)}\u00a0Md</strong></div>
+    <div class="kpiTile"><span>Relations</span><strong>${dip.score}/100</strong></div>
+    <div class="kpiTile"><span>Statut</span><strong>${esc(dm.label)}</strong></div>
+   </div>
+   ${trHtml}
+   ${a?`<div class="eyebrow" style="margin-top:12px">Actions diplomatiques directes</div>
+    ${actUsed?note('Mission déjà conduite avec '+esc(nb.name)+' ce trimestre.'):`
+    ${impactPreview({ap:1,up:['Relations +15','Apaise les frontières / échanges'],risk:dip.status==='crise'?'Lève l’embargo actif':''})}
+    ${actionsBar(
+     pa('diploAct '+nb.id+' negotiate','Ouvrir négociation',1,'primary'),
+     pa('diploAct '+nb.id+' retaliate','Riposte / protection',1,'soft')
+    )}`}`:''}
+   <h3>Mesures d’Astrée liées à cette frontière</h3>
+   <div class="btns">${relatedLaws.filter(id=>policies[id]).map(id=>btn('law '+id,esc(policies[id].title),'soft')).join('')}</div>
+   ${btn('region '+activeGroup,'Inspecter la région '+REGION_DATA[activeGroup].short,'text wide')}
+  `,'Tiroir diplomatique · Pays voisin','','neighbors')
 }

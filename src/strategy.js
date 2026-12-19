@@ -436,11 +436,24 @@ function policyEditor(amend=false){
  const base=amend?s.agenda[0]:null
  const ds=amend?division(s,b,0,base):null
  const canClause=CLAUSE_ELIGIBLE.includes(b.id)
- const fields=b.repeal?'':`<div class="form two">${field('scale',b.id==='tva'?'Baisse en points':'Montant ou intensité',b.id==='tva'?['1 point','2 points','3 points']:['Ciblé · 50 %','Référence · 100 %','Renforcé · 150 %'],b.scale)}
- ${p.cost>0?field('fund','Financement',funds,b.fund):''}
- ${field('wait','Prise d’effet',['Trimestre suivant','Dans deux trimestres'],b.wait)}
- ${p.life&&!p.once?field('extra','Durée',[p.life+' trimestres',(p.life+2)+' trimestres'],b.extra,[0,2]):''}
- ${canClause?field('clause','Garantie sociale / emploi',clauses,b.clause||0):''}</div>`
+ const fields=b.repeal?'':`
+  <div class="amendQuickBox">
+   <div class="eyebrow">Atelier d’amendement rapide & variantes d’ambition ${infoBtn('amendement','Comprendre les amendements')}</div>
+   <div class="btns">${[
+    {id:'light',lbl:'Alléger · Légère (50\u00a0%)',opt:{scale:0,fund:p.cost>0?2:0}},
+    {id:'balanced',lbl:'Équilibrée (100\u00a0%)',opt:{scale:1,fund:p.cost>0?1:0}},
+    {id:'ambitious',lbl:'Ambitieuse (150\u00a0%)'+(canClause?' + Clause':''),opt:{scale:2,clause:canClause?1:0}}
+   ].map(pr=>{
+    const sim=division(s,{...b,...pr.opt}),diffY=sim.yes-a.yes
+    const simCost=terms(s,{...b,...pr.opt}).full
+    return btn('quickAmend '+pr.id,`${pr.lbl} <small>(${signed(diffY,0)}\u00a0voix · ${money(simCost,1)})</small>`,b.scale===pr.opt.scale?'primary':'soft')
+   }).join('')}</div>
+  </div>
+  <div class="form two">${field('scale',b.id==='tva'?'Baisse en points':'Variante d’ambition',b.id==='tva'?['1 point','2 points','3 points']:['Légère · 50\u00a0%','Équilibrée · 100\u00a0%','Ambitieuse · 150\u00a0%'],b.scale)}
+  ${p.cost>0?field('fund','Financement',funds,b.fund):''}
+  ${field('wait','Prise d’effet',['Trimestre suivant','Dans deux trimestres'],b.wait)}
+  ${p.life&&!p.once?field('extra','Durée',[p.life+'\u00a0trimestres',(p.life+2)+'\u00a0trimestres'],b.extra,[0,2]):''}
+  ${canClause?field('clause','Garantie sociale / emploi',clauses,b.clause||0):''}</div>`
  return `<p>${esc(p.desc)}</p>${p.lag>1&&!amend?note('Un trimestre de préparation avant le vote. Le délai des travaux commence ensuite à la date d’effet.'):''}<div class="dealgrid"><div>
  ${old&&!amend?field('repeal','Procédure',['Modifier ou prolonger','Abroger'],+b.repeal):''}${fields}
  ${row('Effet au plus tôt',date(z.start+(p.lag>1&&!amend?1:0)))}

@@ -633,6 +633,21 @@ function click(a,trigger=null){
  case 'scandalChoice':dispatch('scandalAct',v,true);break
  case 'leakChoice':dispatch('leakAct',v,true);break
  case 'makeSecretPact':dispatch('secretPact',{partyId:j},true);break
+ case 'reshuffle':dispatch('reshuffle',{portId:v,partyId:Number(w)},true);break
+ case 'plfEnv':dispatch('plfAdjust',{idx:j,val:Number(w)},true);break
+ case 'concert':dispatch('concert',v,true);break
+ case 'treaty':dispatch('treaty',{treatyId:v,action:w},true);break
+ case 'shadowCab':dispatch('shadowCabinet',null,true);break
+ case 'counterBud':dispatch('counterBudget',j,true);break
+ case 'inquiry':dispatch('inquiry',null,true);break
+ case 'quickAmend':{
+  if(!edit)break
+  const p=policies[edit.id],canCl=CLAUSE_ELIGIBLE.includes(edit.id)
+  if(v==='light'){edit.scale=0;if(p.cost>0)edit.fund=2}
+  else if(v==='balanced'){edit.scale=1;if(p.cost>0)edit.fund=1}
+  else{edit.scale=2;if(canCl)edit.clause=1}
+  show((popup==='amend'?'Amender · ':'')+p.title,policyEditor(popup==='amend'),true)
+  break}
  case 'debateStep':stepTvDebate(s,v);sound('press');render(false);break
  case 'finishDebate':
   if(tvDebateState)dispatch('tvDebate',{rivalId:tvDebateState.rivalId,momentum:tvDebateState.momentum},true)

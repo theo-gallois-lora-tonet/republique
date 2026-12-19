@@ -59,7 +59,7 @@ function enact(s,b){
  const {dur,start}=terms(s,b)
  s.pending.push({...b,start,dur,age:0,paid:0,delay:0,work:0})
  log(s,b.repeal?'Abrogation votée':'Promulgation',policies[b.id].title+(b.clause?' (clause emploi)':'')+' · effet à partir de '+date(start),'loi')
- if(!b.repeal)credit(s,b.actor,b.id,b)
+ if(!b.repeal){credit(s,b.actor,b.id,b);if(typeof recordDecreeLifecycle==='function')recordDecreeLifecycle(s,b)}
 }
 function processLaws(s,run){
  const m=s.m,f=m.gdp/500

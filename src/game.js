@@ -156,6 +156,7 @@ function open(s){
  openTerritoriesQuarter(s)
  openPressQuarter(s)
  if(typeof tickV4Quarter==='function')tickV4Quarter(s)
+ if(typeof tickV5Quarter==='function')tickV5Quarter(s)
  prepare(s)
 }
 
@@ -314,6 +315,13 @@ function actions(s,type,d){
  else if(type==='secretPact')secretPactCmd(s,d)
  else if(type==='leakAct')leakActCmd(s,d)
  else if(type==='tvDebate')tvDebateCmd(s,d)
+ else if(type==='reshuffle')reshuffleCmd(s,d)
+ else if(type==='plfAdjust')plfAdjustCmd(s,d)
+ else if(type==='concert')concertCmd(s,d)
+ else if(type==='treaty')treatyCmd(s,d)
+ else if(type==='shadowCabinet')shadowCabinetCmd(s)
+ else if(type==='counterBudget')counterBudgetCmd(s,d)
+ else if(type==='inquiry')inquiryCmd(s)
  else if(type==='breval')brevalAction(s,d)
  else if(type==='localChoice')resolveLocalChoice(s,d)
  else if(type==='prepFound'){

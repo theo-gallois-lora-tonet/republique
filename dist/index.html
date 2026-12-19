@@ -387,6 +387,11 @@ button.partyTint:hover{transform:translateY(-1px)}
 .wearList{display:grid;gap:7px;margin-top:6px}.wearRow{display:flex;align-items:center;gap:9px;font-size:.82rem}.wearRow>span:first-child{min-width:130px;font-weight:600}
 .seasonTag{background:var(--gold-wash);color:#78531b;border-radius:4px;padding:1px 6px;font-weight:700;font-size:.76rem}
 .atypicalNote{background:var(--sem-warn-bg);border-left:3px solid var(--sem-warn)}
+.ministerCard{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:10px;flex-wrap:wrap}
+.plfGrid{display:grid;gap:7px;margin-top:6px}
+.plfRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:9px;background:var(--surface-context);border:1px solid #d7cdb9;flex-wrap:wrap}
+.plfRow b{display:block;font-size:.86rem}.plfRow small{font-size:.75rem}
+.amendQuickBox{background:var(--gold-wash);border:1px solid #dbc496;border-radius:10px;padding:10px 12px;margin-bottom:10px}
 .simFill{height:100%;border-radius:99px;transition:width .25s ease}
 .simMark51,.simMark67{position:absolute;top:0;bottom:0;width:2px;background:var(--navy)}.simMark51{left:51%}.simMark67{left:67%;background:var(--sem-bad)}
 .simGrid{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
@@ -2615,7 +2620,7 @@ function enact(s,b){
  const {dur,start}=terms(s,b)
  s.pending.push({...b,start,dur,age:0,paid:0,delay:0,work:0})
  log(s,b.repeal?'Abrogation votée':'Promulgation',policies[b.id].title+(b.clause?' (clause emploi)':'')+' · effet à partir de '+date(start),'loi')
- if(!b.repeal)credit(s,b.actor,b.id,b)
+ if(!b.repeal){credit(s,b.actor,b.id,b);if(typeof recordDecreeLifecycle==='function')recordDecreeLifecycle(s,b)}
 }
 function processLaws(s,run){
  const m=s.m,f=m.gdp/500
@@ -5869,6 +5874,7 @@ function ensureV4(s){
  if(!s.v4.scandalHistory)s.v4.scandalHistory=[]
  if(!s.v4.debates)s.v4.debates=[]
  if(!s.v4.chronicle)s.v4.chronicle=initV4(s).chronicle
+ if(typeof ensureV5==='function')ensureV5(s)
  return s
 }
 
@@ -6153,6 +6159,330 @@ function tvDebateCmd(s,payload){
  setFeedback(s,'Grand Débat TV · '+momentum+'\u00a0%','Immédiat : popularité '+signed(won?3.2:-1.6)+', crédibilité '+signed(won?2.4:-1.2)+' (sondage « Qui a convaincu ? »).','À suivre : cet élan porte vos intentions de vote jusqu’au prochain scrutin.','Médias → Grand Débat TV')
 }
 
+// V5 Jalon 4 : Réalisme gouvernemental profond
+// 7 Portefeuilles ministériels (compétence, loyauté, remaniement), Décrets & bilans ex-post,
+// Cycle budgétaire PLF (7 enveloppes), 5 Corps intermédiaires vivants, 4 Traités bilatéraux & Stratégie d'Opposition.
+
+const MINISTRIES_V5=[
+ {id:'eco',name:'Économie & Finances',effect:'Confiance économique & taux',area:1,names:['Laurent Delacroix','Hélène Mercier','Victor Garnier'],portraits:['p11','p03','p14']},
+ {id:'sante',name:'Santé',effect:'Hôpitaux & accès aux soins',area:3,names:['Nadia Mansouri','Béatrice Laurent','Antoine Giraud'],portraits:['p02','p07','p13']},
+ {id:'travail',name:'Travail & Industrie',effect:'Emploi, Bréval & dialogue social',area:2,names:['Karim Belkacem','Sonia Diallo','Moussa Traoré'],portraits:['p10','p04','p12']},
+ {id:'ecologie',name:'Écologie & Énergie',effect:'Transition, rail & capacité électrique',area:6,names:['Margaux Vasseur','Clara Moreau','Julien Mercier'],portraits:['p05','p01','p09']},
+ {id:'interieur',name:'Intérieur & Justice',effect:'Sécurité, libertés & institutions',area:9,names:['Romain Chevalier','Aïcha Benali','Éric Takahashi'],portraits:['p15','p06','p16']},
+ {id:'education',name:'Éducation & Recherche',effect:'Écoles, universités & qualifications',area:4,names:['Lin Mei-Ling','David Kowalski','Hélène Delvaux'],portraits:['p08','p14','p03']},
+ {id:'etranger',name:'Affaires étrangères',effect:'Diplomatie, voisins & traités',area:11,names:['Éric Takahashi','Clara Moreau','Philippe Renaud'],portraits:['p16','p01','p11']}
+]
+
+const SOCIAL_GROUPS_V5=[
+ {id:'syndicats',name:'Confédération syndicale (CSIA)',leader:'Kamel Haddad',portrait:'fig_syndicat',baseMood:52,axis:0,dir:-1,desc:'Salaires, retraites, hôpitaux et garanties industrielles (Bréval).'},
+ {id:'patronat',name:'Fédération patronale d’Astrée',leader:'Valérie Deschamps',portrait:'fig_patronat',baseMood:54,axis:0,dir:1,desc:'Compétitivité des PME, fiscalité, énergie et visibilité budgétaire.'},
+ {id:'maires',name:'Association des maires d’Astrée',leader:'Claire-Lise Garnier',portrait:'fig_valroyal',baseMood:56,axis:4,dir:-1,desc:'Dotations communales, logement, transports locaux et répartition de l’accueil.'},
+ {id:'hopital',name:'Collectif hospitalier',leader:'Dr Nadia Mansouri',portrait:'p02',baseMood:48,axis:0,dir:-1,desc:'Effectifs aux urgences, lits ouverts et gardes dans les Hautes-Terres.'},
+ {id:'agricole',name:'Coordination agricole',leader:'Philippe Renaud',portrait:'p11',baseMood:50,axis:3,dir:1,desc:'Eau dans les Plaines, récoltes, coûts du carburant et accords commerciaux.'}
+]
+
+const TREATIES_V5=[
+ {id:'lydor_energy',nb:'lydor',title:'Accord énergétique & gazier',desc:'Sécurise les volumes de gaz et plafonne les surtaxes douanières industrielles.',
+  bonus:'Inflation −0,25 pt · Énergie +1,2 / trim.',fx:{power:1.2,price:-.25,trade:.25},defaultActive:true},
+ {id:'valmont_rail',nb:'valmont',title:'Corridor ferroviaire & coopération santé',desc:'Liaisons transfrontalières rapides et échanges de praticiens hospitaliers.',
+  bonus:'Services +0,9 · Croissance +0,15 / trim.',fx:{service:.9,prod:.35},defaultActive:true},
+ {id:'marea_research',nb:'marea',title:'Pacte portuaire, recherche & défense',desc:'Interconnexion maritime Port-Azurine–Maréa, brevets ouverts et sûreté maritime.',
+  bonus:'Commerce +0,55 · Productivité +0,5 / trim.',fx:{trade:.55,prod:.5},defaultActive:false},
+ {id:'severie_mig',nb:'severie',title:'Pacte frontalier & réadmission migratoire',desc:'Coordination des contrôles à l’est et traitement conjoint des dossiers d’asile.',
+  bonus:'Contrôle frontières +2 · Apaisement +0,8 / trim.',fx:{migrationBorder:.9,calm:.8},defaultActive:false}
+]
+
+function buildMinisters(s){
+ const g=s.gov
+ const members=g?g.members:[s.me]
+ return MINISTRIES_V5.map((m,idx)=>{
+  const partyId=members[idx%members.length]??s.me
+  const p=s.parties[partyId]||s.parties[s.me]
+  const pickIdx=(partyId+idx)%m.names.length
+  const trustToPm=g&&partyId!==g.pm?(p.trust[g.pm]??60):82
+  return {
+   id:m.id,name:m.name,holder:m.names[pickIdx],portrait:m.portraits[pickIdx],
+   partyId,competence:limit(58+((partyId*13+idx*7)%26),46,88),
+   loyalty:Math.round(limit(trustToPm,34,92)),lastReshuffle:-10
+  }
+ })
+}
+
+function initV5(s){
+ const groupsState={}
+ for(const sg of SOCIAL_GROUPS_V5){
+  groupsState[sg.id]={mood:sg.baseMood,lastAct:-10,strike:false}
+ }
+ const treaties={}
+ for(const tr of TREATIES_V5){
+  treaties[tr.id]={active:tr.defaultActive,since:tr.defaultActive?s.start:-1,lastAct:-10}
+ }
+ return {
+  ministers:buildMinisters(s),
+  plfEnvelopes:MINISTRIES_V5.map(()=>0), // -1 (Économies), 0 (Stable), +1 (Priorité)
+  plfSubmittedT:-1,
+  socialGroups:groupsState,
+  treaties,
+  decrees:[],          // {id, title, enactedT, status:'decrets'|'montee'|'evaluee', verdict:''}
+  shadowCabinet:false, // Cabinet fantôme activé en opposition
+  counterBudgetT:-10,
+  inquiryT:-10,
+  frontPages:[]        // Archives des Unes du Courrier d'Astrée
+ }
+}
+
+function ensureV5(s){
+ if(!s)return s
+ if(!s.v5)s.v5=initV5(s)
+ if(!s.v5.ministers||s.v5.ministers.length!==7)s.v5.ministers=buildMinisters(s)
+ if(!s.v5.plfEnvelopes||s.v5.plfEnvelopes.length!==7)s.v5.plfEnvelopes=MINISTRIES_V5.map(()=>0)
+ if(!s.v5.socialGroups)s.v5.socialGroups=initV5(s).socialGroups
+ if(!s.v5.treaties)s.v5.treaties=initV5(s).treaties
+ if(!s.v5.decrees)s.v5.decrees=[]
+ if(!s.v5.frontPages)s.v5.frontPages=[]
+ return s
+}
+
+function syncCabinetMinisters(s){
+ ensureV5(s)
+ if(!s.gov)return
+ const members=s.gov.members
+ s.v5.ministers.forEach((m,idx)=>{
+  if(!members.includes(m.partyId)){
+   const nextP=members[idx%members.length]??s.gov.pm
+   const spec=MINISTRIES_V5[idx]
+   m.partyId=nextP
+   m.holder=spec.names[(nextP+idx)%spec.names.length]
+   m.portrait=spec.portraits[(nextP+idx)%spec.portraits.length]
+   m.loyalty=Math.round(limit(s.parties[nextP]?.trust?.[s.gov.pm]??68,38,90))
+  }
+ })
+}
+
+function recordDecreeLifecycle(s,b){
+ ensureV5(s)
+ if(b.repeal||!policies[b.id])return
+ s.v5.decrees=s.v5.decrees.filter(d=>d.id!==b.id)
+ s.v5.decrees.unshift({id:b.id,title:policies[b.id].title,enactedT:s.t,status:'decrets',verdict:''})
+ s.v5.decrees.length=Math.min(18,s.v5.decrees.length)
+}
+
+function tickV5Quarter(s){
+ ensureV5(s)
+ // Archiver la Une du Courrier d'Astrée
+ if(typeof frontPageHeadline==='function'){
+  const fp=frontPageHeadline(s)
+  if(!s.v5.frontPages.some(x=>x.t===s.t)){
+   s.v5.frontPages.unshift({t:s.t,kicker:fp.kicker,title:fp.title,lead:fp.lead,theme:fp.theme})
+   s.v5.frontPages.length=Math.min(16,s.v5.frontPages.length)
+  }
+ }
+ if(s.t<=s.start)return
+ syncCabinetMinisters(s)
+
+ // 1. Effets réels des 7 ministres (compétence & loyauté)
+ if(s.gov){
+  let avgComp=0
+  for(const m of s.v5.ministers){
+   avgComp+=m.competence
+   if(m.partyId!==s.gov.pm){
+    const tr=s.parties[m.partyId]?.trust?.[s.gov.pm]??55
+    m.loyalty=Math.round(limit(m.loyalty*.65+tr*.35,18,96))
+   }
+  }
+  avgComp/=s.v5.ministers.length
+  if(avgComp>=68)s.shock.service=(s.shock.service||0)+.35
+  else if(avgComp<54)s.shock.service=(s.shock.service||0)-.35
+ }
+
+ // 2. Effets réels des 7 enveloppes PLF sur le taux directeur et les indicateurs
+ const plfNet=sum(s.v5.plfEnvelopes) // -7..+7
+ if(plfNet>2){s.shock.service=(s.shock.service||0)+.4;s.m.rate=round(limit(s.m.rate+.06,1,8.5))}
+ else if(plfNet<-2){s.shock.service=(s.shock.service||0)-.45;s.m.confidence=limit(s.m.confidence+1.2);s.m.rate=round(limit(s.m.rate-.06,1,8.5))}
+
+ // 3. Traités bilatéraux actifs (effets réels chaque trimestre)
+ for(const tr of TREATIES_V5){
+  const st=s.v5.treaties[tr.id]
+  if(!st?.active)continue
+  const dip=s.v4?.diplomacy?.[tr.nb]
+  if(dip&&dip.status==='crise'){
+   st.active=false
+   log(s,'Traité suspendu · '+tr.title,'La crise frontalière avec '+NEIGHBORS.find(n=>n.id===tr.nb).name+' entraîne la suspension de l’accord.','pays')
+   continue
+  }
+  for(const [k,v] of Object.entries(tr.fx)){
+   if(k==='migrationBorder'&&s.demo)s.demo.borderControl=limit(s.demo.borderControl+v,10,95)
+   else s.shock[k]=(s.shock[k]||0)+v*.55
+  }
+ }
+
+ // 4. Évolution des 5 corps intermédiaires & risque réel de mobilisation
+ for(const sg of SOCIAL_GROUPS_V5){
+  const st=s.v5.socialGroups[sg.id]
+  let delta=0
+  if(sg.id==='syndicats')delta=s.m.inflation>4.5?-3:s.m.variation[0]>0.2?2:-.5
+  if(sg.id==='patronat')delta=s.m.growth>1.4?2.5:debtPct(s.m)>94?-2.5:0
+  if(sg.id==='maires')delta=s.m.housing<45?-2.5:s.m.services>58?2:0
+  if(sg.id==='hopital')delta=s.m.services<48?-3.5:s.m.services>62?2.5:-.5
+  if(sg.id==='agricole')delta=s.m.inflation>5?-2:1
+  st.mood=Math.round(limit(st.mood+delta,12,95))
+  if(st.mood<34&&!st.strike){
+   st.strike=true
+   s.shock.calm=(s.shock.calm||0)-1.8
+   log(s,'Mobilisation · '+sg.name,sg.leader+' appelle à une journée d’action faute de concertation.','société')
+  }else if(st.mood>=46&&st.strike){
+   st.strike=false
+  }
+ }
+
+ // 5. Suivi des décrets d'application & bilan ex-post (1 à 3 trimestres après promulgation)
+ for(const dec of s.v5.decrees){
+  const age=s.t-dec.enactedT
+  if(dec.status==='decrets'&&age>=1){
+   dec.status='montee'
+   log(s,'Décrets publiés · '+dec.title,'Les décrets d’application de « '+dec.title+' » entrent en vigueur dans les territoires.','loi')
+  }else if(dec.status==='montee'&&age>=3){
+   dec.status='evaluee'
+   const good=s.m.services>=52||s.m.growth>=1.0||s.m.tension<=55
+   dec.verdict=good?'Succès mesuré : effets conformes aux objectifs dans les territoires.':'Effet mitigé : résultats freinés par la conjoncture ou la capacité de chantier.'
+   log(s,'Bilan ex-post · '+dec.title,dec.verdict,'loi')
+   addChronicle(s,'bilan','Évaluation : '+dec.title,dec.verdict)
+  }
+ }
+}
+
+// --- Commandes V5 (100 % déterministes et validées) ---
+function reshuffleCmd(s,payload){
+ ensureV5(s)
+ check(s.gov&&inPower(s),'Seul un membre du gouvernement peut conduire un remaniement.')
+ const {portId,partyId}=payload||{}
+ const idx=s.v5.ministers.findIndex(m=>m.id===portId)
+ check(idx>=0&&s.gov.members.includes(partyId),'Portefeuille ou parti allié invalide.')
+ const m=s.v5.ministers[idx]
+ check((m.lastReshuffle??-10)<s.t,'Ce portefeuille a déjà été remanié ce trimestre.')
+ spend(s,s.me,1)
+ const prevParty=m.partyId
+ const spec=MINISTRIES_V5[idx]
+ const nextIdx=(spec.names.indexOf(m.holder)+1)%spec.names.length
+ m.partyId=partyId;m.holder=spec.names[nextIdx];m.portrait=spec.portraits[nextIdx]
+ m.competence=limit(m.competence+10,62,92);m.loyalty=partyId===s.me?90:76;m.lastReshuffle=s.t
+ const me=s.parties[s.me]
+ if(prevParty!==partyId&&prevParty!==s.me){
+  s.parties[prevParty].trust[s.me]=limit((s.parties[prevParty].trust[s.me]??50)-10,4,96)
+  memory(s,prevParty,s.me,-10,'Portefeuille retiré lors du remaniement')
+ }
+ if(partyId!==s.me&&partyId!==prevParty){
+  s.parties[partyId].trust[s.me]=limit((s.parties[partyId].trust[s.me]??50)+8,4,96)
+  memory(s,partyId,s.me,8,'Nouveau portefeuille attribué')
+ }
+ me.cred=limit(me.cred+1.5)
+ log(s,'Remaniement · '+m.name,m.holder+' ('+s.parties[partyId].tag+') est nommé à la tête du ministère '+m.name+'.','accord')
+ addChronicle(s,'gouvernement','Remaniement · '+m.name,m.holder+' remplace le titulaire précédent ('+s.parties[partyId].tag+').')
+ setFeedback(s,'Remaniement · '+m.name,'Immédiat : '+m.holder+' ('+s.parties[partyId].tag+') nommé (compétence '+m.competence+'/100, loyauté '+m.loyalty+'/100).','À suivre : '+(prevParty!==partyId&&prevParty!==s.me?s.parties[prevParty].tag+' accuse le coup (−10 confiance).':'L’efficacité du ministère progresse dès ce trimestre.'),'Pouvoir → Gouvernement & Budget')
+}
+
+function plfAdjustCmd(s,payload){
+ ensureV5(s)
+ check(s.gov&&s.gov.pm===s.me,'Seul le Premier ministre arbitre les enveloppes du PLF.')
+ const {idx,val}=payload||{}
+ check(int(idx,0,6)&&int(val,-1,1),'Enveloppe PLF invalide.')
+ s.v5.plfEnvelopes[idx]=val
+ s.v5.plfSubmittedT=s.t
+ // Synchronise l'orientation macro avec la somme des enveloppes
+ const total=sum(s.v5.plfEnvelopes)
+ const frame=total>=2?1:total<=-2?2:0
+ if(s.provisional||s.budgetYear<Math.floor(s.t/4))s.budget={kind:'budget',frame,actor:s.me}
+ setFeedback(s,'Enveloppe PLF ajustée · '+MINISTRIES_V5[idx].name,'Immédiat : arbitrage '+(val>0?'Priorité (+1)':val<0?'Économies (−1)':'Équilibre (0)')+' enregistré (0\u00a0PA).','À suivre : orientation globale du PLF = '+frames[frame]+'.','Pouvoir → Gouvernement & Budget')
+}
+
+function concertCmd(s,groupId){
+ ensureV5(s)
+ const spec=SOCIAL_GROUPS_V5.find(x=>x.id===groupId),st=s.v5.socialGroups[groupId]
+ check(spec&&st,'Corps intermédiaire introuvable.')
+ check((st.lastAct??-10)<s.t,'Concertation déjà menée avec '+spec.name+' ce trimestre.')
+ spend(s,s.me,1)
+ st.lastAct=s.t
+ st.mood=Math.round(limit(st.mood+16,12,96))
+ st.strike=false
+ s.shock.calm=(s.shock.calm||0)+1.6
+ s.parties[s.me].cred=limit(s.parties[s.me].cred+1.5)
+ log(s,'Concertation · '+spec.name,'Table ronde avec '+spec.leader+' : climat social apaisé (humeur '+st.mood+'/100).','société')
+ setFeedback(s,'Concertation · '+spec.name,'Immédiat : humeur +16 ('+st.mood+'/100), tension apaisée, crédibilité +1,5.','À suivre : réduit fortement le risque de mobilisation sectorielle.','Pouvoir → Coulisses')
+}
+
+function treatyCmd(s,payload){
+ ensureV5(s)
+ const {treatyId,action}=payload||{}
+ const spec=TREATIES_V5.find(x=>x.id===treatyId),st=s.v5.treaties[treatyId]
+ check(spec&&st&&['sign','suspend'].includes(action),'Traité bilatéral invalide.')
+ check((st.lastAct??-10)<s.t,'Décision déjà prise sur ce traité ce trimestre.')
+ spend(s,s.me,1)
+ st.lastAct=s.t
+ const dip=s.v4.diplomacy[spec.nb],nbName=NEIGHBORS.find(n=>n.id===spec.nb).name
+ if(action==='sign'){
+  st.active=true;st.since=s.t
+  dip.score+=10;updateDiploStatus(dip)
+  s.parties[s.me].cred=limit(s.parties[s.me].cred+1.8)
+  log(s,'Traité signé · '+spec.title,'Astrée et '+nbName+' ratifient « '+spec.title+' » ('+spec.bonus+').','pays')
+  addChronicle(s,'diplomatie','Traité : '+spec.title,'Accord bilatéral ratifié avec '+nbName+'.')
+  setFeedback(s,'Traité ratifié · '+nbName,'Immédiat : '+spec.bonus+' et relations +10 avec '+nbName+'.','À suivre : effets actifs chaque trimestre tant que la frontière reste apaisée.','Atlas → '+nbName)
+ }else{
+  st.active=false
+  dip.score-=14;updateDiploStatus(dip)
+  s.parties[s.me].pop=limit(s.parties[s.me].pop+1.2)
+  log(s,'Traité suspendu · '+spec.title,'Astrée suspend « '+spec.title+' » avec '+nbName+'.','pays')
+  addChronicle(s,'diplomatie','Suspension : '+spec.title,'Suspension de l’accord bilatéral avec '+nbName+'.')
+  setFeedback(s,'Traité suspendu · '+nbName,'Immédiat : accord rompu, relations −14 avec '+nbName+', popularité souverainiste +1,2.','À suivre : risque de tension frontalière sur l’Atlas.','Atlas → '+nbName)
+ }
+}
+
+function shadowCabinetCmd(s){
+ ensureV5(s)
+ check(!inPower(s),'Le Cabinet fantôme est réservé à l’opposition.')
+ check(!s.v5.shadowCabinet,'Votre Cabinet fantôme est déjà constitué.')
+ spend(s,s.me,1)
+ s.v5.shadowCabinet=true
+ s.parties[s.me].cred=limit(s.parties[s.me].cred+3.5)
+ s.parties[s.me].drive=(s.parties[s.me].drive||0)+2.5
+ log(s,'Cabinet fantôme · '+s.parties[s.me].tag,s.parties[s.me].leader+' présente ses 7 porte-parole thématiques face au gouvernement.','parti')
+ addChronicle(s,'opposition','Création du Cabinet fantôme','Organisation d’une équipe d’alternance de 7 porte-parole.')
+ setFeedback(s,'Cabinet fantôme constitué','Immédiat : crédibilité +3,5 et dynamique +2,5.','À suivre : renforce l’impact de vos contre-budgets et commissions d’enquête.','Pouvoir → Gouvernement & Budget')
+}
+
+function counterBudgetCmd(s,frame){
+ ensureV5(s)
+ check(!inPower(s)&&int(frame,0,2),'Le contre-budget est réservé à l’opposition.')
+ check(s.t-(s.v5.counterBudgetT??-10)>=2,'Vous avez déjà présenté un contre-budget récemment.')
+ spend(s,s.me,1)
+ s.v5.counterBudgetT=s.t
+ const boost=s.v5.shadowCabinet?1.35:1
+ s.parties[s.me].cred=limit(s.parties[s.me].cred+2.8*boost)
+ s.parties[s.me].pop=limit(s.parties[s.me].pop+1.4*boost)
+ log(s,'Contre-budget · '+s.parties[s.me].tag,'L’opposition publie un contre-budget (« '+frames[frame]+' ») chiffré face à la majorité.','parti')
+ setFeedback(s,'Contre-budget publié ('+frames[frame]+')','Immédiat : crédibilité '+signed(2.8*boost)+', popularité '+signed(1.4*boost)+'.','À suivre : repris par Le Courrier d’Astrée face aux comptes du gouvernement.','Médias → Le Courrier')
+}
+
+function inquiryCmd(s){
+ ensureV5(s)
+ check(!inPower(s)&&s.gov&&s.parties[s.me].seats>0,'Une commission d’enquête d’opposition exige un gouvernement en place et au moins un député.')
+ check(s.t-(s.v5.inquiryT??-10)>=3,'Une commission d’enquête est déjà en cours ou trop récente.')
+ spend(s,s.me,1)
+ s.v5.inquiryT=s.t
+ const found=(((s.config.seed+s.t*97)>>>0)%100)<(s.v5.shadowCabinet?68:52)
+ const me=s.parties[s.me]
+ if(found){
+  s.m.approval=limit(s.m.approval-4.5)
+  me.pop=limit(me.pop+2.4);me.cred=limit(me.cred+2.5);me.drive=(me.drive||0)+3
+  log(s,'Commission d’enquête · Révélations !','La commission menée par '+me.tag+' révèle des irrégularités de gestion au sein du cabinet sortant !','parti')
+  addChronicle(s,'opposition','Enquête parlementaire retentissante','Révélations affaiblissant l’approbation du gouvernement (−4,5 pts).')
+  setFeedback(s,'Révélations en commission d’enquête !','Immédiat : approbation du cabinet −4,5 pts, popularité +2,4, crédibilité +2,5.','À suivre : moment propice pour préparer une motion de censure ou un débat TV.','Pouvoir → Hémicycle & Votes')
+ }else{
+  me.cred=limit(me.cred+1.2)
+  log(s,'Commission d’enquête · Auditions publiées','Les auditions conduites par '+me.tag+' éclairent la dépense publique sans irrégularité majeure établie.','parti')
+  setFeedback(s,'Auditions parlementaires publiées','Immédiat : crédibilité +1,2 (aucune irrégularité majeure découverte).','À suivre : renforce votre image de contrôle démocratique.','Pouvoir → Gouvernement & Budget')
+ }
+}
+
 function log(s,title,body,type='pays'){
  s.news.unshift({title,body,t:s.t,type});s.news.length=Math.min(220,s.news.length)
 }
@@ -6311,6 +6641,7 @@ function open(s){
  openTerritoriesQuarter(s)
  openPressQuarter(s)
  if(typeof tickV4Quarter==='function')tickV4Quarter(s)
+ if(typeof tickV5Quarter==='function')tickV5Quarter(s)
  prepare(s)
 }
 
@@ -6469,6 +6800,13 @@ function actions(s,type,d){
  else if(type==='secretPact')secretPactCmd(s,d)
  else if(type==='leakAct')leakActCmd(s,d)
  else if(type==='tvDebate')tvDebateCmd(s,d)
+ else if(type==='reshuffle')reshuffleCmd(s,d)
+ else if(type==='plfAdjust')plfAdjustCmd(s,d)
+ else if(type==='concert')concertCmd(s,d)
+ else if(type==='treaty')treatyCmd(s,d)
+ else if(type==='shadowCabinet')shadowCabinetCmd(s)
+ else if(type==='counterBudget')counterBudgetCmd(s,d)
+ else if(type==='inquiry')inquiryCmd(s)
  else if(type==='breval')brevalAction(s,d)
  else if(type==='localChoice')resolveLocalChoice(s,d)
  else if(type==='prepFound'){
@@ -7516,37 +7854,46 @@ function neighborInspectorHtml(nbId){
  const geo=NEIGHBOR_GEO[nb.id],dip=neighborDiplo(s,nb.id),dm=DIPLO_META[dip.status]||DIPLO_META.neutre
  const ev=s.terr?.neighborEvent?.neighbor===nb.id?s.terr.neighborEvent:null
  const actUsed=(dip.lastAct??-10)>=s.t,a=s.phase==='action'
- const relatedLaws=nb.id==='lydor'?['douanes','interco','reserve']:nb.id==='valmont'?['hopital','rail','visas_etudes']:nb.id==='marea'?['ports','douanes','reserve']:['controle_frontieres','instruction_asile','repartition_accueil']
- return panel(nb.name,`
-  <div class="partyHero">
-   <svg width="54" height="54" viewBox="-22 -22 44 44" aria-hidden="true"><circle cx="0" cy="0" r="20" fill="#efe8da" stroke="${dm.bg}" stroke-width="2.6"/>${geo?.crest||''}</svg>
-   <div>
-    <div class="nbBadgeRow" style="margin:0 0 4px"><span class="semPill" style="background:${dm.bg};color:${dm.txt}">${esc(dm.label)} · ${dip.score}/100</span>${chip(nb.orientation)}</div>
-    <b>${esc(geo?.leader||nb.party)}</b>
-    <small>${esc(nb.party)}</small>
+  const relatedLaws=nb.id==='lydor'?['accord','diversifier','reserve']:nb.id==='valmont'?['hopital','rail','accueil_etudes']:nb.id==='marea'?['missions','diversifier','reserve']:['frontieres_controle','asile_delais','repartition_accueil']
+  const trSpec=typeof TREATIES_V5!=='undefined'?TREATIES_V5.find(x=>x.nb===nb.id):null
+  const trState=trSpec?s.v5?.treaties?.[trSpec.id]:null
+  const trHtml=trSpec?`<div class="companyCard" style="margin-top:10px">
+   <div class="companyHead"><b>${esc(trSpec.title)}</b><span class="semPill ${trState?.active?'is-good':'is-muted'}" style="flex-shrink:0">${trState?.active?'En vigueur':'Non ratifié'}</span></div>
+   <small>${esc(trSpec.desc)}</small>
+   <p style="margin:4px 0 8px"><b>Effet :</b> ${esc(trSpec.bonus)} ${infoBtn('traites','Comprendre les traités')}</p>
+   ${a?((trState?.lastAct??-10)>=s.t?'<small class="muted">Décision déjà prise sur ce traité ce trimestre.</small>':trState?.active?pa('treaty '+trSpec.id+' suspend','Suspendre le traité',1,'soft'):pa('treaty '+trSpec.id+' sign','Ratifier / Renouveler',1,'primary')):''}
+  </div>`:''
+  return panel(nb.name,`
+   <div class="partyHero">
+    <svg width="54" height="54" viewBox="-22 -22 44 44" aria-hidden="true"><circle cx="0" cy="0" r="20" fill="#efe8da" stroke="${dm.bg}" stroke-width="2.6"/>${geo?.crest||''}</svg>
+    <div>
+     <div class="nbBadgeRow" style="margin:0 0 4px"><span class="semPill" style="background:${dm.bg};color:${dm.txt}">${esc(dm.label)} · ${dip.score}/100</span>${chip(nb.orientation)}</div>
+     <b>${esc(geo?.leader||nb.party)}</b>
+     <small>${esc(nb.party)}</small>
+    </div>
    </div>
-  </div>
-  <p>${esc(nb.relation)}</p>
-  <p class="muted">${esc(geo?.borderNote||'')}</p>
-  ${dip.status==='crise'?note('<b>Tension frontalière active :</b> '+esc(dip.crisisText||'Mesures de rétorsion commerciale/frontalière en cours, impactant croissance, prix ou accueil en Astrée.'),true):''}
-  ${ev?note('<b>Actualité frontalière ('+date(ev.t)+') :</b> '+esc(ev.title)+' — '+esc(ev.text)):''}
-  <div class="kpiGrid smallKpi">
-   <div class="kpiTile"><span>Population</span><strong>${fmt(nb.pop)}\u00a0M</strong></div>
-   <div class="kpiTile"><span>PIB estimé</span><strong>${fmt(nb.gdp,0)}\u00a0Md</strong></div>
-   <div class="kpiTile"><span>Relations</span><strong>${dip.score}/100</strong></div>
-   <div class="kpiTile"><span>Statut</span><strong style="font-size:.86rem">${esc(dm.label)}</strong></div>
-  </div>
-  ${a?`<div class="eyebrow" style="margin-top:12px">Actions diplomatiques directes</div>
-   ${actUsed?note('Mission déjà conduite avec '+esc(nb.name)+' ce trimestre.'):`
-   ${impactPreview({ap:1,up:['Relations +14','Apaise les frontières / échanges'],risk:dip.status==='crise'?'Lève l’embargo actif':''})}
-   ${actionsBar(
-    pa('diploAct '+nb.id+' negotiate','Ouvrir négociation · 1\u00a0PA',1,'primary'),
-    pa('diploAct '+nb.id+' retaliate','Riposte / protection · 1\u00a0PA',1,'soft')
-   )}`}`:''}
-  <h3>Mesures d’Astrée liées à cette frontière</h3>
-  <div class="btns">${relatedLaws.filter(id=>policies[id]).map(id=>btn('law '+id,esc(policies[id].title),'soft')).join('')}</div>
-  ${btn('region '+activeGroup,'Inspecter la région '+REGION_DATA[activeGroup].short,'text wide')}
- `,'Tiroir diplomatique · Pays voisin','','neighbors')
+   <p>${esc(nb.relation)}</p>
+   <p class="muted">${esc(geo?.borderNote||'')}</p>
+   ${dip.status==='crise'?note('<b>Tension frontalière active :</b> '+esc(dip.crisisText||'Mesures de rétorsion commerciale/frontalière en cours, impactant croissance, prix ou accueil en Astrée.'),true):''}
+   ${ev?note('<b>Actualité frontalière ('+date(ev.t)+') :</b> '+esc(ev.title)+' — '+esc(ev.text)):''}
+   <div class="kpiGrid smallKpi">
+    <div class="kpiTile"><span>Population</span><strong>${fmt(nb.pop)}\u00a0M</strong></div>
+    <div class="kpiTile"><span>PIB estimé</span><strong>${fmtInt(nb.gdp)}\u00a0Md</strong></div>
+    <div class="kpiTile"><span>Relations</span><strong>${dip.score}/100</strong></div>
+    <div class="kpiTile"><span>Statut</span><strong>${esc(dm.label)}</strong></div>
+   </div>
+   ${trHtml}
+   ${a?`<div class="eyebrow" style="margin-top:12px">Actions diplomatiques directes</div>
+    ${actUsed?note('Mission déjà conduite avec '+esc(nb.name)+' ce trimestre.'):`
+    ${impactPreview({ap:1,up:['Relations +15','Apaise les frontières / échanges'],risk:dip.status==='crise'?'Lève l’embargo actif':''})}
+    ${actionsBar(
+     pa('diploAct '+nb.id+' negotiate','Ouvrir négociation',1,'primary'),
+     pa('diploAct '+nb.id+' retaliate','Riposte / protection',1,'soft')
+    )}`}`:''}
+   <h3>Mesures d’Astrée liées à cette frontière</h3>
+   <div class="btns">${relatedLaws.filter(id=>policies[id]).map(id=>btn('law '+id,esc(policies[id].title),'soft')).join('')}</div>
+   ${btn('region '+activeGroup,'Inspecter la région '+REGION_DATA[activeGroup].short,'text wide')}
+  `,'Tiroir diplomatique · Pays voisin','','neighbors')
 }
 
 // Studio Médias & L'Agora (V5 : 2 colonnes équilibrées, aperçu live, usure par thème, bouton toujours expliqué),
@@ -8976,11 +9323,24 @@ function policyEditor(amend=false){
  const base=amend?s.agenda[0]:null
  const ds=amend?division(s,b,0,base):null
  const canClause=CLAUSE_ELIGIBLE.includes(b.id)
- const fields=b.repeal?'':`<div class="form two">${field('scale',b.id==='tva'?'Baisse en points':'Montant ou intensité',b.id==='tva'?['1 point','2 points','3 points']:['Ciblé · 50 %','Référence · 100 %','Renforcé · 150 %'],b.scale)}
- ${p.cost>0?field('fund','Financement',funds,b.fund):''}
- ${field('wait','Prise d’effet',['Trimestre suivant','Dans deux trimestres'],b.wait)}
- ${p.life&&!p.once?field('extra','Durée',[p.life+' trimestres',(p.life+2)+' trimestres'],b.extra,[0,2]):''}
- ${canClause?field('clause','Garantie sociale / emploi',clauses,b.clause||0):''}</div>`
+ const fields=b.repeal?'':`
+  <div class="amendQuickBox">
+   <div class="eyebrow">Atelier d’amendement rapide & variantes d’ambition ${infoBtn('amendement','Comprendre les amendements')}</div>
+   <div class="btns">${[
+    {id:'light',lbl:'Alléger · Légère (50\u00a0%)',opt:{scale:0,fund:p.cost>0?2:0}},
+    {id:'balanced',lbl:'Équilibrée (100\u00a0%)',opt:{scale:1,fund:p.cost>0?1:0}},
+    {id:'ambitious',lbl:'Ambitieuse (150\u00a0%)'+(canClause?' + Clause':''),opt:{scale:2,clause:canClause?1:0}}
+   ].map(pr=>{
+    const sim=division(s,{...b,...pr.opt}),diffY=sim.yes-a.yes
+    const simCost=terms(s,{...b,...pr.opt}).full
+    return btn('quickAmend '+pr.id,`${pr.lbl} <small>(${signed(diffY,0)}\u00a0voix · ${money(simCost,1)})</small>`,b.scale===pr.opt.scale?'primary':'soft')
+   }).join('')}</div>
+  </div>
+  <div class="form two">${field('scale',b.id==='tva'?'Baisse en points':'Variante d’ambition',b.id==='tva'?['1 point','2 points','3 points']:['Légère · 50\u00a0%','Équilibrée · 100\u00a0%','Ambitieuse · 150\u00a0%'],b.scale)}
+  ${p.cost>0?field('fund','Financement',funds,b.fund):''}
+  ${field('wait','Prise d’effet',['Trimestre suivant','Dans deux trimestres'],b.wait)}
+  ${p.life&&!p.once?field('extra','Durée',[p.life+'\u00a0trimestres',(p.life+2)+'\u00a0trimestres'],b.extra,[0,2]):''}
+  ${canClause?field('clause','Garantie sociale / emploi',clauses,b.clause||0):''}</div>`
  return `<p>${esc(p.desc)}</p>${p.lag>1&&!amend?note('Un trimestre de préparation avant le vote. Le délai des travaux commence ensuite à la date d’effet.'):''}<div class="dealgrid"><div>
  ${old&&!amend?field('repeal','Procédure',['Modifier ou prolonger','Abroger'],+b.repeal):''}${fields}
  ${row('Effet au plus tôt',date(z.start+(p.lag>1&&!amend?1:0)))}
@@ -9146,20 +9506,31 @@ function pouvoirView(){
 }
 
 function cabinet(tabIdx=0){
+ ensureV5(s)
  const g=s.gov,r=forecast(s),y=annualPlan(s),last=s.accounts.at(-1),due=s.phase==='action'&&g&&s.budgetYear<Math.floor(s.t/4)||s.phase==='action'&&g&&s.provisional
- const subBar=`<div class="subSwitchRow">${btn('govSub 0',ic('gov',16)+'Conseil, Coalition & Échéances',tabIdx===0?'primary':'soft')}${btn('govSub 1',ic('coin',16)+'PLF, Budget & Finances'+(due?' · À arbitrer':''),tabIdx===1?'primary':'soft')}</div>`
+ const subBar=`<div class="subSwitchRow">${btn('govSub 0',ic('gov',16)+'Conseil des 7 ministres, Coalition & Opposition',tabIdx===0?'primary':'soft')}${btn('govSub 1',ic('coin',16)+'Cycle PLF, 7 Enveloppes & Finances'+(due?' · À arbitrer':''),tabIdx===1?'primary':'soft')}</div>`
  if(tabIdx===1){
-  const f=s.m.gdp/500
-  return subBar+pairs(stack(panel('Exercice '+(2027+Math.floor(s.t/4)),(s.provisional?note('Budget rejeté. Trois douzièmes des crédits précédents et aucun financement nouveau.',true):'')+
-  row('Orientation',frames[s.frame])+row('Taux moyen de la dette',pct(s.m.coupon,2))+row('Ajustement des crédits',money(r.adjust*4))+
-  (due?`<h3>Budget à voter</h3><p>Le texte est inscrit d’office. Une hausse soutient les services. Une coupe les fragilise et réduit le déficit.</p>${g.pm===s.me?frames.map((x,j)=>btn('budget '+j,x+' · '+signed([0,4,-5][j]*f)+'\u00a0Md\u00a0C\u00a0/\u00a0an',(s.budget?.frame??g.frame)===j?'primary wide':'soft wide')).join(''):''}${row('Proposé',frames[s.budget?.frame??g.frame])}`:'<p>Les autorisations sont reconduites jusqu’au prochain exercice ou au prochain vote.</p>'),'','','budget')+
-  panel('Exercice · réalisé et prévision',accounts(y)+`<details><summary>Détail des recettes</summary>${y.sources.map((v,j)=>row(incomeLabels[j],money(v))).join('')}${row('Mesures fiscales',money(y.tax))}</details>
-  <details><summary>Crédits primaires</summary>${y.uses.map((v,j)=>row(outLabels[j],money(v))).join('')}${row('Mesures et arbitrages',money(y.adjust+y.spend))}</details>`,y.known+'\u00a0trim. réalisés · reste à bases constantes')),
-  stack(panel('Comptes trimestriels',accounts(last||r)+(last?execution(last):''),last?'Réalisé · '+date(last.t):'Prévision d’ouverture')+
-  panel('Historique annuel',annual()+note('Le déficit augmente la dette. Les intérêts portent sur le stock d’ouverture. Environ 1/24 de la dette est refinancé chaque trimestre.'))))
+  const f=s.m.gdp/500,envSum=sum(s.v5.plfEnvelopes)
+  const plfSimHtml=`<div class="eyebrow" style="margin-top:10px">Simulateur budgétaire PLF · 7 enveloppes ministérielles ${infoBtn('budget','Fonctionnement du PLF')}</div>
+   <p class="muted" style="margin:2px 0 8px">Solde net des arbitrages : <b>${signed(envSum*.8,1)}\u00a0Md\u00a0C/an</b> · Effet estimé sur taux directeur : <b>${envSum>2?'+0,06\u00a0pt':envSum<-2?'−0,06\u00a0pt':'Neutre'}</b>.</p>
+   <div class="plfGrid">${MINISTRIES_V5.map((m,idx)=>{
+    const cur=s.v5.plfEnvelopes[idx]||0
+    const canEdit=s.phase==='action'&&g?.pm===s.me
+    return `<div class="plfRow">
+     <div><b>${esc(m.name)}</b><small>${esc(m.effect)}</small></div>
+     <div class="btns">${[[-1,'−1\u00a0Éco'],[0,'0\u00a0Éq.'],[1,'+1\u00a0Prio']].map(([v,lbl])=>btn(`plfEnv ${idx} ${v}`,lbl,cur===v?'primary':'soft',canEdit?'':'Réservé au Premier ministre en phase d’action.')).join('')}</div>
+    </div>`
+   }).join('')}</div>`
+  return subBar+pairs(stack(panel('PLF · Exercice '+(2027+Math.floor(s.t/4)),(s.provisional?note('Budget rejeté. Trois douzièmes des crédits précédents et aucun financement nouveau.',true):'')+
+  row('Orientation votée',frames[s.frame])+row('Taux directeur / Coupon moyen',pct(s.m.rate,2)+' · '+pct(s.m.coupon,2))+row('Ajustement global des crédits',money(r.adjust*4))+
+  (due?`<h3>Budget annuel à voter</h3><p>Le texte est inscrit d’office. Une hausse soutient les services ; une coupe les fragilise et calme la dette.</p>${g.pm===s.me?frames.map((x,j)=>btn('budget '+j,x+' · '+signed([0,4,-5][j]*f)+'\u00a0Md\u00a0C\u00a0/\u00a0an',(s.budget?.frame??g.frame)===j?'primary wide':'soft wide')).join(''):''}${row('Proposé',frames[s.budget?.frame??g.frame])}`:'<p>En T3–T4, préparez vos 7 enveloppes ci-dessous avant le vote solennel du PLF.</p>')+plfSimHtml,'','','budget'),
+  panel('Exercice · Recettes détaillées & Crédits',accounts(y)+`<div class="eyebrow" style="margin-top:8px">Recettes (TVA, IR, IS, énergie/douanes)</div>${y.sources.map((v,j)=>row(incomeLabels[j],money(v))).join('')}${row('Mesures fiscales',money(y.tax))}
+  <details><summary>Crédits primaires par mission</summary>${y.uses.map((v,j)=>row(outLabels[j],money(v))).join('')}${row('Mesures et arbitrages',money(y.adjust+y.spend))}</details>`,y.known+'\u00a0trim. réalisés · reste à bases constantes')),
+  stack(panel('Comptes trimestriels',accounts(last||r)+(last?execution(last):''),last?'Réalisé · '+date(last.t):'Prévision d’ouverture'),
+  panel('Historique annuel',annual()+note('Le déficit augmente la dette. La crédibilité du PLF agit directement sur le taux directeur et le refinancement (~1/24 du stock/trim.).'))))
  }
 
- // tabIdx === 0 : Gouvernement, Présidence (portrait 58px + teinte), 3 emplacements Programme commun & jauge Contrôle parlementaire
+ // tabIdx === 0 : Conseil des 7 ministres (portraits, compétence, loyauté, remaniement), Présidence, Programme commun, Décrets & Opposition
  const presP=s.parties[s.president]
  const presProg=Math.round(limit(((20-(s.pres-s.t))/20)*100,5,100))
  const ctrlReq=s.laws.some(l=>l.id==='controle')?5:10
@@ -9173,16 +9544,48 @@ function cabinet(tabIdx=0){
    }).join('')}</div>${note('Les échéances non tenues coûtent 13\u00a0points de confiance. Deux ruptures peuvent provoquer un retrait.')}`
   :`<div class="pledgeSlots">${[1,2,3].map(n=>`<div class="pledgeSlot"><div><small>Emplacement ${n}\u00a0/\u00a03</small><b>Engagement commun à négocier</b></div>${s.phase==='formation'?btn('deal','Négocier','soft'):`<span class="semPill is-warn">En attente</span>`}</div>`).join('')}</div>`
 
+ const ministersHtml=g?`<div class="legend" style="margin-bottom:10px">${s.v5.ministers.map((m,idx)=>{
+  const mp=s.parties[m.partyId]||s.parties[g.pm]
+  const canReshuf=s.phase==='action'&&inPower(s)&&(m.lastReshuffle??-10)<s.t
+  return `<div class="ministerCard partyTint" style="--party-color:${esc(mp.color)}">
+   <div class="seatWho">${portraitSvg(m.portrait,{size:40,accent:mp.color,label:m.holder})}<div>
+    <b>${esc(m.name)}</b>
+    <small class="seatSub">${esc(m.holder)} (${esc(mp.tag)}) · ${esc(MINISTRIES_V5[idx].effect)}</small>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:3px;font-size:.74rem">
+     <span class="semPill ${m.competence>=68?'is-good':m.competence>=54?'is-warn':'is-bad'}">Comp. ${m.competence}/100</span>
+     <span class="semPill ${m.loyalty>=65?'is-good':m.loyalty>=45?'is-warn':'is-bad'}">Loyauté ${m.loyalty}/100</span>
+    </div>
+   </div></div>
+   ${canReshuf?pa(`reshuffle ${m.id} ${s.me}`,'Remanier',1,'soft'):''}
+  </div>`
+ }).join('')}</div>`:''
+
+ const oppBlock=!inPower(s)?panel('Stratégie d’opposition active · Cabinet fantôme & Enquêtes',`
+  <p style="margin-top:0">Hors gouvernement, menez l’offensive : nommez votre <b>Cabinet fantôme</b>, opposez un <b>contre-budget</b> chiffré au PLF et ouvrez des <b>commissions d’enquête</b> capables de révéler des affaires du cabinet.</p>
+  <div class="kpiGrid smallKpi" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+   <div class="kpiTile tone-${s.v5.shadowCabinet?'good':'warn'}"><span>Cabinet fantôme (7 porte-parole)</span><strong>${s.v5.shadowCabinet?'Actif (+35\u00a0% impact)':'Non constitué'}</strong></div>
+   <div class="kpiTile"><span>Voix d’opposition</span><strong>${censureSeats}\u00a0/\u00a051 (censure)</strong></div>
+  </div>
+  ${s.phase==='action'?actionsBar(
+   !s.v5.shadowCabinet?pa('shadowCab','Constituer le Cabinet fantôme',1,'primary'):'',
+   pa('counterBud '+(you().x[0]<0?1:you().x[0]>0?2:0),'Publier un contre-budget',1,'soft',s.t-(s.v5.counterBudgetT??-10)<2?'Déjà publié récemment.':''),
+   g?pa('inquiry','Ouvrir une commission d’enquête',1,'soft',!you().seats?'0 siège.':s.t-(s.v5.inquiryT??-10)<3?'Enquête trop récente.':''):''
+  ):note('Actions d’opposition disponibles dès l’ouverture de la phase d’action.')}
+ `,'Contre-pouvoir vivant · 0 temps mort en opposition','','opposition'):''
+
+ const decreesHtml=s.v5.decrees.length?panel('Fabrique de la loi · Décrets & bilans ex-post',s.v5.decrees.slice(0,5).map(dec=>{
+  const stPill=dec.status==='evaluee'?`<span class="semPill is-good">Évaluée</span>`:dec.status==='montee'?`<span class="semPill is-warn">Montée en charge</span>`:`<span class="semPill is-muted">Décrets en cours</span>`
+  return `<div class="item"><div><b>${esc(dec.title)}</b><small>Promulguée ${date(dec.enactedT)}${dec.verdict?' · '+esc(dec.verdict):''}</small></div>${stPill}</div>`
+ }).join(''),'Suivi réel après promulgation','contextCard'):''
+
  return subBar+deadlinesTimeline(s)+pairs(
   stack(
-   panel(g?'Gouvernement en fonction':'Affaires courantes',g?`<div class="legend" style="margin-bottom:10px">${g.jobs.map((j,i)=>{
-    const mp=s.parties[j]
-    return `<div class="seat partyTint" style="--party-color:${esc(mp.color)};cursor:default"><span class="seatWho">${partyPortrait(s,j,34)}<span><b>${esc(ministries[i])}</b><small class="seatSub">${esc(mp.leader)} · ${esc(mp.name)}</small></span></span><strong>${esc(mp.tag)}</strong></div>`
-   }).join('')}</div>
+   panel(g?'Conseil des 7 ministres en fonction':'Affaires courantes',g?`${ministersHtml}
    ${row('Soutiens extérieurs',g.outside.map(i=>partyName(i,true)).join(' ')||'Aucun')}
    ${row('Voix de confiance',`<b>${seats(s,allies(g))}\u00a0/\u00a0100</b>`)}
    ${s.phase==='action'&&allies(g).includes(s.me)?btn('leave','Quitter l’accord','red wide'):''}`
-   :'<p>Les réformes structurelles sont suspendues. Les urgences nécessitent un financement par redéploiement budgétaire.</p>'+(s.phase==='formation'?btn('deal','Ouvrir les négociations de coalition','primary wide'):''),'','','coalition')+
+   :'<p>Les réformes structurelles sont suspendues. Les urgences nécessitent un financement par redéploiement budgétaire.</p>'+(s.phase==='formation'?btn('deal','Ouvrir les négociations de coalition','primary wide'):''),'Compétence, loyauté & remaniement','','remaniement'),
+   oppBlock,
    `<section class="panel partyTint" style="--party-color:${esc(presP.color)}">
     ${small('Présidence de la République')}
     <div class="partyHero" style="margin-top:6px">${partyPortrait(s,s.president,58)}<div>
@@ -9196,10 +9599,11 @@ function cabinet(tabIdx=0){
    </section>`
   ),
   stack(
-   panel('Programme commun',pledgeHtml,'Trois piliers contractuels de majorité','','coalition')+
+   panel('Programme commun',pledgeHtml,'Trois piliers contractuels de majorité','','coalition'),
+   decreesHtml,
    panel('Contrôle parlementaire',`
     <div class="thresholdBox">
-     <div class="line" style="border:0;padding:2px 0"><span>Seuil de commission d’enquête</span><strong>${you().seats}\u00a0/\u00a0${ctrlReq}\u00a0sièges · <span class="semPill ${you().seats>=ctrlReq?'is-good':'is-warn'}">${you().seats>=ctrlReq?'Éligible':'Insuffisant'}</span></strong></div>
+     <div class="line" style="border:0;padding:2px 0"><span>Seuil de commission de contrôle</span><strong>${you().seats}\u00a0/\u00a0${ctrlReq}\u00a0sièges · <span class="semPill ${you().seats>=ctrlReq?'is-good':'is-warn'}">${you().seats>=ctrlReq?'Éligible':'Insuffisant'}</span></strong></div>
      <div class="microTrack" style="height:7px"><i style="width:${ctrlPct}%;background:${you().seats>=ctrlReq?'var(--sem-good)':'var(--sem-warn)'}"></i></div>
      <small class="muted">Seuil de 10\u00a0sièges, abaissé à 5 avec la révision du droit de contrôle.</small>
     </div>
@@ -9218,23 +9622,46 @@ function cabinet(tabIdx=0){
 }
 
 function coulissesView(){
- ensureV4(s)
- const a=s.phase==='action',me=you()
+ ensureV4(s);ensureV5(s)
+ const a=s.phase==='action'
  const seated=s.parties.filter(q=>q.id!==s.me&&q.seats>0)
  const pacts=s.v4.pacts||[]
  const scHist=s.v4.scandalHistory||[]
+ const socialHtml=SOCIAL_GROUPS_V5.map(sg=>{
+  const st=s.v5.socialGroups[sg.id]||{mood:sg.baseMood,lastAct:-10,strike:false}
+  const tone=st.mood>=62?'good':st.mood>=40?'warn':'bad'
+  const done=(st.lastAct??-10)>=s.t
+  return `<div class="ministerCard" style="background:var(--surface-context);border:1px solid #d5cab7">
+   <div class="seatWho">${portraitSvg(sg.portrait,{size:44,accent:tone==='good'?'#2d7a57':tone==='warn'?'#b8761c':'#b23b3b',label:sg.leader})}<div>
+    <b>${esc(sg.name)} ${st.strike?'<span class="semPill is-bad">Mobilisation !</span>':''}</b>
+    <small class="seatSub">${esc(sg.leader)} · ${esc(sg.desc)}</small>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+     <div class="microTrack" style="width:110px;margin:0"><i style="width:${st.mood}%;background:var(--sem-${tone})"></i></div>
+     <span class="semPill is-${tone}">Humeur ${st.mood}/100</span>
+    </div>
+   </div></div>
+   ${a?(done?'<small class="muted">Concerté</small>':pa('concert '+sg.id,'Concertation',1,'soft')):''}
+  </div>`
+ }).join('')
+
  return v4UrgentCards()+pairs(
-  panel('Accords de coulisses (Pactes secrets)',`
-   <p>Négociez discrètement un soutien parlementaire contre une concession locale ciblée (<b>+10 utilité</b> sur votre prochain scrutin · <b>1\u00a0PA · 0,6\u00a0M\u00a0C</b>).</p>
-   ${note('<b>Risque de fuite réel :</b> tout pacte secret a une probabilité élevée d’être révélé par <i>Le Courrier d’Astrée</i> dans <b>1 à 3 trimestres</b>, déclenchant une crise médiatique jouable (nier, assumer ou contre-attaquer).',true)}
-   <div class="legend" style="margin-top:10px">${seated.map(q=>{
-    const hasActive=pacts.some(p=>p.partyId===q.id&&!p.used)
-    return `<div class="partnerPick partyTint" style="--party-color:${esc(q.color)}">
-     <div class="partyHero" style="margin-bottom:6px">${partyPortrait(s,q.id,44)}<div><b>${esc(q.name)} (${esc(q.tag)})</b><small>${esc(q.leader)} · ${q.seats}\u00a0sièges · Confiance ${Math.round(q.trust[s.me]??50)}/100</small></div></div>
-     ${hasActive?chip('Pacte discret actif pour le prochain vote','yes'):a?pa('makeSecretPact '+q.id,'Sceller un pacte discret · 0,6\u00a0M\u00a0C',1,'soft wide',campaignError(.6)):note('Disponible en phase d’action.')}
-    </div>`
-   }).join('')||'<p class="muted">Aucun autre groupe siégeant.</p>'}</div>
-  `,'Diplomatie parlementaire confidentielle','','trust'),
+  stack(
+   panel('Corps intermédiaires & Société civile (5)',`
+    <p style="margin-top:0">Consultez les 5 organisations avant une réforme sensible pour prévenir les mobilisations et grèves (1\u00a0PA → humeur +16, tension apaisée).</p>
+    <div class="legend">${socialHtml}</div>
+   `,'Syndicats, patronat, maires, hôpitaux & agriculture','','corps_intermediaires'),
+   panel('Accords de coulisses (Pactes secrets)',`
+    <p style="margin-top:0">Négociez discrètement un soutien parlementaire contre une concession locale ciblée (<b>+10 utilité</b> sur votre prochain scrutin · <b>1\u00a0PA · 0,6\u00a0M\u00a0C</b>).</p>
+    ${note('<b>Risque de fuite réel :</b> tout pacte secret peut être révélé par <i>Le Courrier d’Astrée</i> dans <b>1 à 3 trimestres</b>, déclenchant une crise médiatique jouable.',true)}
+    <div class="legend" style="margin-top:10px">${seated.map(q=>{
+     const hasActive=pacts.some(p=>p.partyId===q.id&&!p.used)
+     return `<div class="partnerPick partyTint" style="--party-color:${esc(q.color)}">
+      <div class="partyHero" style="margin-bottom:6px">${partyPortrait(s,q.id,42)}<div><b>${esc(q.name)} (${esc(q.tag)})</b><small>${esc(q.leader)} · ${q.seats}\u00a0sièges · Confiance ${Math.round(q.trust[s.me]??50)}/100</small></div></div>
+      ${hasActive?chip('Pacte discret actif pour le prochain vote','yes'):a?pa('makeSecretPact '+q.id,'Sceller un pacte discret · 0,6\u00a0M\u00a0C',1,'soft wide',campaignError(.6)):note('Disponible en phase d’action.')}
+     </div>`
+    }).join('')||'<p class="muted">Aucun autre groupe siégeant.</p>'}</div>
+   `,'Diplomatie parlementaire confidentielle','','trust')
+  ),
   stack(
    panel('Pactes conclus ('+pacts.length+')',pacts.length?pacts.map(pk=>`<div class="item"><div><b>${esc(pk.partyName)} (${esc(pk.partyTag)})</b><small>${date(pk.t)} · ${esc(pk.concession)}</small></div>${pk.leaked?chip('Révélé !','no'):pk.used?chip('Consommé','yes'):chip('Actif · secret','warn')}</div>`).join(''):'<p class="muted">Aucun accord de coulisses conclu pour le moment.</p>','Suivi & fuites potentielles'),
    panel('Affaires & scandales ('+scHist.length+')',scHist.length?scHist.map(sc=>`<div class="item"><div><b>${esc(sc.title)}</b><small>${date(sc.t)} · ${esc(sc.role)}</small></div>${sc.leaked?chip('Éclaté au grand jour','no'):sc.covered?chip('Couvert · risque actif','warn'):chip('Sanctionné','yes')}</div>`).join(''):'<p class="muted">Aucune affaire sensible enregistrée jusqu’ici.</p>','Mémoire médiatique et intégrité')
@@ -10327,6 +10754,21 @@ function click(a,trigger=null){
  case 'scandalChoice':dispatch('scandalAct',v,true);break
  case 'leakChoice':dispatch('leakAct',v,true);break
  case 'makeSecretPact':dispatch('secretPact',{partyId:j},true);break
+ case 'reshuffle':dispatch('reshuffle',{portId:v,partyId:Number(w)},true);break
+ case 'plfEnv':dispatch('plfAdjust',{idx:j,val:Number(w)},true);break
+ case 'concert':dispatch('concert',v,true);break
+ case 'treaty':dispatch('treaty',{treatyId:v,action:w},true);break
+ case 'shadowCab':dispatch('shadowCabinet',null,true);break
+ case 'counterBud':dispatch('counterBudget',j,true);break
+ case 'inquiry':dispatch('inquiry',null,true);break
+ case 'quickAmend':{
+  if(!edit)break
+  const p=policies[edit.id],canCl=CLAUSE_ELIGIBLE.includes(edit.id)
+  if(v==='light'){edit.scale=0;if(p.cost>0)edit.fund=2}
+  else if(v==='balanced'){edit.scale=1;if(p.cost>0)edit.fund=1}
+  else{edit.scale=2;if(canCl)edit.clause=1}
+  show((popup==='amend'?'Amender · ':'')+p.title,policyEditor(popup==='amend'),true)
+  break}
  case 'debateStep':stepTvDebate(s,v);sound('press');render(false);break
  case 'finishDebate':
   if(tvDebateState)dispatch('tvDebate',{rivalId:tvDebateState.rivalId,momentum:tvDebateState.momentum},true)

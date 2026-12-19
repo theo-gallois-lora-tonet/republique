@@ -40,6 +40,7 @@ function ensureV4(s){
  if(!s.v4.scandalHistory)s.v4.scandalHistory=[]
  if(!s.v4.debates)s.v4.debates=[]
  if(!s.v4.chronicle)s.v4.chronicle=initV4(s).chronicle
+ if(typeof ensureV5==='function')ensureV5(s)
  return s
 }
 
