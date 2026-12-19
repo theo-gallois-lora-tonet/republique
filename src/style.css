@@ -145,6 +145,14 @@ button.partyTint:hover{transform:translateY(-1px)}
 .deepCard.isOut{background:#edf3f8;border-color:#c3d4e4}.deepCard.isOut .deepLbl{background:#d6e4f0;color:var(--navy)}
 .deepCard.isReact{background:var(--sem-warn-bg);border-color:#e5cda0}.deepCard.isReact .deepLbl{background:#f4deb4;color:var(--sem-warn)}
 .deepTip{background:var(--navy);color:#f7f1e1;border-left:4px solid var(--gold2);border-radius:9px;padding:11px 14px;font-size:.9rem;margin:10px 0 12px}
+.advisorGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.advCard{border-radius:10px;padding:11px 13px;border:1px solid var(--border);background:var(--surface-decision);font-size:.89rem}
+.advCard p{margin:4px 0 0;line-height:1.45}
+.advCard.isNow{background:#eef4fa;border-color:#c4d6e8;border-left:4px solid var(--navy)}
+.advCard.isAct{background:var(--sem-good-bg);border-color:#b6dbc8;border-left:4px solid var(--sem-good)}
+.advCard.isOut{background:var(--gold-wash);border-color:#dec99e;border-left:4px solid var(--gold)}
+.advCard.isReact{background:#f5effa;border-color:#d8c9e8;border-left:4px solid #654d87}
+.encyList{max-height:420px;overflow:auto;padding-right:4px}
 .impactRow{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0 7px}
 .impTag{display:inline-flex;align-items:center;gap:4px;font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
 .impCost{background:var(--surface-context);color:var(--navy)}.impUp{background:var(--sem-good-bg);color:var(--sem-good)}.impDown{background:var(--sem-bad-bg);color:var(--sem-bad)}.impRisk{background:var(--sem-warn-bg);color:var(--sem-warn)}
@@ -538,7 +546,7 @@ dialog.big{width:980px}dialog::backdrop{background:rgba(13,27,42,.74);backdrop-f
 @media(max-width:980px){
  .inside{flex-wrap:wrap;gap:0;padding:6px 3% 0}.deskNav{order:3;flex:0 0 100%;justify-content:space-between;min-height:46px}
  .navbtn{flex-direction:column;gap:3px;padding:6px;min-width:72px;font-size:.84rem}
- .deskLayout,.cols,.dealgrid,.cards.twoCards,.selSlots,.fbGrid,.q4Grid,.paceStrip,.deepGrid,.pillarGrid,.toneGrid,.circleLayout,.fpGrid,.medalGrid,.friseGrid,.debateStage,.enGrid,.strongholdWrap,.paGuideGrid,.migCardGrid{grid-template-columns:minmax(0,1fr)}
+ .deskLayout,.cols,.dealgrid,.cards.twoCards,.selSlots,.fbGrid,.q4Grid,.paceStrip,.deepGrid,.advisorGrid,.pillarGrid,.toneGrid,.circleLayout,.fpGrid,.medalGrid,.friseGrid,.debateStage,.enGrid,.strongholdWrap,.paGuideGrid,.migCardGrid{grid-template-columns:minmax(0,1fr)}
  .form.three{grid-template-columns:minmax(0,1fr)}.atelierSlogan,.dossierHead{flex-direction:column;align-items:stretch}.dossierHead{padding-right:42px}
 }
 

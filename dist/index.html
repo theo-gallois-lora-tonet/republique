@@ -145,6 +145,14 @@ button.partyTint:hover{transform:translateY(-1px)}
 .deepCard.isOut{background:#edf3f8;border-color:#c3d4e4}.deepCard.isOut .deepLbl{background:#d6e4f0;color:var(--navy)}
 .deepCard.isReact{background:var(--sem-warn-bg);border-color:#e5cda0}.deepCard.isReact .deepLbl{background:#f4deb4;color:var(--sem-warn)}
 .deepTip{background:var(--navy);color:#f7f1e1;border-left:4px solid var(--gold2);border-radius:9px;padding:11px 14px;font-size:.9rem;margin:10px 0 12px}
+.advisorGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.advCard{border-radius:10px;padding:11px 13px;border:1px solid var(--border);background:var(--surface-decision);font-size:.89rem}
+.advCard p{margin:4px 0 0;line-height:1.45}
+.advCard.isNow{background:#eef4fa;border-color:#c4d6e8;border-left:4px solid var(--navy)}
+.advCard.isAct{background:var(--sem-good-bg);border-color:#b6dbc8;border-left:4px solid var(--sem-good)}
+.advCard.isOut{background:var(--gold-wash);border-color:#dec99e;border-left:4px solid var(--gold)}
+.advCard.isReact{background:#f5effa;border-color:#d8c9e8;border-left:4px solid #654d87}
+.encyList{max-height:420px;overflow:auto;padding-right:4px}
 .impactRow{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0 7px}
 .impTag{display:inline-flex;align-items:center;gap:4px;font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
 .impCost{background:var(--surface-context);color:var(--navy)}.impUp{background:var(--sem-good-bg);color:var(--sem-good)}.impDown{background:var(--sem-bad-bg);color:var(--sem-bad)}.impRisk{background:var(--sem-warn-bg);color:var(--sem-warn)}
@@ -538,7 +546,7 @@ dialog.big{width:980px}dialog::backdrop{background:rgba(13,27,42,.74);backdrop-f
 @media(max-width:980px){
  .inside{flex-wrap:wrap;gap:0;padding:6px 3% 0}.deskNav{order:3;flex:0 0 100%;justify-content:space-between;min-height:46px}
  .navbtn{flex-direction:column;gap:3px;padding:6px;min-width:72px;font-size:.84rem}
- .deskLayout,.cols,.dealgrid,.cards.twoCards,.selSlots,.fbGrid,.q4Grid,.paceStrip,.deepGrid,.pillarGrid,.toneGrid,.circleLayout,.fpGrid,.medalGrid,.friseGrid,.debateStage,.enGrid,.strongholdWrap,.paGuideGrid,.migCardGrid{grid-template-columns:minmax(0,1fr)}
+ .deskLayout,.cols,.dealgrid,.cards.twoCards,.selSlots,.fbGrid,.q4Grid,.paceStrip,.deepGrid,.advisorGrid,.pillarGrid,.toneGrid,.circleLayout,.fpGrid,.medalGrid,.friseGrid,.debateStage,.enGrid,.strongholdWrap,.paGuideGrid,.migCardGrid{grid-template-columns:minmax(0,1fr)}
  .form.three{grid-template-columns:minmax(0,1fr)}.atelierSlogan,.dossierHead{flex-direction:column;align-items:stretch}.dossierHead{padding-right:42px}
 }
 
@@ -5347,179 +5355,412 @@ function quarterChecklist(s){
  return items
 }
 
-// Système ⓘ à 2 niveaux (Niveau 1 : résumé 2 phrases + « En savoir plus → » ;
-// Niveau 2 : fiche structurée POUR / CONTRE / CE QUI VA SE PASSER / QUI RÉAGIT + Conseil tactique)
-// + Aperçus d'impact avant action (PA, budget, flèches ▲/▼, risques).
+// V5 Jalon 2 : Pédagogie ⓘ 2.0 → « Vrai Conseiller »
+// Niveau 1 : résumé clair + vraie valeur de la partie + « En savoir plus → ».
+// Niveau 2 : 4 réponses actionnables (1. Où en suis-je ? / 2. Comment agir dessus ? + liens directs /
+// 3. Effets en chaîne & délai / 4. Qui réagit ?) + POUR/CONTRE & Conseil tactique + Encyclopédie `?`.
 
 const DEEP_SHEETS={
  bureau:{
-  pros:['Vue consolidée de votre rôle, de votre majorité et de l’urgence prioritaire du trimestre.','Consulter la carte, les jauges et les 54 mesures reste intégralement gratuit (0 PA).'],
-  cons:['Ignorer un dossier prioritaire ou une échéance de coalition dégrade tension ou confiance sans vous prévenir davantage.'],
-  outcomes:'Chaque action consomme vos 3 PA trimestriels ; à la clôture, les 8 autres partis agissent puis les textes inscrits passent au vote.',
-  reactors:'Votre majorité, l’opposition parlementaire, les territoires touchés et la presse observent vos priorités dès le premier tour.',
-  tip:'Traitez d’abord les actions obligatoires (checklist rouge), puis utilisez vos PA restants sur une loi ou le terrain avant de clore.'
+  horizon:'Immédiat · chaque trimestre',
+  howToAct:'Traitez d’abord les actions obligatoires (checklist rouge), puis répartissez vos 3 PA entre une loi, une sortie média ou une action territoriale.',
+  links:[{label:'Explorer les lois →',action:'page pouvoir 1'},{label:'Ouvrir l’Atlas →',action:'page country 0'},{label:'Studio Médias →',action:'page medias 0'}],
+  pros:['Vue consolidée de votre rôle réel, de votre majorité et du dossier prioritaire du tour.','Lire, comparer, filtrer et explorer l’Atlas ou le simulateur coûte toujours 0 PA.'],
+  cons:['Ignorer un dossier urgent ou une échéance de coalition dégrade tension ou confiance à la clôture.'],
+  outcomes:'Chaque décision consomme vos 3 PA trimestriels ; à la clôture, les 8 autres partis jouent puis les textes inscrits passent au vote.',
+  reactors:'Votre majorité, l’opposition parlementaire, les régions touchées et les 3 rédactions suivent vos priorités dès le premier tour.',
+  tip:'Utilisez le bloc « Que faire de vos PA ce tour ? » si vous hésitez sur votre prochaine action.'
  },
  dossier:{
-  pros:['Un arbitrage rapide (1 PA) apaise la tension locale et ancre votre leadership sans attendre un vote de loi.','Les dossiers locaux améliorent votre implantation régionale et votre crédibilité.'],
-  cons:['Certaines réponses engagent des crédits ponctuels ou déclenchent une promesse suivie par la presse (comme à Bréval).'],
-  outcomes:'En majorité, la décision engage l’exécutif immédiatement. En opposition ou à 0 siège, elle produit un effet d’opinion et de pression publique sans toucher le Trésor.',
-  reactors:'Les syndicats, les maires de la région concernée et les rédactions nationales réagissent dès la clôture.',
-  tip:'Vérifiez toujours la case « Compétence & rôle » : sur un dossier industriel comme Bréval, combinez prise de position et loi avec clause emploi.'
+  horizon:'Immédiat · effets en chaîne 1–3 trim.',
+  howToAct:'Ouvrez la fiche du dossier (1 PA), vérifiez votre compétence (majorité vs opposition) et combinez souvent une décision de crise avec une loi dédiée.',
+  links:[{label:'Voir l’Atlas →',action:'page country 0'},{label:'Catalogue des lois →',action:'page pouvoir 1'}],
+  pros:['Un arbitrage rapide (1 PA) apaise la tension locale et ancre votre leadership sans attendre un vote de loi.','Les dossiers territoriaux renforcent votre implantation régionale et votre crédibilité.'],
+  cons:['Certaines réponses engagent des crédits ou une promesse suivie de près par la presse (ex. Bréval).'],
+  outcomes:'En majorité, la décision engage l’exécutif immédiatement. Hors gouvernement, elle agit comme une prise de position publique (sans toucher le Trésor).',
+  reactors:'Syndicats, patronat, maires de la région concernée et journalistes réagissent dès la clôture.',
+  tip:'Sur un dossier industriel comme Bréval, associez visite/prise de position et loi avec clause de maintien de l’emploi.'
  },
  inbox:{
-  pros:['Répondre aux interviews (0 PA) forge votre image perçue et renforce votre dynamique sans coûter de budget.','Vous pouvez décliner ou reporter une invitation si le moment est mal choisi.'],
-  cons:['Une esquive entraîne une relance immédiate du journaliste ; répéter le même thème use votre audience.'],
-  outcomes:'Une déclaration ne modifie jamais la loi ni le budget, mais déplace votre image perçue et crée des promesses vérifiées plus tard.',
-  reactors:'Les journalistes (Courrier d’Astrée, Radio Astrée), L’Agora et les partis proches ou opposés commentent immédiatement.',
-  tip:'Choisissez un ton Pédagogique pour sécuriser la crédibilité, Rassembleur avant une coalition, ou Offensif en campagne.'
+  horizon:'Immédiat · 0 PA',
+  howToAct:'Répondez gratuitement (0 PA) aux sollicitations en choisissant un fond + un ton cohérent avec vos axes, ou déclinez si le thème est déjà saturé.',
+  links:[{label:'Ouvrir Studio Médias & L’Agora →',action:'page medias 0'}],
+  pros:['Façonne votre image perçue et votre dynamique électorale sans consommer de PA ni de budget.','Report ou refus possibles sans pénalité hors promesse déjà formulée.'],
+  cons:['Une esquive provoque une relance immédiate du journaliste ; répéter un thème déclenche une usure d’audience.'],
+  outcomes:'Une interview ne vote jamais de loi et ne change pas la dette, mais déplace l’image perçue et fixe des promesses vérifiées ensuite.',
+  reactors:'Élodie Chassagne (Le Courrier), Thomas Lefèvre (Radio Astrée), L’Agora et les chefs de partis.',
+  tip:'Ton Pédagogique pour la crédibilité, Rassembleur avant un accord, Offensif en campagne.'
  },
  hemicycle:{
-  pros:['Les 100 députés reflètent fidèlement les rapports de force proportionnels ; former un groupe (≥ 5 sièges) ouvre la priorité d’ordre du jour.','Les seuils clairs (51 / 67) permettent de bâtir des majorités texte par texte.'],
-  cons:['Sous 51 voix, gouverner exige des compromis durables ; à 0 siège, aucun dépôt ni vote en séance n’est autorisé.'],
-  outcomes:'Une loi ordinaire passe si au moins 51 députés sont présents (abstentions incluses) et si les Pour dépassent strictement les Contre.',
-  reactors:'Les 9 formations votent selon leur utilité sur le texte, leur confiance envers vous et leur discipline interne (risque de dissidents si cohésion basse).',
-  tip:'Avant de déposer un texte serré, vérifiez le décompte estimé et négociez un soutien ponctuel (1 PA) avec un groupe charnière.'
+  horizon:'Immédiat · votes à chaque clôture',
+  howToAct:'Utilisez le Simulateur de majorité (0 PA) pour tester vos coalitions avant de déposer un texte, et négociez des soutiens ponctuels ou des amendements.',
+  links:[{label:'Ouvrir le Simulateur →',action:'page pouvoir 0'},{label:'Rechercher une loi →',action:'page pouvoir 1'}],
+  pros:['100 sièges attribués à la proportionnelle (seuil 4 %) ; 5 sièges forment un groupe parlementaire prioritaire.','Les seuils 51 (majorité/investiture) et 67 (Constitution) sont visibles en direct sur l’Hémicycle.'],
+  cons:['Sous 51 voix, chaque loi ou investiture exige compromis ou soutien extérieur ; à 0 siège, aucun dépôt ni vote n’est permis.'],
+  outcomes:'Une loi ordinaire est adoptée si au moins 51 députés sont présents (abstentions incluses) et si les Pour dépassent strictement les Contre.',
+  reactors:'Les 9 partis votent selon leur utilité, leur confiance envers vous, leurs promesses et leur discipline interne.',
+  tip:'Un amendement ciblé ou un accord ponctuel (1 PA) suffit souvent à faire basculer un scrutin serré (48–53 voix).'
  },
  voteRule:{
-  pros:['Une abstention compte dans le quorum des 51 présents sans s’ajouter aux Contre : une majorité relative peut faire passer une loi.','Voter en séance ne consomme aucun PA.'],
-  cons:['En cas d’égalité parfaite (ex. 25 Pour / 25 Contre), le texte est automatiquement rejeté.'],
-  outcomes:'Un texte adopté est promulgué (sauf contrôle de la Cour constitutionnelle ou nouvelle lecture demandée par la Présidence).',
-  reactors:'Les groupes minoritaires peuvent proposer un amendement en séance ou contester un texte adopté lors de leur campagne.',
-  tip:'Si un vote s’annonce trop juste, un amendement d’intensité ou de financement peut faire basculer un groupe hésitant.'
+  horizon:'Immédiat · 0 PA en séance',
+  howToAct:'Simulez toujours le vote dans la fiche de la mesure avant de déposer ; en séance, vous pouvez proposer un amendement rapide pour rallier un groupe charnière.',
+  links:[{label:'Hémicycle & Votes →',action:'page pouvoir 0'},{label:'Comprendre les amendements →',action:'infoDeep amendement'}],
+  pros:['L’abstention compte dans le quorum de 51 présents sans s’ajouter aux Contre : une majorité relative suffit pour une loi ordinaire.','Voter en séance ne coûte aucun PA.'],
+  cons:['À égalité exacte (ex. 25 Pour / 25 Contre), le texte est automatiquement rejeté.'],
+  outcomes:'Un texte adopté passe en phase de décrets d’application puis monte en puissance sur 1 à 4 trimestres (sauf recours constitutionnel).',
+  reactors:'Groupes parlementaires, Présidence (nouvelle lecture / Cour) et corps intermédiaires.',
+  tip:'Visez 53–55 voix projetées plutôt que 51 pile pour absorber d’éventuels députés dissidents.'
  },
  coalition:{
-  pros:['Gouverner donne la maîtrise du budget annuel, des décrets d’urgence et d’une capacité d’exécution pleine.','Un soutien extérieur vote la confiance et le budget tout en gardant sa liberté sur les lois ordinaires.'],
-  cons:['Chaque engagement du pacte est daté : tout retard coûte 13 points de confiance ; deux ruptures peuvent renverser le cabinet.'],
-  outcomes:'Le premier envoi d’offre coûte 1 PA (3 tours max). Réponses, contre-offres et vote d’investiture sont gratuits.',
-  reactors:'Les partenaires vérifient les portefeuilles, la ligne budgétaire, les trois engagements et leur jauge de confiance envers vous.',
-  tip:'Évitez les promesses longues (chantiers > 3 trim.) sur un pacte court (4 trim.), et étudiez toujours la contre-offre.'
+  horizon:'Immédiat · suivi sur 4 à 8 trim.',
+  howToAct:'Combinez ministères attribués aux alliés, 3 engagements compatibles avec leurs priorités et médiation préalable pour franchir les 51 voix.',
+  links:[{label:'Gouvernement & Budget →',action:'page pouvoir 2'},{label:'Personnalités & confiances →',action:'page pouvoir 3'}],
+  pros:['Donne la maîtrise du budget annuel (PLF), des 7 ministères, des décrets d’urgence et des traités.','Un soutien extérieur vote la confiance et le budget tout en gardant sa liberté sur les lois ordinaires.'],
+  cons:['Tout engagement commun non voté à date coûte 13 points de confiance ; deux ruptures fragilisent fatalement le cabinet.'],
+  outcomes:'La 1re offre coûte 1 PA (3 tours max). Réponses, contre-offres et investiture sont gratuits.',
+  reactors:'Les chefs de groupes alliés surveillent portefeuilles, ligne budgétaire, promesses et loyauté de leurs ministres.',
+  tip:'Évitez les chantiers longs sur un pacte de 4 trimestres et rééquilibrez les portefeuilles si un allié gronde.'
  },
  trust:{
-  pros:['Une confiance élevée (> 65) débloque les accords de coalition, les soutiens ponctuels de loi et les médiations rapides.','Les causes datées montrent exactement pourquoi une relation progresse ou se dégrade.'],
-  cons:['La confiance n’efface pas les divergences idéologiques : un partenaire amical peut rejeter un texte contraire à son électorat.'],
-  outcomes:'Les médiations, compromis tenus et tons rassembleurs font monter la jauge ; attaques publiques et promesses rompues la font chuter.',
-  reactors:'Les chefs de partis et les 13 personnalités non partisanes mémorisent vos actes dans la durée.',
-  tip:'Séparez toujours proximité (axes) et confiance (comportement) : une médiation (1 PA) suffit souvent à franchir le seuil de 44/100.'
+  horizon:'Progressif · 1 à 4 trim.',
+  howToAct:'Engagez une médiation (1 PA) avec un parti ou une consultation privée avec une personnalité non partisane ; respectez vos promesses datées.',
+  links:[{label:'Ouvrir les 22 Personnalités →',action:'page pouvoir 3'},{label:'Ouvrir Coulisses →',action:'page pouvoir 4'}],
+  pros:['Une confiance ≥ 65 ouvre les coalitions, les soutiens de loi et l’appui des barons régionaux.','La mémoire datée montre exactement la cause de chaque variation.'],
+  cons:['La confiance ne remplace pas la proximité d’axes : un allié amical peut rejeter une loi qui heurte sa base.'],
+  outcomes:'Les barons régionaux sous 36/100 déclenchent des frondes pesant réellement sur les votes territoriaux ; les ministres sous 42 menacent de démissionner.',
+  reactors:'Les 9 chefs de partis et les 13 personnalités (Cour, Banque, maires, syndicats, patronat, presse).',
+  tip:'Consultez d’abord un baron régional ou un syndicat avant une réforme sensible pour éviter une fronde.'
  },
  budget:{
-  pros:['Un budget équilibré ou maîtrisé contient la dette, calme les taux de refinancement et rassure les partenaires gestionnaires.','La priorité aux services soutient la qualité des hôpitaux, écoles et transports.'],
-  cons:['Un budget rejeté bascule le pays en régime provisoire (3/12es) : toute nouvelle dépense non redéployée devient impossible.'],
-  outcomes:'Le déficit trimestriel s’ajoute intégralement à la dette ; environ 1/24 du stock est refinancé chaque trimestre au taux en vigueur.',
-  reactors:'La Banque d’Astrée (Benoît Vasseur), le patronat, les syndicats et vos partenaires scrutent le ratio dette / PIB.',
-  tip:'Évitez de cumuler plusieurs chantiers lourds simultanément quand la capacité de chantier ou le ratio dette/PIB dépasse 95 %.'
+  horizon:'Annuel (PLF T3–T4) · effets longs',
+  howToAct:'Dans Pouvoir → Gouvernement & Budget, arbitrez le PLF annuel et les enveloppes ministérielles ; financez les lois lourdes via recettes fiscales ou redéploiement.',
+  links:[{label:'Ouvrir Gouvernement & Budget →',action:'page gov 1'},{label:'Voir les lois Fiscalité →',action:'jumpArea 1'}],
+  pros:['Un déficit maîtrisé calme le taux directeur, réduit la charge d’intérêts et renforce la confiance économique.','Soutenir les enveloppes Santé, Éducation ou Transition améliore directement les conditions de vie.'],
+  cons:['Au-dessus de 95 % de dette/PIB, la prime de risque monte ; un budget rejeté bloque toute dépense nouvelle (régime 3/12es).'],
+  outcomes:'Le déficit trimestriel s’ajoute à la dette ; ~1/24 du stock est refinancé chaque trimestre au taux de marché.',
+  reactors:'La Banque d’Astrée (Benoît Vasseur), le patronat, les syndicats et vos alliés de coalition.',
+  tip:'Ne confondez jamais le Budget de l’État (en milliards Md C) avec la Trésorerie de votre parti (en millions M C) !'
+ },
+ tresorerie:{
+  horizon:'Trimestriel · renouvelé par dotation',
+  howToAct:'Utilisez votre Trésorerie partisane (en M C) pour les meetings, le recrutement local, les tribunes/discours terrain, les débats TV et les accords de coulisses.',
+  links:[{label:'Campagne & Recrutement →',action:'page carriere 1'},{label:'Budget de l’État →',action:'page gov 1'}],
+  pros:['Complètement séparée du Budget de l’État : dépenser 1 M C de trésorerie partisane n’augmente JAMAIS la dette publique d’Astrée.','Rechargée chaque trimestre par la dotation liée à vos sièges et adhérents.'],
+  cons:['Plafonnée à 6 M C de dépenses par trimestre pour garantir l’équité avec les 8 autres partis.'],
+  outcomes:'Permet de bâtir l’implantation locale, préparer une fondation/scission (2,5 M C) ou financer une contre-offensive médiatique.',
+  reactors:'Vos adhérents, vos fédérations régionales et la commission des comptes de campagne.',
+  tip:'Gardez toujours au moins 1,5 M C en réserve pour un Grand Débat TV ou une visite locale d’urgence.'
  },
  map:{
-  pros:['L’atlas réunit les 6 régions d’Astrée et les 4 voisins (Lydor, Valmont, Maréa, Sévérie) avec 9 couches sociales et électorales.','Zoom, pan, vue liste et motifs graphiques garantissent une lecture complète sur ordinateur comme sur mobile.'],
-  cons:['Négliger une région en alerte (ex. Bassin du Nord) alimente la mobilisation locale et érode vos intentions de vote.'],
-  outcomes:'Chaque scrutin législatif archive les scores régionaux réels ; les campagnes et projets ciblés font évoluer la carte trimestre après trimestre.',
-  reactors:'Les barons régionaux (maires, sénateurs), entreprises locales et électeurs réagissent aux investissements et crises de leur territoire.',
-  tip:'Cliquez aussi sur les 4 pays voisins autour d’Astrée pour suivre les enjeux gaziers, portuaires, hospitaliers et frontaliers.'
+  horizon:'Immédiat · suivi régional continu',
+  howToAct:'Cliquez une des 6 régions ou un des 4 voisins pour ouvrir son tiroir ; zoomez (> 130 %) pour révéler villes secondaires, ports, CHU et chantiers cliquables.',
+  links:[{label:'Ouvrir l’Atlas →',action:'page country 0'},{label:'Voir Économie →',action:'page country 1'}],
+  pros:['Réunit les 6 régions d’Astrée, les 4 voisins et des couches vivantes (marges politiques, flux diplomatiques, flux migratoires).','Permet d’agir directement sur un territoire (visite/crédits, baron, traités voisins).'],
+  cons:['Ignorer une alerte régionale ou une frontière en crise dégrade durablement emploi, prix et intentions locales.'],
+  outcomes:'Chaque scrutin législatif archive la carte réelle ; les projets locaux et traités redessinent la carte trimestre après trimestre.',
+  reactors:'Barons régionaux, entreprises phares (FerroNord, Port-Azurine…), communes et capitales voisines.',
+  tip:'Passez en couche Diplomatie pour voir les arcs d’échanges et repérer une crise frontalière avant qu’elle ne pèse sur l’inflation.'
  },
  press:{
-  pros:['Le Studio Médias et L’Agora façonnent votre image perçue, mobilisent vos soutiens et permettent de lancer des thèmes.','La revue de presse à chaud révèle immédiatement comment vos propos sont reçus.'],
-  cons:['Un discours en contradiction avec vos votes ou votre ligne réduit la crédibilité ; répéter un même thème crée une usure rapide.'],
-  outcomes:'Les prises de parole déplacent votre image sur les axes, alimentent votre dynamique électorale et déclenchent des réponses des autres partis.',
-  reactors:'Élodie Chassagne (Le Courrier), Thomas Lefèvre (Radio Astrée), Salomé Béranger (L’Agora) et les 8 formations concurrentes.',
-  tip:'Variez vos thèmes d’un trimestre à l’autre et alignez votre ton avec votre situation (majorité vs opposition).'
+  horizon:'Immédiat · effets sur 1–3 trim.',
+  howToAct:'Lancez 1 sortie Studio Médias par trimestre (conférence, entretien, tribune, discours terrain) + 1 publication gratuite sur L’Agora, puis répondez aux sollicitations (0 PA).',
+  links:[{label:'Studio Médias & L’Agora →',action:'page medias 0'},{label:'Grand Débat TV →',action:'page medias 2'}],
+  pros:['Façonne votre image perçue, booste votre dynamique électorale et déclenche une revue de presse signée des 3 rédactions.','Disponible dès le Tour 1, y compris pendant les consultations.'],
+  cons:['Répéter le même thème déclenche l’usure médiatique ; contredire vos axes baisse la crédibilité.'],
+  outcomes:'Déplace vos curseurs d’image perçue, crée des promesses vérifiées et provoque des réactions partisanes sur L’Agora.',
+  reactors:'Élodie Chassagne, Thomas Lefèvre, Salomé Béranger et les 8 autres chefs de partis.',
+  tip:'Vérifiez toujours le panneau « Couverture attendue » à droite avant de cliquer sur Lancer.'
+ },
+ studio_format:{
+  horizon:'Immédiat · 1 sortie / trimestre',
+  howToAct:'Choisissez Conférence (crédibilité, 1 PA), Grand entretien (image/dynamique, 1 PA), Tribune (0 PA, 0,35 M C) ou Discours terrain (ancrage régional, 1 PA + 0,4 M C).',
+  links:[{label:'Studio Médias →',action:'page medias 0'},{label:'Trésorerie du parti →',action:'infoDeep tresorerie'}],
+  pros:['La Tribune permet de communiquer sans dépenser de PA quand votre agenda parlementaire est plein.','Le Discours terrain cible précisément une des 6 régions clés.'],
+  cons:['Limite stricte d’une sortie Studio Médias par trimestre (en plus des invitations gratuites et de L’Agora).'],
+  outcomes:'Génère immédiatement une revue de presse à chaud et une reprise sur le fil L’Agora.',
+  reactors:'Rédactions nationales, presse régionale (en discours terrain) et partis concurrents.',
+  tip:'Combinez une Tribune (0 PA) avec 3 PA dédiés aux lois ou au terrain lors des trimestres chargés !'
+ },
+ studio_ecart:{
+  horizon:'Immédiat · cumulatif',
+  howToAct:'Soit choisissez un angle aligné avec votre axe officiel, soit assumez ce virage et tenez ensuite un Congrès (Carrière → Mon parti) pour recaler votre ligne.',
+  links:[{label:'Mon parti & 5 axes →',action:'page carriere 0'}],
+  pros:['Un écart maîtrisé permet parfois de séduire un électorat voisin avant une élection serrée.'],
+  cons:['Contredire votre programme officiel réduit immédiatement votre crédibilité (−2 pts) et expose à un piège en Grand Débat TV.'],
+  outcomes:'Votre anneau d’« Image perçue » s’écarte de votre point officiel sur l’axe concerné.',
+  reactors:'Les éditorialistes pointent le décalage dans la revue de presse et vos rivaux peuvent le citer en débat.',
+  tip:'Si vous voulez réellement changer de cap sans perdre de crédibilité à chaque interview, officialisez-le en Congrès.'
  },
  foundation:{
-  pros:['Permet de créer un mouvement sur mesure avec vos propres axes, priorités, nom, couleur et ancrage régional.','Offre une vraie trajectoire d’outsider (format Percée ou scission en carrière).'],
-  cons:['Exige des prérequis réels (soutiens locaux, adhérents, trésorerie, crédibilité) avec un véritable risque d’échec si lancé trop tôt.'],
-  outcomes:'En cas de scission réussie, votre ancien parti continue d’exister en autonomie ; à 0 siège, visez les 4 % nationaux aux législatives.',
-  reactors:'Les députés proches peuvent rallier votre mouvement ; la coalition sortante peut perdre sa majorité si vous franchissez le seuil.',
-  tip:'Préparez votre comité local (1 PA · 0,5 M C) tant que tous les voyants de faisabilité ne sont pas au vert.'
+  horizon:'Préparation 1–3 trim. · irréversible',
+  howToAct:'Rassemblez soutiens locaux et adhérents (0,5 M C / 1 PA) jusqu’à ce que le score de faisabilité passe au vert, puis fondez votre mouvement (2,5 M C).',
+  links:[{label:'Campagne & Implantation →',action:'page carriere 1'}],
+  pros:['Créez un parti 100 % sur mesure avec vos propres axes, priorités, nom, couleur et région d’ancrage.'],
+  cons:['Quitte définitivement votre ancien parti ; démarrer à 0 siège interdit de voter avant les prochaines législatives.'],
+  outcomes:'Une fraction des députés proches vous suit selon votre popularité et proximité ; votre ancien parti devient autonome.',
+  reactors:'Votre ancienne formation, vos soutiens locaux et l’équilibre de la coalition sortante.',
+  tip:'En mode Percée (0 siège), visez 4 % nationaux via recrutement, pétitions et médias réguliers.'
  },
  migration:{
-  pros:['Permet d’ajuster finement visas de travail, études, instruction d’asile, intégration, répartition territoriale et frontières.','Distingue rigoureusement résidents totaux, population active et électeurs inscrits.'],
-  cons:['Les mesures unilatérales ou excessives peuvent provoquer des tensions sur le logement, les métiers en tension ou les libertés.'],
-  outcomes:'Les flux agissent sur l’emploi (métiers en tension), l’attractivité universitaire, les délais d’asile et la pression locale selon les régions.',
-  reactors:'Les communes d’accueil, les hôpitaux, les entreprises et l’Union de Sévérie sur la frontière orientale.',
-  tip:'Combinez répartition territoriale ou intégration avec toute hausse des flux pour éviter de surcharger Grand-Val.'
+  horizon:'Moyen terme · 1 à 4 trim.',
+  howToAct:'Arbitrez les 6+ leviers migratoires (visas travail, études, délais d’asile, contrôle frontières, intégration, répartition communale) et les traités avec Sévérie.',
+  links:[{label:'Population & Migration →',action:'page country 2'},{label:'Voir les lois Migration →',action:'jumpArea 12'}],
+  pros:['Répond aux pénuries de soignants/techniciens tout en maîtrisant délais d’instruction et accueil communal.','Distingue rigoureusement résidents totaux, actifs et corps électoral.'],
+  cons:['Une hausse non accompagnée sature le logement à Grand-Val ; une fermeture brutale freine le commerce et les recrutements.'],
+  outcomes:'Agit sur l’indice d’intégration, le contrôle frontalier, les délais d’asile et la répartition entre les 6 régions.',
+  reactors:'Association des maires, hôpitaux, patronat et Union de Sévérie sur la frontière sud-est.',
+  tip:'Associez « Répartition territoriale de l’accueil » à tout élargissement des visas pour soulager Grand-Val.'
  },
  neighbors:{
-  pros:['Les coopérations (Lydor, Valmont, Maréa) soutiennent le commerce, les ports, la recherche et la formation médicale.','La sobriété diplomatique rend chaque incident frontalier directement lisible.'],
-  cons:['Les chocs gaziers (Lydor) ou frontaliers (Sévérie) pèsent sur les prix de l’énergie, l’industrie du Nord ou les communes d’accueil.'],
-  outcomes:'Des événements ciblés apparaissent dans l’actualité et sur l’atlas lorsqu’un dossier extérieur touche concrètement Astrée.',
-  reactors:'Les régions limitrophes (Nord, Hautes-Terres, Azurine, Plaines) et les formations souverainistes ou coopératives.',
-  tip:'Diversifiez les capacités énergétiques et portuaires avant une renégociation gazière avec le Lydor.'
+  horizon:'Immédiat · effets sur échanges & énergie',
+  howToAct:'Cliquez un pays voisin sur l’Atlas pour ouvrir son tiroir : négociez un accord/traité bilatéral ou ripostez en cas de pression commerciale ou frontalière.',
+  links:[{label:'Atlas · Couche Diplomatie →',action:'page country 0'},{label:'Comprendre les traités →',action:'infoDeep traites'}],
+  pros:['Les traités actifs (énergie, rail/douanes, migration, recherche) apportent des gains économiques et sécuritaires tangibles.'],
+  cons:['En statut Crise / Embargo (≤ 30/100), un voisin inflige de vrais chocs d’inflation, commerce ou tension frontalière.'],
+  outcomes:'Les relations évoluent selon votre axe Souveraineté/Coopération, vos missions diplomatiques et vos traités.',
+  reactors:'Lydor (gaz/douanes), Valmont (santé/rail), Maréa (ports/recherche) et Sévérie (frontières/énergie).',
+  tip:'Surveillez les hachures carmin sur l’Atlas : une mission de négociation (1 PA) lève rapidement une crise coûteuse.'
+ },
+ traites:{
+  horizon:'Durable · 8 à 12 trimestres',
+  howToAct:'Depuis le tiroir d’un voisin sur l’Atlas, négociez, renouvelez ou suspendez l’accord bilatéral correspondant (énergie, corridor ferroviaire, réadmission ou recherche).',
+  links:[{label:'Ouvrir l’Atlas & Voisins →',action:'page country 0'}],
+  pros:['Stabilise les prix de l’énergie, booste la croissance commerciale ou sécurise les frontières dans la durée.'],
+  cons:['Signer un traité engage votre ligne diplomatique et peut déplaire aux partis souverainistes ou coopératifs opposés.'],
+  outcomes:'Un traité actif applique des bonus continus chaque trimestre ; le suspendre déclenche une tension bilatérale immédiate.',
+  reactors:'Le pays voisin concerné, les régions frontalières et les groupes parlementaires sensibles à la souveraineté.',
+  tip:'Le traité énergétique avec Lydor ou le corridor de Maréa amortissent efficacement les chocs d’inflation.'
  },
  indicators:{
-  pros:['Suivi transparent en glissement annuel (inflation, croissance) et séparation entre effets comptables certains et interprétations.','Les tendances aident à anticiper l’humeur des électeurs avant les scrutins.'],
-  cons:['Les sondages comportent toujours une marge d’erreur réelle (± 1,5 à ± 4 pts selon la difficulté).'],
-  outcomes:'Revenu réel des ménages, chômage, services et tension sociale pèsent ensemble sur la popularité gouvernementale et les élections.',
-  reactors:'Les six catégories socio-économiques réagissent différemment à l’inflation, aux impôts et aux services publics.',
-  tip:'Au bilan trimestriel, comparez toujours le bloc « Effets certains » (comptes) et le bloc « Interprétations » (opinion).'
+  horizon:'Continu · glissement annuel',
+  howToAct:'Cliquez « leviers → » sur n’importe quelle barre de Conditions de vie (Atlas → Économie) pour ouvrir directement les lois capables de la redresser.',
+  links:[{label:'Atlas → Économie →',action:'page country 1'},{label:'Explorer les mesures →',action:'page pouvoir 1'}],
+  pros:['Sépare nettement les effets comptables certains (comptes/lois) des interprétations d’opinion.','Échelle claire en 4 paliers : Critique (<40), Fragile (40–54), Correct (55–69), Solide (70+).'],
+  cons:['Les indicateurs structurels (services, logement, énergie) réagissent avec un décalage de 1 à 4 trimestres.'],
+  outcomes:'Inflation, chômage, services et tension sociale déterminent directement le vote des 6 groupes sociaux.',
+  reactors:'Ménages modestes, classes moyennes, cadres, retraités, jeunes/étudiants et chômeurs.',
+  tip:'Ne jugez pas un investissement après 1 trimestre : vérifiez son délai de chantier et sa montée en charge.'
  },
  axes:{
-  pros:['Sept nuances précises (−3 à +3) donnent à votre parti une identité claire et des alliances réalistes.','Les extrêmes galvanisent leur socle militant sur leurs thèmes clés.'],
-  cons:['Plus une position est extrême, plus les lignes rouges se durcissent avec le reste de l’Assemblée.'],
-  outcomes:'Aucune position extrême ne permet de contourner la Constitution (51 voix pour gouverner, 67 pour réviser, contrôle de la Cour).',
-  reactors:'Chaque modification en Congrès recalcule votre orientation, votre image perçue et les jauges de confiance.',
-  tip:'Utilisez le questionnaire en 6 dilemmes ou les aides ⓘ sur chaque axe pour trouver un équilibre cohérent.'
+  horizon:'Structurel · révisable en Congrès',
+  howToAct:'Ajustez vos 3 piliers phares gratuitement (0 PA) ou tenez un Congrès (1 PA) pour déplacer vos 5 axes et réaligner votre image perçue.',
+  links:[{label:'Mon parti & Programme →',action:'page carriere 0'}],
+  pros:['7 nuances (−3 à +3) définissent vos alliés naturels, votre électorat et vos lignes rouges.'],
+  cons:['Un revirement brutal en Congrès coûte de la crédibilité et de la cohésion interne.'],
+  outcomes:'Recalcule votre orientation officielle, la proximité des 8 autres partis et votre cohérence programmatique.',
+  reactors:'Militants, partenaires de coalition et éditorialistes de L’Agora.',
+  tip:'Distinguez bien « Cohérence piliers / axes » (vos 3 lois phares) et « Alignement officiel / image » (vos discours).'
  },
  picker:{
-  pros:['Un seul sélecteur unifié pour les 54 lois, les accords de coalition et votre programme électoral.','Recherche insensible aux accents et par synonymes (« hopital », « écologie », « redistribution », « Bréval »).'],
-  cons:['Un texte voté avec travaux longs mobilise la capacité de chantier limitée du pays et peut être décalé si elle sature.'],
-  outcomes:'Vous pouvez simuler intensité, financement, durée et clause emploi avant de déposer (le dépôt seul coûte 1 PA).',
-  reactors:'La table des votes estimés affiche immédiatement quels groupes soutiennent ou rejettent la rédaction choisie.',
-  tip:'Consultez la fiche « En savoir plus → » d’une mesure pour voir ses Pour, Contre et réactions avant d’investir 1 PA.'
+  horizon:'Gratuit à explorer · 1 PA pour déposer',
+  howToAct:'Filtrez par domaine, mot-clé ou synonyme (« hopital », « écologie », « redistribution », « Bréval »), choisissez l’ambition (Légère / Équilibrée / Ambitieuse) et simulez le vote.',
+  links:[{label:'Ouvrir Lois & Mesures →',action:'page pouvoir 1'}],
+  pros:['Regroupe l’ensemble des mesures nationales et territoriales avec simulation de vote et coût exact avant dépôt.'],
+  cons:['Cumuler trop de chantiers lourds simultanément sature la capacité de travaux du pays.'],
+  outcomes:'Une loi déposée passe en séance au trimestre (ou après 1 trim. de préparation pour les grands chantiers).',
+  reactors:'Les 9 groupes parlementaires et les 5 corps intermédiaires concernés.',
+  tip:'Testez la variante « Légère (50 %) » ou un amendement ciblé pour rallier les modérés sans casser votre budget.'
+ },
+ amendement:{
+  horizon:'Immédiat · avant ou pendant le vote',
+  howToAct:'Dans la fiche d’une mesure ou en séance, testez les 3 options rapides (Alléger, Cibler une région, Renforcer social/fiscal) et observez le basculement des voix en direct.',
+  links:[{label:'Lois & Mesures →',action:'page pouvoir 1'},{label:'Hémicycle & Votes →',action:'page pouvoir 0'}],
+  pros:['Permet de sauver un texte promis en coalition en ralliant 3 à 8 voix charnières sans renoncer à la réforme.'],
+  cons:['Un amendement d’allègement réduit l’impact de la loi ; un renforcement alourdit le coût budgétaire.'],
+  outcomes:'Modifie instantanément les paramètres du texte, son coût net et l’utilité calculée de chaque groupe.',
+  reactors:'Les groupes pivots (UC, LT, EC…) et les partenaires de votre coalition.',
+  tip:'Un ciblage régional ou une clause emploi (Bréval) est souvent l’amendement le plus rentable en voix.'
+ },
+ remaniement:{
+  horizon:'Immédiat · choc politique 1–2 trim.',
+  howToAct:'Dans Pouvoir → Gouvernement & Budget, remplacez un ministre en baisse de loyauté ou de faible compétence (1 PA) pour sécuriser un portefeuille clé.',
+  links:[{label:'Conseil des ministres →',action:'page pouvoir 2'}],
+  pros:['Améliore l’efficacité d’exécution du ministère (bonus réel sur services, économie ou énergie) et écarte un frondeur.'],
+  cons:['Retirer un portefeuille à un parti allié fait chuter sa confiance (−10 à −14 pts) et peut provoquer une crise de coalition.'],
+  outcomes:'Le nouveau titulaire entre immédiatement en fonction ; la presse commente le remaniement à la Une.',
+  reactors:'Le parti du ministre écarté, les autres alliés du cabinet et les rédactions.',
+  tip:'Privilégiez un remaniement interne au même parti ou une médiation préalable si la coalition est serrée.'
+ },
+ corps_intermediaires:{
+  horizon:'Continu · concertation 1 PA',
+  howToAct:'Dans Pouvoir → Coulisses, consultez l’humeur des 5 corps intermédiaires et menez une concertation préventive (1 PA) avant une réforme sensible.',
+  links:[{label:'Ouvrir Coulisses & Société civile →',action:'page pouvoir 4'}],
+  pros:['Une concertation préventive relève l’humeur du secteur (+14 à +18), réduit la tension sociale et prévient les grèves.'],
+  cons:['Ignorer un groupe en colère (< 35/100) déclenche de vraies mobilisations (grève rail, blocus agricole, urgence hospitalière).'],
+  outcomes:'Les lois votées et le budget font monter ou descendre l’humeur de chaque organisation trimestre après trimestre.',
+  reactors:'CSIA (syndicats), Patronat d’Astrée, Association des maires, Collectif hospitalier et Coordination agricole.',
+  tip:'Une concertation coûte 1 PA mais évite souvent une crise multi-étapes bien plus coûteuse.'
+ },
+ opposition:{
+  horizon:'Stratégique · préparer l’alternance',
+  howToAct:'Hors gouvernement, activez votre Cabinet fantôme, déposez un contre-budget, lancez une commission d’enquête ou rassemblez 51 voix pour une censure constructive.',
+  links:[{label:'Gouvernement & Contre-pouvoirs →',action:'page pouvoir 2'},{label:'Campagne & Terrain →',action:'page carriere 1'}],
+  pros:['Évite l’usure du pouvoir, permet de critiquer les lois impopulaires et peut révéler un scandale du cabinet via enquête !'],
+  cons:['Pas de maîtrise directe du budget annuel ni des décrets gouvernementaux tant que vous restez minoritaire.'],
+  outcomes:'Un contre-budget crédible et des commissions d’enquête font monter votre stature et vos intentions de vote.',
+  reactors:'Le gouvernement en place, les médias, vos électeurs et les partenaires déçus de la majorité.',
+  tip:'Surveillez les engagements rompus de la majorité : dès qu’un allié se fissure, préparez une motion constructive.'
+ },
+ trait_stratege:{
+  horizon:'Évolutif · toute la carrière',
+  howToAct:'Faites adopter vos lois, assemblez des majorités stables et maintenez une crédibilité supérieure à 60/100.',
+  links:[{label:'Hémicycle & Simulateur →',action:'page pouvoir 0'}],
+  pros:['Facilite les compromis serrés et renforce votre score d’Envergure et votre image présidentielle.'],
+  cons:['Des échecs répétés en séance ou des coalitions instables le font stagner.'],
+  outcomes:'Influence directement votre surnom de presse et l’évaluation des historiens dans le Livre d’Histoire.',
+  reactors:'Partenaires parlementaires et éditorialistes politiques.',
+  tip:'Préférez 2 lois bien négociées et adoptées à 5 textes déposés sans majorité.'
+ },
+ trait_pragmatisme:{
+  horizon:'Évolutif · toute la carrière',
+  howToAct:'Tenez vos engagements de coalition, recourez à la médiation et évitez les ruptures idéologiques brutales.',
+  links:[{label:'22 Personnalités & Médiations →',action:'page pouvoir 3'}],
+  pros:['Rend les partenaires modérés plus enclins à vous soutenir ou entrer au cabinet.'],
+  cons:['Trop de concessions peuvent parfois irriter votre aile la plus militante.'],
+  outcomes:'Réduit les frictions de coalition et consolide la confiance bilatérale.',
+  reactors:'Partis pivots, gouverneur de la Banque d’Astrée et patronat.',
+  tip:'Une médiation préventive (1 PA) protège à la fois votre pragmatisme et votre majorité.'
+ },
+ trait_fermete:{
+  horizon:'Évolutif · toute la carrière',
+  howToAct:'Assumez clairement vos positions en interview (sans esquiver !), portez des lois fidèles à vos axes et défendez votre ligne en débat TV.',
+  links:[{label:'Studio Médias & Débat TV →',action:'page medias 0'}],
+  pros:['Galvanise votre électorat de base et renforce votre autorité en Grand Débat télévisé.'],
+  cons:['Une fermeté excessive sur des axes extrêmes réduit le nombre de partenaires de coalition.'],
+  outcomes:'Chaque esquive presse fait baisser la fermeté ; chaque loi phare votée la renforce.',
+  reactors:'Votre base militante, L’Agora et les journalistes de la matinale.',
+  tip:'Évitez les esquives face à Thomas Lefèvre : trancher clairement paie presque toujours davantage.'
+ },
+ trait_proximite:{
+  horizon:'Évolutif · toute la carrière',
+  howToAct:'Débloquez des crédits locaux sur l’Atlas, tenez des meetings/discours de terrain, recrutez et impliquez-vous sur Bréval.',
+  links:[{label:'Atlas des 6 régions →',action:'page country 0'},{label:'Campagne de terrain →',action:'page carriere 1'}],
+  pros:['Booste vos scores régionaux, apaise les barons locaux et évite les frondes territoriales.'],
+  cons:['Demande un investissement régulier en PA et en trésorerie partisane (M C).'],
+  outcomes:'Accroît l’implantation locale durable dans vos bassins clés jusqu’aux législatives.',
+  reactors:'Les 4 barons régionaux, l’Association des maires et les électeurs hors capitale.',
+  tip:'Combinez « Visite & crédits locaux » sur l’Atlas avec un « Discours de terrain » dans la même région.'
+ },
+ envergure:{
+  horizon:'Carrière · 5 niveaux cumulatifs',
+  howToAct:'Cumulez sièges, lois promulguées, responsabilités (Ministre, PM, Président), crédibilité et jalons débloqués.',
+  links:[{label:'Ascension & 15 Médailles →',action:'page carriere 3'}],
+  pros:['Fait évoluer votre statut (d’Outsider à Figure historique), adapte votre bandeau et valorise votre carte de bilan PNG.'],
+  cons:['Une chute de sièges ou de crédibilité freine la montée vers le niveau 5.'],
+  outcomes:'Détermine la portée de votre notice dans le Livre d’Histoire d’Astrée.',
+  reactors:'Ensemble de l’échiquier politique et opinion nationale.',
+  tip:'Visez les 15 médailles SVG : chaque jalon débloqué accélère votre score d’Envergure (+3,5 pts).'
  },
  deadline_leg:{
-  pros:['Renouvelle les 100 députés à la proportionnelle nationale (seuil 4 %, D’Hondt) et archive la carte électorale réelle.','C’est l’opportunité décisive de passer majoritaire ou d’entrer à l’Assemblée en mode Percée.'],
-  cons:['Les textes encore en file d’attente non votés deviennent caducs ; un bilan économique dégradé sanctionne la majorité sortante.'],
-  outcomes:'À l’issue du scrutin, un bilan détaillé (avec carte PNG partageable) s’affiche avant la formation d’une nouvelle majorité.',
-  reactors:'L’ensemble du corps électoral des 6 régions arbitre selon votre crédibilité, votre implantation locale et vos promesses tenues.',
-  tip:'Quatre trimestres avant le scrutin, publiez vos 3 engagements électoraux, tenez des meetings dans vos régions clés et évitez les promesses non tenues.'
+  horizon:'Échéance décisive · fin de législature',
+  howToAct:'4 trimestres avant le scrutin : publiez vos 3 engagements électoraux, menez des meetings régionaux et bouclez vos lois clés avant qu’elles ne deviennent caduques.',
+  links:[{label:'Campagne & Engagements →',action:'page carriere 1'},{label:'Sondages & Trajectoire →',action:'page carriere 2'}],
+  pros:['Renouvelle les 100 députés à la proportionnelle (seuil 4 %, D’Hondt) et déclenche la Soirée Électorale 20h00.'],
+  cons:['Les textes encore en file d’attente non votés deviennent caducs ; un mauvais bilan sanctionne la majorité sortante.'],
+  outcomes:'Archive la carte électorale réelle et ouvre une nouvelle législature (ou un bilan final partageable).',
+  reactors:'Les 29,8 millions d’électeurs inscrits dans les 6 régions d’Astrée.',
+  tip:'Soignez votre meilleure région et un territoire pivot pour gagner 4 à 8 sièges décisifs.'
  },
  deadline_pres:{
-  pros:['Un mandat de 20 trimestres conférant la promulgation, la saisie de la Cour, une nouvelle lecture et le droit de dissolution.','Qualifie les deux premiers au second tour si personne n’atteint 50 %.'],
-  cons:['Ne donne pas la maîtrise directe du budget (qui reste au gouvernement et à l’Assemblée).'],
-  outcomes:'Entre les deux tours, les candidats éliminés peuvent donner ou non une consigne de vote qui influence leurs électeurs sans les contraindre.',
-  reactors:'Les chefs de partis et l’électorat national jugent votre stature (Envergure) et votre crédibilité personnelle.',
-  tip:'Soignez votre crédibilité (> 60) et votre image nationale deux trimestres avant la présidentielle.'
+  horizon:'Quinquennat · 20 trimestres',
+  howToAct:'Consolidez votre crédibilité (> 60), votre popularité et votre Envergure avant le 1er tour ; préparez vos alliances de second tour si duel (< 50 %).',
+  links:[{label:'Sondages →',action:'page carriere 2'},{label:'Grand Débat TV →',action:'page medias 2'}],
+  pros:['Confère promulgation, demande de nouvelle lecture, saisie de la Cour et droit de dissolution.'],
+  cons:['Ne remplace pas la majorité parlementaire pour voter le budget (qui reste au gouvernement).'],
+  outcomes:'Si personne n’atteint 50 % au 1er tour, les deux premiers s’affrontent au second tour avec consignes des éliminés.',
+  reactors:'Ensemble du corps électoral et chefs des 9 formations.',
+  tip:'Un Grand Débat TV remporté juste avant la présidentielle apporte une dynamique décisive.'
  },
  deadline_budget:{
-  pros:['Autorise officiellement les dépenses et recettes de l’exercice annuel selon votre cap (Équilibre, Services ou Maîtrise).'],
-  cons:['En cas de rejet, le pays tombe en régime provisoire (3/12es) bloquant tout financement nouveau hors redéploiement.'],
-  outcomes:'Le texte est inscrit d’office à la séance du trimestre ; le Premier ministre doit choisir son orientation avant de clore.',
-  reactors:'Vos alliés de coalition, la Banque d’Astrée et l’opposition jugent immédiatement la soutenabilité budgétaire.',
-  tip:'Choisissez « Priorité aux services » si la dette est sous 85 %, ou « Maîtrise » si les taux et le déficit s’emballent.'
+  horizon:'Annuel · obligatoire pour le PM',
+  howToAct:'Ouvrez Pouvoir → Gouvernement & Budget → PLF, ajustez votre cap budgétaire et vos enveloppes ministérielles avant la clôture.',
+  links:[{label:'Ouvrir le PLF / Budget →',action:'page gov 1'}],
+  pros:['Autorise les recettes et dépenses de l’année et ancre votre crédibilité financière.'],
+  cons:['Un rejet bascule l’État en régime provisoire (3/12es) bloquant tout financement nouveau hors redéploiement.'],
+  outcomes:'Le PLF est inscrit d’office à la séance parlementaire du trimestre.',
+  reactors:'Coalition, opposition (contre-budget possible) et Banque d’Astrée.',
+  tip:'Arbitrez entre services publics et maîtrise du déficit selon votre ratio dette/PIB.'
+ },
+ guide_gagner:{
+  horizon:'Tout au long de la partie',
+  howToAct:'Définissez votre cap (gouverner, réformer 3 domaines prioritaires, réussir une percée depuis 0 siège ou conquérir la Présidence) et suivez vos objectifs dans Carrière.',
+  links:[{label:'Mes objectifs de mandat →',action:'page carriere 0'},{label:'Ascension & Jalons →',action:'page carriere 3'}],
+  pros:['Plusieurs voies de victoire crédibles : bâtisseur de coalition, réformateur, gardien des comptes, percée historique ou opposant victorieux.'],
+  cons:['Vouloir tout faire à la fois épuise vos PA, creuse la dette ou brise vos alliances.'],
+  outcomes:'Votre bilan, votre carte PNG et l’épitaphe des historiens reflètent exactement vos actes réels.',
+  reactors:'Électeurs, partenaires, presse et historiens d’Astrée.',
+  tip:'Concentre-toi sur 1 priorité claire par trimestre : 1 dossier, 1 loi ou 1 coup médiatique bien ciblé.'
  }
 }
 
-// Construit dynamiquement une fiche structurée Niveau 1 + Niveau 2 pour n'importe quelle clé (notion, axe, échéance ou des 54 lois)
+// Construit dynamiquement la phrase « 1. Où en suis-je ? » avec la vraie valeur de la partie et son seuil critique
+function computeWhereNow(s,key){
+ if(!s)return ''
+ const p=s.parties[s.me],m=s.m,d=s.demo||initDemo()
+ if(key==='hemicycle'||key==='voteRule')return p.seats>=51?`Avec ${p.seats} sièges, votre groupe détient seul la majorité absolue (seuil : 51 voix).`:p.seats>=5?`Vous disposez de ${p.seats} sièges (groupe parlementaire) : il manque ${51-p.seats} voix pour atteindre 51 (67 pour la Constitution).`:p.seats>0?`Avec ${p.seats} élu(s) non-inscrit(s) (< 5 sièges), vous pouvez voter mais pas encore former de groupe.`:`Avec 0 siège, vous agissez hors Assemblée ; objectif : franchir le seuil national de 4 % aux législatives (${date(s.leg-1)}).`
+ if(key==='budget'||key==='deadline_budget'){
+  const dp=debtPct(m)
+  return `Dette à ${fmt(m.debt,1)} Md C (${fmt(dp)} % du PIB · seuil d’alerte ~90 %), taux directeur ${fmt(m.rate,2)} % et coupon moyen ${fmt(m.coupon,2)} %.`
+ }
+ if(key==='tresorerie')return `Votre parti dispose de ${fmt(p.money,2)} M C en trésorerie (dépensé ce tour : ${fmt(p.spent,2)} / 6,00 M C · prochaine dotation : +${fmt(grants(p),2)} M C).`
+ if(key==='indicators')return `Chômage ${fmt(m.unemployment)} % (confort ≤ 7 %), inflation ${fmt(m.inflation)} % (cible ≤ 3 %), services ${fmtInt(m.services)}/100 et tension sociale ${fmtInt(m.tension)}/100.`
+ if(key==='migration')return `Solde migratoire ${signed(d.netMigrationQuarter,0)}/trim., intégration ${fmtInt(d.integrationIndex)}/100, contrôle frontières ${fmtInt(d.borderControl)}/100, délai asile ${fmt(d.asylumDelayMonths)} mois.`
+ if(key==='coalition')return s.gov?`Cabinet dirigé par ${s.parties[s.gov.pm].leader} (${seats(s,allies(s.gov))}/100 soutiens, ${s.gov.broken||0} engagement(s) rompu(s)).`:`Le pays est en affaires courantes (aucune majorité à 51 voix investie).`
+ if(key==='bureau'||key==='dossier')return `Rôle actuel : ${getPlayerTitle(s)} · ${p.ap}/3 PA restants · ${date(s.t)} (${quarterSeason(s.t).name}).`
+ if(key==='press'||key==='studio_format'||key==='studio_ecart')return `Crédibilité ${fmtInt(p.cred)}/100, popularité ${fmtInt(p.pop)}/100, sortie Studio ce trimestre : ${(s.press?.lastStudioT??-10)>=s.t?'déjà effectuée':'disponible'}.`
+ if(key==='map'||key==='neighbors'||key==='traites'){
+  const cr=Object.entries(s.v4?.diplomacy||{}).filter(([,v])=>v.status==='crise'||v.status==='tendue').map(([k])=>NEIGHBORS.find(n=>n.id===k)?.name||k)
+  return cr.length?`Frontières sous surveillance : ${cr.join(', ')}. 6 régions et 4 voisins inspectables en direct.`:`Toutes les frontières d’Astrée sont actuellement apaisées (4 voisins neutres ou alliés).`
+ }
+ if(key==='envergure'){const env=computeEnvergure(s);return `Vous êtes au niveau ${env.level}/5 (« ${env.title} », ${env.score} pts${env.next?' — prochain palier à '+env.next.minScore+' pts':''}).`}
+ if(key.startsWith('trait_')){
+  const tn=computeTraitsAndNickname(s).traits.find(t=>t.id===key.slice(6))
+  if(tn)return `${tn.label} actuel : ${tn.value}/100 (${tn.value>=65?'atout solide':tn.value>=45?'niveau intermédiaire':'axe de progression prioritaire'}).`
+ }
+ if(key==='deadline_leg')return `Prochaines législatives au ${date(s.leg-1)} (dans ${Math.max(0,s.leg-s.t)} trimestre(s)) · sondage actuel : ${fmt(s.poll.pct[s.me])} %.`
+ if(key==='deadline_pres')return `Prochaine présidentielle au ${date(s.pres-1)} (dans ${Math.max(0,s.pres-s.t)} trimestre(s)) · Présidence actuelle : ${s.parties[s.president].leader}.`
+ return ''
+}
+
+// Construit dynamiquement une fiche structurée Niveau 1 + Niveau 2 « Vrai Conseiller » pour toute clé
 function getInfoSheet(s,key){
- // 1. Mesure politique parmi les 54 lois : pol-<id>
+ // 1. Mesure politique : pol-<id>
  if(key.startsWith('pol-')){
   const id=key.slice(4),p=policies[id]
   if(p){
    const zNames=p.zones.length===6?'tout le pays (6 régions)':p.zones.map(z=>REGION_DATA[z].name).join(', ')
    const fxList=Object.entries(p.fx).map(([k,v])=>(effects[k]||k)+(v>0?' ▲':' ▼'))
+   const inLaw=s?.laws?.some(l=>l.id===p.id),inPend=s?.pending?.some(l=>l.id===p.id)
    const pros=[
     `Cible prioritairement : ${groups[p.focus]} (${areas[p.area]}).`,
     fxList.length?'Effets directs attendus : '+fxList.join(' · ')+'.':'Effet ciblé sur le domaine '+areas[p.area]+'.'
    ]
-   if(p.cost<0)pros.push(`Apporte une recette estimée de +${fmt(Math.abs(p.cost))} Md C / an pour réduire le déficit.`)
-   if(CLAUSE_ELIGIBLE.includes(p.id))pros.push('Compatible avec la clause contraignante de maintien de l’emploi (+12 % coût, décisive sur Bréval).')
+   if(p.cost<0)pros.push(`Apporte une recette estimée de +${fmt(Math.abs(p.cost))}\u00a0Md\u00a0C / an pour réduire le déficit.`)
+   if(CLAUSE_ELIGIBLE.includes(p.id))pros.push('Compatible avec la clause contraignante de maintien de l’emploi (+12\u00a0% coût, décisive sur Bréval).')
 
    const cons=[]
-   if(p.cost>0)cons.push(`Coût de référence : ${fmt(p.cost)} Md C${p.once?' (versement unique)':' / an'}, pesant sur la dette sauf financement compensé.`)
+   if(p.cost>0)cons.push(`Coût brut de référence : ${fmt(p.cost)}\u00a0Md\u00a0C${p.once?' (versement unique)':' / an'}, pesant sur le déficit sauf financement compensé.`)
    if(p.lag>0)cons.push(`Délai de chantier de ${p.lag} trimestre(s) (${p.admin} unités de capacité mobilisées)${p.lag>1?' + 1 trim. de préparation':''}.`)
-   if(p.risky)cons.push('À pleine intensité (150 %), risque de censure par la Cour constitutionnelle sur les libertés.')
+   if(p.risky)cons.push('À pleine intensité (150\u00a0%), risque de censure par la Cour constitutionnelle sur les libertés.')
    if(p.revision)cons.push('Exige une majorité constitutionnelle qualifiée de 67 voix sur 100.')
    if(p.conflict&&policies[p.conflict])cons.push(`Incompatible avec la mesure « ${policies[p.conflict].title} ».`)
    if(!cons.length)cons.push('Peut susciter l’opposition des groupes éloignés de votre orientation sur cet axe.')
 
    const nearParties=s?s.parties.filter(q=>q.seats>0&&q.x[p.axis]*p.side>=0).slice(0,4).map(q=>q.tag):[]
    const farParties=s?s.parties.filter(q=>q.seats>0&&q.x[p.axis]*p.side<=-2).slice(0,4).map(q=>q.tag):[]
+   const whereNow=inLaw?'Cette mesure est actuellement EN VIGUEUR en Astrée.':inPend?'Cette mesure est promulguée et entrera bientôt en vigueur.':`Mesure non encore adoptée · ${fmtBudgetImpact(p.cost)} · délai : ${p.lag?p.lag+' trim.':'immédiat'}.`
    return {
     key,title:p.title,
     short:p.desc+' ('+areas[p.area]+' · '+zNames+').',
-    example:`Coût réf. : ${p.cost<0?'+'+fmt(Math.abs(p.cost))+' Md C recette':fmt(p.cost)+' Md C'+(p.once?' unique':'/an')} · Délai : ${p.lag?p.lag+' trim.':'immédiat'}`,
+    whereNow,
+    howToAct:'Ouvrez le simulateur de cette loi pour ajuster son ambition (Légère / Équilibrée / Ambitieuse), son financement et tester le décompte des voix avant de la déposer (1 PA).',
+    links:[{label:'Simuler & voter cette mesure →',action:'law '+p.id}],
+    horizon:p.lag>=3?'Long terme ('+p.lag+'–'+(p.lag+2)+' trim.)':p.lag>=1?'Moyen terme (1–2 trim.)':'Immédiat',
+    example:`${fmtBudgetImpact(p.cost)} · Délai : ${p.lag?p.lag+' trim.':'immédiat'}`,
     pros,cons,
-    outcomes:`Une fois déposée (1 PA) puis votée à l’Assemblée${p.revision?' (67 voix)':' (quorum 51)'}, la mesure s’applique sur ${zNames}${p.life?' pendant '+p.life+' trimestres':' de façon pérenne'}.`,
-    reactors:`Bénéficiaires directs : ${groups[p.focus]}.${nearParties.length?' Favorables probables : '+nearParties.join(', ')+'.':''}${farParties.length?' Opposants probables : '+farParties.join(', ')+'.':''}`,
-    tip:p.lag>1?'Déposez ce chantier tôt dans la législature afin d’en récolter les effets avant les élections.':p.cost>2?'Envisagez un financement par contribution temporaire si votre dette/PIB dépasse 90 %.':'Testez l’intensité (50 % / 100 % / 150 %) dans le simulateur pour sécuriser la majorité en séance.'
+    outcomes:`Une fois déposée (1 PA) puis votée à l’Assemblée${p.revision?' (67 voix)':' (quorum 51)'}, elle passe en décrets d’application sur ${zNames}${p.life?' pendant '+p.life+' trimestres':' de façon pérenne'}.`,
+    reactors:`Bénéficiaires : ${groups[p.focus]}.${nearParties.length?' Favorables probables : '+nearParties.join(', ')+'.':''}${farParties.length?' Opposants probables : '+farParties.join(', ')+'.':''}`,
+    tip:p.lag>1?'Déposez ce chantier tôt dans la législature afin d’en récolter les effets avant les élections.':p.cost>2?'Envisagez un financement par contribution temporaire si votre dette/PIB dépasse 90 %.':'Testez les 3 niveaux d’ambition (50 % / 100 % / 150 %) pour sécuriser la majorité.'
    }
   }
  }
@@ -5531,46 +5772,51 @@ function getInfoSheet(s,key){
   if(h)return {
    key,title:axes[ai].join(' / ')+' · '+axisLabels[ai][li],
    short:h.sense,
+   whereNow:s?`Votre parti est actuellement positionné sur « ${axisLabel(ai,s.parties[s.me].x[ai])} » (image perçue : « ${axisLabel(ai,s.parties[s.me].image?.[ai]??s.parties[s.me].x[ai])} »).`:h.sense,
+   howToAct:'Pour déplacer votre image perçue, intervenez dans Studio Médias ; pour modifier votre ligne officielle, convoquez un Congrès (1 PA) dans Carrière → Mon parti.',
+   links:[{label:'Mon parti & Congrès →',action:'page carriere 0'}],
+   horizon:'Structurel · effet immédiat sur alliances & votes',
    example:'Exemple concret : '+h.example,
    pros:[h.pro],
    cons:[h.risk],
-   outcomes:'Cette position oriente vos électeurs naturels, les calculs d’utilité sur les 54 lois et votre proximité avec les 8 autres partis.',
+   outcomes:'Cette position oriente vos électeurs naturels, les calculs d’utilité sur toutes les lois et votre proximité avec les 8 autres partis.',
    reactors:'Les partis proches sur cet axe facilitent vos coalitions ; les formations opposées durcissent leurs lignes rouges.',
    tip:'Les positions extrêmes (−3 ou +3) renforcent la mobilisation militante mais restent toujours soumises aux seuils constitutionnels (51 et 67 voix).'
   }
  }
 
- // 3. Notions clés et échéances
+ // 3. Notions clés, traits, gouvernance et échéances
+ const titleMap={
+  deadline_leg:'Élections législatives',deadline_pres:'Élection présidentielle',deadline_budget:'Vote du budget annuel (PLF)',
+  tresorerie:'Trésorerie du parti vs Budget de l’État',studio_format:'Formats du Studio Médias',studio_ecart:'Écart avec votre ligne officielle',
+  traites:'Traités bilatéraux',amendement:'Atelier d’amendements',remaniement:'Remaniement ministériel',
+  corps_intermediaires:'Corps intermédiaires & Société civile',opposition:'Stratégie en opposition',
+  trait_stratege:'Trait · Sens stratégique',trait_pragmatisme:'Trait · Pragmatisme',trait_fermete:'Trait · Fermeté de cap',trait_proximite:'Trait · Ancrage terrain',
+  envergure:'Envergure politique (5 niveaux)',guide_gagner:'Comment jouer et gagner à République ?'
+ }
  const base=HELP[key]||{
-  title:key==='deadline_leg'?'Élections législatives':key==='deadline_pres'?'Élection présidentielle':key==='deadline_budget'?'Vote du budget annuel':'Information',
-  short:DEEP_SHEETS[key]?.outcomes||'Explication contextuelle de la règle.',
+  title:titleMap[key]||'Conseil stratégique',
+  short:DEEP_SHEETS[key]?.howToAct||DEEP_SHEETS[key]?.outcomes||'Explication contextuelle de la règle.',
   detail:''
  }
  const deep=DEEP_SHEETS[key]||{
+  horizon:'Continu',
+  howToAct:'Consultez les indicateurs correspondants et engagez vos PA sur les leviers prioritaires.',
+  links:[],
   pros:['Permet d’éclairer votre décision avant d’engager vos points d’action.'],
   cons:['Un choix mal séquencé peut réduire vos marges de manœuvre au trimestre suivant.'],
   outcomes:base.detail||base.short,
   reactors:'Votre majorité, vos adversaires parlementaires et l’opinion publique d’Astrée.',
   tip:'Comparez toujours les effets immédiats et les conséquences à moyen terme avant de valider.'
  }
- let example=''
- if(s){
-  const p=s.parties[s.me]
-  if(key==='hemicycle')example=p.seats>=51?`Avec ${p.seats} sièges, votre groupe détient la majorité absolue.`:p.seats>0?`Avec ${p.seats} sièges (${partyStatus(p)}), il vous manque ${51-p.seats} voix pour atteindre 51.`:`Avec 0 siège, visez le seuil national de 4 % aux prochaines législatives (${date(s.leg-1)}).`
-  else if(key==='voteRule')example='25 Pour, 24 Contre et 2 abstentions = 51 présents → la loi passe. À 25 Pour et 25 Contre → rejetée.'
-  else if(key==='budget'||key==='deadline_budget')example=`Dette actuelle : ${fmt(s.m.debt,2)} Md C (${fmt(debtPct(s.m))} % du PIB). Coupon moyen : ${fmt(s.m.coupon,2)} %.`
-  else if(key==='dossier')example=s.gov?`Gouvernement : ${s.parties[s.gov.pm].leader} (${seats(s,allies(s.gov))} voix). Vous êtes ${inPower(s)?'en majorité':'en opposition'}.`:'Pays en affaires courantes.'
-  else if(key==='migration')example=`${fmt(s.demo.residents/1e6,2)} M résidents · ${fmt(s.demo.residents*s.demo.activeShare/1e6,2)} M actifs · ${fmt(s.demo.voters/1e6,2)} M électeurs.`
-  else if(key==='deadline_leg')example=`Prochaines législatives : ${date(s.leg-1)} (dans ${Math.max(0,s.leg-s.t)} trimestre(s)).`
-  else if(key==='deadline_pres')example=`Prochaine présidentielle : ${date(s.pres-1)} (dans ${Math.max(0,s.pres-s.t)} trimestre(s)).`
- }
- return {key,title:base.title,short:base.short,detail:base.detail,example,...deep}
+ const whereNow=computeWhereNow(s,key)
+ return {key,title:base.title,short:base.short,detail:base.detail,whereNow,example:whereNow,...deep}
 }
 
 // Aperçu d'impact compact avant action (coût PA/budget, flèches ▲/▼, risque)
 function impactPreview(spec={}){
  const tags=[]
- if(spec.ap!==undefined)tags.push(`<span class="impTag impCost">${spec.ap} PA</span>`)
+ if(spec.ap!==undefined)tags.push(`<span class="impTag impCost">${spec.ap}\u00a0PA</span>`)
  if(spec.money)tags.push(`<span class="impTag impCost">${esc(spec.money)}</span>`)
  if(spec.up)for(const u of spec.up)tags.push(`<span class="impTag impUp">▲ ${esc(u)}</span>`)
  if(spec.down)for(const d of spec.down)tags.push(`<span class="impTag impDown">▼ ${esc(d)}</span>`)
@@ -9426,14 +9672,18 @@ function openInfoDeep(helpKey){
  const h=getInfoSheet(s,helpKey)
  closeInfo()
  popup='infoDeep'
+ const linkBtns=(h.links||[]).map(l=>btn(l.action,esc(l.label),'soft')).join('')
  show(esc(h.title),`
   <p class="dossierLead">${esc(h.short)}</p>
-  ${h.example?`<p class="hpEx">${esc(h.example)}</p>`:''}
-  <div class="deepGrid">
+  <div class="advisorGrid">
+   <div class="advCard isNow"><span class="deepLbl">1. OÙ EN SUIS-JE ?</span><p>${esc(h.whereNow||h.example||h.short)}</p></div>
+   <div class="advCard isAct"><span class="deepLbl">2. COMMENT AGIR DESSUS ?</span><p>${esc(h.howToAct||h.tip)}</p>${linkBtns?`<div class="btns" style="margin-top:8px">${linkBtns}</div>`:''}</div>
+   <div class="advCard isOut"><span class="deepLbl">3. EFFETS EN CHAÎNE & DÉLAI ${h.horizon?'· '+esc(h.horizon):''}</span><p>${esc(h.outcomes||'')}</p></div>
+   <div class="advCard isReact"><span class="deepLbl">4. QUI RÉAGIT ?</span><p>${esc(h.reactors||'')}</p></div>
+  </div>
+  <div class="deepGrid" style="margin-top:10px">
    <div class="deepCard isPro"><span class="deepLbl">POUR</span><ul>${(h.pros||[]).map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></div>
-   <div class="deepCard isCon"><span class="deepLbl">CONTRE</span><ul>${(h.cons||[]).map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></div>
-   <div class="deepCard isOut"><span class="deepLbl">CE QUI VA SE PASSER</span><p>${esc(h.outcomes||'')}</p></div>
-   <div class="deepCard isReact"><span class="deepLbl">QUI RÉAGIT</span><p>${esc(h.reactors||'')}</p></div>
+   <div class="deepCard isCon"><span class="deepLbl">CONTRE / RISQUES</span><ul>${(h.cons||[]).map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></div>
   </div>
   ${h.tip?`<div class="deepTip"><b>Conseil tactique :</b> ${esc(h.tip)}</div>`:''}
   ${btn('close','Compris','primary wide')}
@@ -9753,10 +10003,22 @@ function foundationModal(){
   </div></div>
  `,true)
 }
+let helpQuery=''
 function help(){
- show('Guide de jeu · République V2',`<h3>Nouveautés et règles essentielles</h3>
- <p>Chaque bloc comporte un bouton discret <b>ⓘ</b> en haut à droite expliquant la règle avec un exemple tiré de votre partie. Lire, filtrer, comparer ou consulter la carte est toujours gratuit.</p>
- ${Object.entries(HELP).slice(0,9).map(([,v])=>`<details><summary>${esc(v.title)}</summary><p>${esc(v.short)}</p><p class="muted">${esc(v.detail)}</p></details>`).join('')}`)
+ popup='help'
+ const quickKeys=[['guide_gagner','Comment gagner ?'],['tresorerie','Budget de l’État vs Trésorerie du parti'],['opposition','Majorité vs Opposition'],['voteRule','Comment fonctionnent les votes (51 / 67) ?']]
+ const allKeys=[...new Set([...Object.keys(DEEP_SHEETS),...Object.keys(HELP)])]
+ const q=normText(helpQuery)
+ const matches=allKeys.map(k=>getInfoSheet(s,k)).filter(sh=>!q||normText(sh.title+' '+sh.short+' '+(sh.howToAct||'')+' '+(sh.outcomes||'')).includes(q))
+ show('Encyclopédie & Conseiller · République V5',`
+  <div class="eyebrow">Guides essentiels (en 1 clic)</div>
+  <div class="btns" style="margin-bottom:12px">${quickKeys.map(([k,lbl])=>btn('infoDeep '+k,lbl,'soft')).join('')}</div>
+  <label class="searchField" style="margin-bottom:10px">${ic('search',17)}<input type="search" data-k="helpSearch" value="${esc(helpQuery)}" placeholder="Rechercher une règle : budget, trésorerie, amendement, 51, traités, Bréval…" aria-label="Rechercher dans l’encyclopédie"></label>
+  <div class="encyList">${matches.slice(0,18).map(sh=>`<div class="item">
+   <div><b>${esc(sh.title)}</b><small>${esc(sh.short)}</small></div>
+   ${btn('infoDeep '+sh.key,'Fiche complète →','soft')}
+  </div>`).join('')||'<p class="muted">Aucune fiche ne correspond à cette recherche.</p>'}</div>
+ `,true)
 }
 function prefs(){
  popup='settings'
@@ -10100,6 +10362,14 @@ document.addEventListener('input',e=>{
   const pos=el.selectionStart
   refreshActivePicker()
   const inp=document.querySelector((modal.open?'#modal ':'#root ')+'[data-k="msearch"]')
+  if(inp){inp.focus({preventScroll:true});try{inp.setSelectionRange(pos,pos)}catch{}}
+  return
+ }
+ if(k==='helpSearch'){
+  helpQuery=el.value
+  const pos=el.selectionStart
+  help()
+  const inp=document.querySelector('#modal [data-k="helpSearch"]')
   if(inp){inp.focus({preventScroll:true});try{inp.setSelectionRange(pos,pos)}catch{}}
   return
  }

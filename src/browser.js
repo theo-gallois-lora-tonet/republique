@@ -50,14 +50,18 @@ function openInfoDeep(helpKey){
  const h=getInfoSheet(s,helpKey)
  closeInfo()
  popup='infoDeep'
+ const linkBtns=(h.links||[]).map(l=>btn(l.action,esc(l.label),'soft')).join('')
  show(esc(h.title),`
   <p class="dossierLead">${esc(h.short)}</p>
-  ${h.example?`<p class="hpEx">${esc(h.example)}</p>`:''}
-  <div class="deepGrid">
+  <div class="advisorGrid">
+   <div class="advCard isNow"><span class="deepLbl">1. OÙ EN SUIS-JE ?</span><p>${esc(h.whereNow||h.example||h.short)}</p></div>
+   <div class="advCard isAct"><span class="deepLbl">2. COMMENT AGIR DESSUS ?</span><p>${esc(h.howToAct||h.tip)}</p>${linkBtns?`<div class="btns" style="margin-top:8px">${linkBtns}</div>`:''}</div>
+   <div class="advCard isOut"><span class="deepLbl">3. EFFETS EN CHAÎNE & DÉLAI ${h.horizon?'· '+esc(h.horizon):''}</span><p>${esc(h.outcomes||'')}</p></div>
+   <div class="advCard isReact"><span class="deepLbl">4. QUI RÉAGIT ?</span><p>${esc(h.reactors||'')}</p></div>
+  </div>
+  <div class="deepGrid" style="margin-top:10px">
    <div class="deepCard isPro"><span class="deepLbl">POUR</span><ul>${(h.pros||[]).map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></div>
-   <div class="deepCard isCon"><span class="deepLbl">CONTRE</span><ul>${(h.cons||[]).map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></div>
-   <div class="deepCard isOut"><span class="deepLbl">CE QUI VA SE PASSER</span><p>${esc(h.outcomes||'')}</p></div>
-   <div class="deepCard isReact"><span class="deepLbl">QUI RÉAGIT</span><p>${esc(h.reactors||'')}</p></div>
+   <div class="deepCard isCon"><span class="deepLbl">CONTRE / RISQUES</span><ul>${(h.cons||[]).map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></div>
   </div>
   ${h.tip?`<div class="deepTip"><b>Conseil tactique :</b> ${esc(h.tip)}</div>`:''}
   ${btn('close','Compris','primary wide')}
@@ -377,10 +381,22 @@ function foundationModal(){
   </div></div>
  `,true)
 }
+let helpQuery=''
 function help(){
- show('Guide de jeu · République V2',`<h3>Nouveautés et règles essentielles</h3>
- <p>Chaque bloc comporte un bouton discret <b>ⓘ</b> en haut à droite expliquant la règle avec un exemple tiré de votre partie. Lire, filtrer, comparer ou consulter la carte est toujours gratuit.</p>
- ${Object.entries(HELP).slice(0,9).map(([,v])=>`<details><summary>${esc(v.title)}</summary><p>${esc(v.short)}</p><p class="muted">${esc(v.detail)}</p></details>`).join('')}`)
+ popup='help'
+ const quickKeys=[['guide_gagner','Comment gagner ?'],['tresorerie','Budget de l’État vs Trésorerie du parti'],['opposition','Majorité vs Opposition'],['voteRule','Comment fonctionnent les votes (51 / 67) ?']]
+ const allKeys=[...new Set([...Object.keys(DEEP_SHEETS),...Object.keys(HELP)])]
+ const q=normText(helpQuery)
+ const matches=allKeys.map(k=>getInfoSheet(s,k)).filter(sh=>!q||normText(sh.title+' '+sh.short+' '+(sh.howToAct||'')+' '+(sh.outcomes||'')).includes(q))
+ show('Encyclopédie & Conseiller · République V5',`
+  <div class="eyebrow">Guides essentiels (en 1 clic)</div>
+  <div class="btns" style="margin-bottom:12px">${quickKeys.map(([k,lbl])=>btn('infoDeep '+k,lbl,'soft')).join('')}</div>
+  <label class="searchField" style="margin-bottom:10px">${ic('search',17)}<input type="search" data-k="helpSearch" value="${esc(helpQuery)}" placeholder="Rechercher une règle : budget, trésorerie, amendement, 51, traités, Bréval…" aria-label="Rechercher dans l’encyclopédie"></label>
+  <div class="encyList">${matches.slice(0,18).map(sh=>`<div class="item">
+   <div><b>${esc(sh.title)}</b><small>${esc(sh.short)}</small></div>
+   ${btn('infoDeep '+sh.key,'Fiche complète →','soft')}
+  </div>`).join('')||'<p class="muted">Aucune fiche ne correspond à cette recherche.</p>'}</div>
+ `,true)
 }
 function prefs(){
  popup='settings'
@@ -724,6 +740,14 @@ document.addEventListener('input',e=>{
   const pos=el.selectionStart
   refreshActivePicker()
   const inp=document.querySelector((modal.open?'#modal ':'#root ')+'[data-k="msearch"]')
+  if(inp){inp.focus({preventScroll:true});try{inp.setSelectionRange(pos,pos)}catch{}}
+  return
+ }
+ if(k==='helpSearch'){
+  helpQuery=el.value
+  const pos=el.selectionStart
+  help()
+  const inp=document.querySelector('#modal [data-k="helpSearch"]')
   if(inp){inp.focus({preventScroll:true});try{inp.setSelectionRange(pos,pos)}catch{}}
   return
  }
