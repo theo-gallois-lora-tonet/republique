@@ -195,17 +195,34 @@ p{margin:8px 0 13px}small,.muted,.block{color:var(--dim);font-size:.875rem;line-
 .dealPicker{margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
 .partnerPick{margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #ecece8}
 
-/* Carte vectorielle d'Astrée & bascule Carte/Liste */
+/* Atlas géopolitique SVG & galerie portraits */
+.partyHero{display:flex;align-items:center;gap:12px;margin-bottom:12px}.partyHero b{display:block;font-size:1.05rem}
+.agoraWho{display:inline-flex;align-items:center;gap:8px}
+.portraitGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.portraitTile{flex-direction:column;gap:4px;padding:8px 6px;border:1px solid var(--border);background:#fffdf8;border-radius:10px;min-height:92px;font-weight:600;font-size:.82rem}
+.portraitTile.chosen{border-color:var(--ink);background:#eef4f9;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.portraitTile small{font-size:.73rem;font-weight:400}
+.originGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 8px}
+.originBtn{display:block;text-align:left;padding:10px 12px;border:1px solid var(--border);background:#fff;border-radius:9px;min-height:54px;font-weight:400}
+.originBtn b{display:block;font-size:.9rem}.originBtn.chosen{border-color:var(--ink);background:#eef4f9;box-shadow:inset 0 0 0 1.5px var(--ink)}
 .mapToolbar{display:grid;gap:10px;margin-bottom:10px}
 .segSwitch{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#eef2f5;padding:4px;border-radius:10px}
 .segSwitch button{min-height:44px;border-radius:7px}
 .mapDates button{flex:1}
 .hlBanner{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#faf3e2;border:1px solid #dec79a;border-radius:8px;padding:8px 12px;font-size:.9rem}
-.richMap{width:100%;height:auto;display:block;margin:8px 0;border-radius:10px;border:1px solid #cfdce6}
-.mapReg{cursor:pointer;transition:opacity .15s}.mapReg:hover{opacity:.92}.mapReg.selected path:first-child{filter:drop-shadow(0 3px 6px #10283f55)}
+.atlasFrame{position:relative;margin:8px 0;border-radius:12px;overflow:hidden;border:2px solid #c5b89a;background:#d3e3ec;box-shadow:inset 0 0 0 1px #fffdf788}
+.atlasControls{position:absolute;top:10px;right:10px;z-index:3;display:flex;flex-direction:column;gap:6px}
+.atlasBtn{min-width:44px;min-height:44px;padding:0;background:#10283fe6;color:#f3d396;border:1px solid #e8c38499;border-radius:8px;font-size:1.25rem;box-shadow:0 3px 10px #10283f33}
+.atlasBtn:hover{background:#1b3e5e;color:#fff}
+.atlasSvg{width:100%;height:auto;display:block;touch-action:none;cursor:grab;margin:0;border:0;border-radius:0}.atlasSvg:active{cursor:grabbing}
+.atlasHint{background:#10283fe6;color:#e8dfc9;font-size:.78rem;padding:6px 12px;text-align:center}
+.mapReg,.mapNeighbor{cursor:pointer;transition:opacity .15s}.mapReg:hover,.mapNeighbor:hover{opacity:.93}.mapReg.selected path:first-child{filter:drop-shadow(0 3px 6px #10283f55)}
+.neighborTitle{fill:#334658;font-size:11.5px;font-weight:700;letter-spacing:.08em;font-family:Lora,Georgia,serif}
+.neighborSub{fill:#5e6e7c;font-size:9.5px;font-weight:600;font-family:DM,sans-serif}
+.nbBadgeRow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .mapTitle{fill:#fff;font-size:12px;font-weight:700;font-family:DM,sans-serif}.mapVal{fill:#f3d89c;font-size:11px;font-weight:700;font-family:DM,sans-serif}
 .mapCity{fill:#10283f;font-size:10.5px;font-weight:700;paint-order:stroke;stroke:#ffffffdd;stroke-width:3px;stroke-linejoin:round}
-.seaLabel{fill:#517796;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.seaLabel{fill:#436988;font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-family:Lora,Georgia,serif}
 .mapLegendNote{margin:6px 0 4px}
 .regList{display:grid;gap:8px;margin-top:8px}
 .companyCard,.brevalBox{background:#faf8f2;border:1px solid #e2dac8;border-radius:9px;padding:12px 14px;margin:10px 0}
@@ -289,8 +306,9 @@ dialog.big{width:960px}dialog::backdrop{background:#0b1c2ed1;backdrop-filter:blu
  .tab{flex-shrink:0;white-space:nowrap;font-size:.88rem;padding:10px 12px}
  .deskRegList{display:none}
 
- .cards,.stepper,.diffGrid,.miniStats,.kpiGrid,.form.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- .cards,.stepper{grid-template-columns:minmax(0,1fr)}
+ .cards,.stepper,.diffGrid,.miniStats,.kpiGrid,.form.two,.originGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .portraitGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .cards,.stepper,.originGrid{grid-template-columns:minmax(0,1fr)}
  .measureRow{flex-direction:column}.measureAct{width:100%}.measureAct .btns button{flex:1}
  .banner{padding:18px;padding-top:96px;background:linear-gradient(0deg,#fff8eb 0%,#fff8eb 60%,#fff8ebeb 68%,transparent 88%),var(--pic) 95% 23%/auto 115%}.banner>div{width:100%}
  .dossierCard{padding:18px 16px}.panel{padding:16px}.modalbody{padding:14px 16px 20px}.modalhead{padding:8px 8px 8px 16px}

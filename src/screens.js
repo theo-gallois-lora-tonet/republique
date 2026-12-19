@@ -122,115 +122,10 @@ function projectList(){
  }).join('')||'<p class="muted">Aucune loi ou opération en cours.</p>'
 }
 
-// --- Carte vectorielle originale et riche d'Astrée (640x460, motifs accessibles, 8 couches) ---
-const MAP_PATHS=[
- // 0 · Grand-Val (centre)
- 'M218,162 L338,154 L374,228 L322,286 L232,278 L194,216 Z',
- // 1 · Bassin du Nord (nord)
- 'M132,126 L168,48 L272,34 L366,68 L372,138 L338,154 L218,162 L152,158 Z',
- // 2 · Côte d'Azurine (sud-littoral)
- 'M198,358 L232,278 L322,286 L392,292 L434,358 L376,406 L278,418 L210,394 Z',
- // 3 · Plaines centrales (ouest)
- 'M54,236 L104,148 L152,158 L218,162 L194,216 L232,278 L198,358 L112,356 L62,298 Z',
- // 4 · Hautes-Terres (nord-est montagneux)
- 'M366,68 L472,62 L554,126 L532,216 L432,232 L374,228 L338,154 L372,138 Z',
- // 5 · Val des Sources (est-sud-est)
- 'M374,228 L432,232 L532,216 L588,266 L546,350 L434,358 L392,292 L322,286 Z'
-]
-
-const MAP_LAYERS=[
- {id:'party',label:'Parti en tête',unit:'% voix'},
- {id:'income',label:'Richesse',unit:'C / mois'},
- {id:'poverty',label:'Pauvreté',unit:'% ménages'},
- {id:'unemp',label:'Emploi (chômage)',unit:'% actifs'},
- {id:'care',label:'Accès aux soins',unit:'/ 100'},
- {id:'housing',label:'Logement (tension)',unit:'/ 100'},
- {id:'mob',label:'Mobilisation',unit:'/ 100'},
- {id:'projects',label:'Grands projets',unit:'projets'},
- {id:'env',label:'Environnement',unit:'/ 100'}
-]
-
-function layerFill(layerId,st){
- const scale=(val,min,max,goodHigh)=>{
-  const t=limit((val-min)/(max-min),0,1)
-  const g=goodHigh?t:1-t
-  // Palette lisible et contrastée (du bordeaux doux au crème doré puis vert-bleu profond)
-  if(g<.28)return '#c45b68'
-  if(g<.52)return '#d99e5b'
-  if(g<.74)return '#6fa19d'
-  return '#266b63'
- }
- switch(layerId){
-  case 'income':return {fill:scale(st.income,1700,3200,true),txt:fmt(st.income,0)+' C'}
-  case 'poverty':return {fill:scale(st.poverty,9,25,false),txt:pct(st.poverty)}
-  case 'unemp':return {fill:scale(st.unemployment,4,13,false),txt:pct(st.unemployment)}
-  case 'care':return {fill:scale(st.care,35,85,true),txt:st.care+'/100'}
-  case 'housing':return {fill:scale(st.housingTension,35,88,false),txt:st.housingTension+'/100'}
-  case 'mob':return {fill:scale(st.mobilization,20,85,false),txt:st.mobilization+'/100'}
-  case 'projects':return {fill:scale(st.activeProjects.length,0,4,true),txt:st.activeProjects.length+' proj.'}
-  case 'env':return {fill:scale(st.envScore,35,82,true),txt:st.envScore+'/100'}
-  default:return {fill:'#d6e2eb',txt:''}
- }
-}
-
-function mapView(){
- const useElec=mapMode==='election'&&s.lastElection
- const source=useElec?s.lastElection:s.poll
- const snap=useElec?s.lastElection.partySnap:s.parties
- const hlZones=mapHighlightLaw&&policies[mapHighlightLaw]?policies[mapHighlightLaw].zones:[]
- const defs=`<defs>
-  <pattern id="pat-diag" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#ffffff66" stroke-width="2.2"/></pattern>
-  <pattern id="pat-dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.5" fill="#ffffff77"/></pattern>
-  <pattern id="pat-horiz" width="8" height="7" patternUnits="userSpaceOnUse"><line x1="0" y1="3" x2="8" y2="3" stroke="#ffffff66" stroke-width="2"/></pattern>
-  <pattern id="pat-cross" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0 4.5h9M4.5 0v9" stroke="#ffffff55" stroke-width="1.5"/></pattern>
-  <pattern id="pat-vert" width="7" height="8" patternUnits="userSpaceOnUse"><line x1="3.5" y1="0" x2="3.5" y2="8" stroke="#ffffff66" stroke-width="2"/></pattern>
-  <pattern id="pat-grid" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0L8 8M8 0L0 8" stroke="#ffffff55" stroke-width="1.3"/></pattern>
-  <pattern id="pat-waves" width="12" height="8" patternUnits="userSpaceOnUse"><path d="M0 4 Q3 1 6 4 T12 4" fill="none" stroke="#ffffff66" stroke-width="1.6"/></pattern>
-  <pattern id="pat-chevron" width="10" height="8" patternUnits="userSpaceOnUse"><path d="M0 6 L5 2 L10 6" fill="none" stroke="#ffffff66" stroke-width="1.6"/></pattern>
- </defs>`
-
- const shapes=REGION_DATA.map((r,j)=>{
-  const st=regionStats(s,j)
-  const scores=source.regional[j]||[]
-  const sorted=by(scores.map((_,k)=>k),k=>scores[k]||0)
-  const lead=sorted[0]??0,second=sorted[1]
-  const tie=second!==undefined&&Math.abs((scores[lead]||0)-(scores[second]||0))<0.15
-  const leadParty=snap[lead]||{tag:'?',color:'#7f95a8',pattern:'solid'}
-  const isSel=j===activeGroup,isHl=hlZones.includes(j)
-  let fill=leadParty.color,pat=leadParty.pattern||'solid',subTxt=tie?'Égalité':leadParty.tag+' '+fmt(scores[lead]||0)+' %'
-  if(mapLayer!=='party'){const lf=layerFill(mapLayer,st);fill=lf.fill;pat='solid';subTxt=lf.txt}
-  else if(tie){fill='#697785';pat='grid'}
-  const alert=s.terr?.regions?.[j]?.alert
-  const [lx,ly]=r.labelPos
-  return `<g class="mapReg ${isSel?'selected':''} ${isHl?'highlighted':''}" data-a="region ${j}" tabindex="0" role="button" aria-label="${esc(r.name)} · ${esc(subTxt)}">
-   <path d="${MAP_PATHS[j]}" fill="${fill}" stroke="${isSel?'#10283f':isHl?'#ab7934':'#fffdf7'}" stroke-width="${isSel?4:isHl?3.5:2.4}"/>
-   ${pat!=='solid'?`<path d="${MAP_PATHS[j]}" fill="url(#pat-${pat})" pointer-events="none"/>`:''}
-   ${r.cities.map((c,ci)=>`<circle cx="${c.x}" cy="${c.y}" r="${ci===0?4.2:2.8}" fill="#fff" stroke="#10283f" stroke-width="1.6" pointer-events="none"/><text x="${c.x+7}" y="${c.y+3}" class="mapCity" pointer-events="none">${esc(c.name)}</text>`).join('')}
-   <g pointer-events="none">
-    <rect x="${lx-52}" y="${ly-16}" width="104" height="35" rx="7" fill="#10283fe6" stroke="${isSel?'#e8c384':'#ffffff33'}" stroke-width="${isSel?2:1}"/>
-    <text x="${lx}" y="${ly-2}" text-anchor="middle" class="mapTitle">${esc(r.short)}</text>
-    <text x="${lx}" y="${ly+13}" text-anchor="middle" class="mapVal">${esc(subTxt)}</text>
-   </g>
-   ${alert?`<g class="mapAlert" pointer-events="none"><circle cx="${r.cities[0].x-10}" cy="${r.cities[0].y-12}" r="8" fill="#b84055" stroke="#fff" stroke-width="2"/><text x="${r.cities[0].x-10}" y="${r.cities[0].y-8}" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">!</text></g>`:''}
-  </g>`
- }).join('')
-
- // Repères géographiques : Mer d'Azurine, fleuve Valois, axe ferroviaire Nord-Capitale-Port, relief Hautes-Terres
- const decor=`<rect width="640" height="460" rx="12" fill="#e6eff5"/>
-  <path d="M0,365 Q160,405 280,425 T640,395 L640,460 L0,460 Z" fill="#cde0ed"/>
-  <text x="86" y="438" class="seaLabel">Mer d’Azurine</text>
-  <text x="488" y="44" class="seaLabel">Vers le Lydor ↗</text>
-  <text x="16" y="34" class="seaLabel">↖ Nord industriel</text>`
- const riversAndRail=`<g pointer-events="none" opacity=".75">
-  <path d="M524,252 Q420,248 292,212 T294,362" fill="none" stroke="#6aa0c4" stroke-width="2.2" stroke-dasharray="1 0"/>
-  <path d="M228,96 L292,212 L294,362" fill="none" stroke="#10283f" stroke-width="1.6" stroke-dasharray="4 4"/>
- </g>`
-
- return `<svg viewBox="0 0 640 460" class="map richMap" role="img" aria-label="Carte électorale et sociale d’Astrée">${defs}${decor}${shapes}${riversAndRail}</svg>`
-}
+// La carte géopolitique interactive d'Astrée et de ses 4 voisins est centralisée dans src/atlas.js (mapView, MAP_LAYERS, neighborInspectorHtml).
 
 function country(){
- const m=s.m,d=s.demo||initDemo(),t=tabs(['Économie','Population & Migration','Carte & Régions','Voisins (4)'])
+ const m=s.m,d=s.demo||initDemo(),t=tabs(['Économie','Population & Migration','Atlas & Régions','Voisins (4)'])
  if(!sub)return t+pairs(stack(panel('Activité',row('PIB nominal annualisé',money(m.gdp))+row('PIB réel annualisé',money(m.real))+row('Croissance réelle',pct(m.growth))+row('Inflation',pct(m.inflation))+spark('gap')+row('Taux directeur',pct(m.rate,2))+row('Chômage (actifs)',pct(m.unemployment))+spark('u'),'Glissement annuel des prix et du PIB réel','','indicators')+
  panel('Comptes publics',row('Dette',money(m.debt))+row('Ratio dette / PIB',pct(debtPct(m)))+spark('debt')+btn('page gov 1','Ouvrir le budget','primary'),'','','budget')),
  stack(panel('Conditions de vie',[['services','Services publics'],['housing','Logement'],['energy','Capacité énergétique'],['confidence','Confiance économique'],['skills','Qualifications'],['productivity','Productivité'],['tension','Tension sociale'],['institutions','Confiance institutionnelle'],['liberty','Libertés publiques']].map(([key,k])=>`${row(k,fmt(m[key],0)+' / 100')}<div class="track"><i style="width:${m[key]}%;--c:${key==='tension'?'#9b3b4b':'#396b91'}"></i></div>`).join(''))+panel('Investissements et chantiers',projectList())))
@@ -278,11 +173,12 @@ function country(){
     ${row('PIB indicatif',fmt(nb.gdp,0)+' Md C')}
     ${row('Parti au pouvoir',esc(nb.party)+' ('+esc(nb.orientation)+')')}
     <p class="muted">${esc(nb.relation)}</p>
+    ${btn('pickNeighbor '+nb.id,ic('map')+'Voir sur l’atlas','soft wide')}
    </section>`).join('')}</div>
   `,'Relations extérieures sobres','','neighbors')
  }
 
- // sub === 2 : Carte interactive & Fiche régionale complète
+ // sub === 2 : Atlas géopolitique interactif (Astrée + 4 voisins) & Tiroir d'inspection
  const j=activeGroup,r=REGION_DATA[j],st=regionStats(s,j),regMem=s.terr?.regions?.[j]
  const useElec=mapMode==='election'&&s.lastElection
  const viewData=useElec?s.lastElection:s.poll
@@ -292,36 +188,15 @@ function country(){
  const regionListHtml=`<div class="regList">${REGION_DATA.map((rg,idx)=>{
   const rs=regionStats(s,idx),sc=viewData.regional[idx]||[],top=by(sc.map((_,k)=>k),k=>sc[k]||0)[0]??0
   const tp=viewSnap[top]
-  return btn('region '+idx,`<span><b>${esc(rg.name)}</b> <small>${esc(rg.cities[0].name)} · Chôm. ${pct(rs.unemployment)} · Soins ${rs.care}/100</small></span><strong>${tp?esc(tp.tag)+' '+fmt(sc[top]||0)+' %':''}</strong>`,'pick '+(idx===activeGroup?'chosen':''))
- }).join('')}</div>`
+  return btn('region '+idx,`<span><b>${esc(rg.name)}</b> <small>${esc(rg.cities[0].name)} · Chôm. ${pct(rs.unemployment)} · Soins ${rs.care}/100</small></span><strong>${tp?esc(tp.tag)+' '+fmt(sc[top]||0)+' %':''}</strong>`,'pick '+(!atlasNeighbor&&idx===activeGroup?'chosen':''))
+ }).join('')}<div class="eyebrow" style="margin-top:8px">Pays voisins (4)</div>${NEIGHBORS.map(nb=>btn('pickNeighbor '+nb.id,`<span><b>${esc(nb.name)}</b> <small>${esc(nb.party)} · ${esc(nb.status)}</small></span><strong>${fmt(nb.pop)} M</strong>`,'pick '+(atlasNeighbor===nb.id?'chosen':''))).join('')}</div>`
 
- return t+pairs(
-  stack(
-   panel('Carte d’Astrée',`
-    <div class="mapToolbar">
-     <div class="segSwitch" role="group" aria-label="Affichage carte ou liste">
-      ${btn('mapDisplay map',ic('map',16)+'Carte',mapDisplayMode==='map'?'primary':'soft')}
-      ${btn('mapDisplay list',ic('list',16)+'Liste des 6 régions',mapDisplayMode==='list'?'primary':'soft')}
-     </div>
-     <div class="btns mapDates">
-      ${btn('mapMode poll','Intentions ('+date(s.t)+')',mapMode==='poll'?'primary':'soft')}
-      ${btn('mapMode election',s.lastElection?'Élections ('+s.lastElection.date+')':'Élections (non archivées)',mapMode==='election'?'primary':'soft')}
-     </div>
-     ${mapMode==='election'&&!s.lastElection?note('Aucun scrutin régional n’est encore archivé : les sièges de départ sont hérités au niveau national. Les résultats régionaux seront archivés dès les prochaines législatives ('+date(s.leg-1)+').'):''}
-     ${hlPolicy?`<div class="hlBanner"><span>Zones d’effet : <b>${esc(hlPolicy.title)}</b> (${hlPolicy.zones.map(z=>REGION_DATA[z].short).join(', ')})</span>${btn('clearZones','Effacer','text')}</div>`:''}
-    </div>
-    <div class="chipRow chipRail">${MAP_LAYERS.map(l=>btn('mapLayer '+l.id,l.label,'chipBtn '+(mapLayer===l.id?'on':''))).join('')}</div>
-    <p class="muted mapLegendNote">Couche : <b>${MAP_LAYERS.find(l=>l.id===mapLayer)?.label}</b> (${MAP_LAYERS.find(l=>l.id===mapLayer)?.unit}) · ${useElec?'Scrutin '+s.lastElection.date:'Sondage '+date(s.t)}</p>
-    ${mapDisplayMode==='list'?regionListHtml:mapView()+`<details class="deskRegList"><summary>Liste accessible des six régions</summary>${regionListHtml}</details>`}
-   `,'Carte vectorielle pilotée par les données','','map')
-  ),
-  stack(
-   panel(r.name,`
+ const inspector=atlasNeighbor?neighborInspectorHtml(atlasNeighbor):panel(r.name,`
     <p>${esc(r.summary)}</p>
     <p class="muted"><b>Villes :</b> ${r.cities.map(c=>esc(c.name)+' ('+esc(c.role)+')').join(' · ')}<br><b>Infrastructures :</b> ${esc(r.infra)}</p>
     ${regMem?.alert?note(`<b>Alerte locale · ${esc(regMem.alert.city)} :</b> ${esc(regMem.alert.title)}<br>${esc(regMem.alert.detail)}`,true):''}
     ${j===1&&br&&br.stage>=1?`<div class="brevalBox">
-     <strong>Dossier FerroNord · Aciéries de Bréval</strong>
+     <div class="partyHero">${portraitSvg('fig_ferronord',{size:48,accent:'#b84055',label:'Marc Verneuil · FerroNord'})}<div><strong>Dossier FerroNord · Aciéries de Bréval</strong><small>Dir. Marc Verneuil · Bassin du Nord</small></div></div>
      <p>${br.resolved?(br.outcome==='saved_all'?'2 lignes maintenues · 1 450 emplois sauvés.':br.outcome==='partial'?'1 ligne sauvée (850 postes) · 600 suppressions accompagnées.':'2 lignes fermées · 1 450 licenciements effectifs.'):`<b>${br.threatened} emplois menacés</b> (aucun licenciement effectif à ce stade) · décision industrielle au ${date(br.resolveAt)}.`}</p>
      ${!br.resolved&&br.stance===null&&s.phase==='action'?btn('openBreval','Arbitrer le dossier de Bréval (1 PA)','primary wide'):''}
      <details><summary>Chronologie de Bréval (${br.timeline.length})</summary>${br.timeline.map(x=>`<p class="muted">${date(x.t)} · ${esc(x.text)}</p>`).join('')}</details>
@@ -350,8 +225,29 @@ function country(){
      pa('campaign '+j,'Meeting · 1,8 M C',1,'primary',campaignError(1.8)),
      pa('recruit '+j,'Recruter · 0,6 M C',1,'soft',campaignError(.6))
     ):''}
-   `,'Fiche territoriale · '+r.weight+' % de la population')
-  )
+   `,'Tiroir d’inspection · '+r.weight+' % de la population')
+
+ return t+pairs(
+  stack(
+   panel('Atlas d’Astrée & voisins',`
+    <div class="mapToolbar">
+     <div class="segSwitch" role="group" aria-label="Affichage atlas ou liste">
+      ${btn('mapDisplay map',ic('map',16)+'Atlas',mapDisplayMode==='map'?'primary':'soft')}
+      ${btn('mapDisplay list',ic('list',16)+'Liste (6 rég. + 4 voisins)',mapDisplayMode==='list'?'primary':'soft')}
+     </div>
+     <div class="btns mapDates">
+      ${btn('mapMode poll','Intentions ('+date(s.t)+')',mapMode==='poll'?'primary':'soft')}
+      ${btn('mapMode election',s.lastElection?'Élections ('+s.lastElection.date+')':'Élections (non archivées)',mapMode==='election'?'primary':'soft')}
+     </div>
+     ${mapMode==='election'&&!s.lastElection?note('Aucun scrutin régional n’est encore archivé : les sièges de départ sont hérités au niveau national. Les résultats régionaux seront archivés dès les prochaines législatives ('+date(s.leg-1)+').'):''}
+     ${hlPolicy?`<div class="hlBanner"><span>Zones d’effet : <b>${esc(hlPolicy.title)}</b> (${hlPolicy.zones.map(z=>REGION_DATA[z].short).join(', ')})</span>${btn('clearZones','Effacer','text')}</div>`:''}
+    </div>
+    <div class="chipRow chipRail">${MAP_LAYERS.map(l=>btn('mapLayer '+l.id,l.label,'chipBtn '+(mapLayer===l.id?'on':''))).join('')}</div>
+    <p class="muted mapLegendNote">Couche : <b>${MAP_LAYERS.find(l=>l.id===mapLayer)?.label}</b> (${MAP_LAYERS.find(l=>l.id===mapLayer)?.unit}) · ${useElec?'Scrutin '+s.lastElection.date:'Sondage '+date(s.t)}</p>
+    ${mapDisplayMode==='list'?regionListHtml:mapView()+`<details class="deskRegList"><summary>Liste accessible des six régions et quatre voisins</summary>${regionListHtml}</details>`}
+   `,'Atlas éditorial interactif · zoom & pan','','map')
+  ),
+  stack(inspector)
  )
 }
 
@@ -386,7 +282,7 @@ function partyView(){
    ),
    stack(
     panel('Fil de L’Agora',agora.length?agora.map(post=>`<article class="agoraPost">
-     <div class="agoraHead"><span><i class="dot" style="--c:${esc(post.color)}"></i><b>${esc(post.name)}</b> (${esc(post.tag)})</span><small>${date(post.t)} · ${esc(post.tone)}</small></div>
+     <div class="agoraHead"><span class="agoraWho">${partyPortrait(s,post.actor,32)}<b>${esc(post.name)}</b> (${esc(post.tag)})</span><small>${date(post.t)} · ${esc(post.tone)}</small></div>
      <p>${esc(post.text)}</p>
      ${post.reactions?.length?`<div class="agoraReplies">${post.reactions.map(r=>`<div class="agoraReply"><i class="dot" style="--c:${esc(r.color)}"></i><span>${esc(r.text)}</span></div>`).join('')}</div>`:''}
     </article>`).join(''):'<p class="muted">Aucune publication sur L’Agora pour le moment.</p>','Réactions politiques en Astrée')
@@ -396,7 +292,7 @@ function partyView(){
 
  if(sub===2){
   return t+`<div class="cards">${s.parties.filter(q=>q.id!==s.me).map(q=>panel(esc(q.name)+' ('+esc(q.orientation||'')+')',
-   `<p class="muted">${esc(q.leader)} · ${q.seats} sièges · ${partyStatus(q)}</p>
+   `<div class="partyHero">${partyPortrait(s,q.id,50)}<div><b>${esc(q.leader)}</b><small>${q.seats} sièges · ${partyStatus(q)}</small></div></div>
    ${trustGauge(q.id)}
    ${row('Proximité idéologique',closeness(p,q)+' / 100')}
    ${actionsBar(btn('relDetails '+q.id,'Causes & dialogue','soft'),btn('profile '+q.id,'Fiche parti','soft'))}
@@ -431,7 +327,7 @@ function partyView(){
  const imgGap=p.image?round(distance(p.x,p.image)):0
  return t+pairs(
   stack(
-   panel(esc(p.leader),`<p>${partyName(s.me,false,true)} · <b>${p.seats} sièges</b> · ${partyStatus(p)}</p>
+   panel(esc(p.leader),`<div class="partyHero">${partyPortrait(s,s.me,68)}<div><p style="margin:0">${partyName(s.me,false,true)}</p><small><b>${p.seats} sièges</b> · ${partyStatus(p)}</small></div></div>
     ${row('Popularité',pct(p.pop))}
     ${row('Crédibilité',fmt(p.cred,0)+' / 100')}
     ${row('Cohésion interne',fmt(p.coh,0)+' / 100')}

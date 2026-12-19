@@ -161,7 +161,7 @@ function editLaw(id,amend=false){
 function relDetailsView(i){
  const q=s.parties[i],info=trustInfo(s,i,s.me),rev=trustInfo(s,s.me,i)
  show('Relation avec '+esc(q.name),`
-  <p class="muted">${esc(q.leader)} · ${esc(q.orientation||'')} · ${q.seats} sièges (${partyStatus(q)})</p>
+  <div class="partyHero">${partyPortrait(s,i,60)}<div><b>${esc(q.leader)}</b><small>${esc(q.orientation||'')} · ${q.seats} sièges (${partyStatus(q)})</small></div></div>
   <div class="cols">
    <div class="relBox">${small('Confiance réciproque')}
     ${row('Leur confiance envers vous',`<b>${info.value}/100</b> (${info.word})`)}
@@ -184,7 +184,7 @@ function relDetailsView(i){
 }
 function inspectMember(i){
  const p=s.parties[i]
- show(partyName(i,false,true),`<p>${esc(p.leader)} · <b>${p.seats} sièges</b> · ${partyStatus(p)}</p>
+ show(partyName(i,false,true),`<div class="partyHero">${partyPortrait(s,i,62)}<div><b>${esc(p.leader)}</b><small><b>${p.seats} sièges</b> · ${partyStatus(p)}</small></div></div>
  <p>${esc(p.line)} · <span class="muted">${esc(p.wings)}</span></p>
  ${p.atypical?`<p class="note">${esc(p.atypical)}</p>`:''}
  ${p.electorate?row('Électorat principal',esc(p.electorate)):''}
@@ -385,7 +385,10 @@ function click(a,trigger=null){
   if(options.founder)options.custom={name:'Mouvement Citoyen',tag:'MC',color:'#1c6e7d',leader:'Alex Mercier',goals:[0,3,7],x:[0,-1,-1,0,-1]}
   else options.custom=clone(profiles[options.me])
   render(false);break
- case 'pick':options.me=j;options.founder=false;options.custom=clone(profiles[j]);render(false);break
+ case 'pick':options.me=j;options.founder=false;options.custom=clone(profiles[j]);options.portraitId='party_'+j;render(false);break
+ case 'pickPortrait':options.portraitId=v;render(false);break
+ case 'portraitFilter':portraitFilter=v||'all';render(false);break
+ case 'pickOrigin':options.originId=v;render(false);break
  case 'quiz':quizAnswers[j]=Number(w);render(false);break
  case 'applyQuiz':applyQuizAnswers();break
  case 'resetLine':options.custom=clone(profiles[options.me]);notify('Ligne héritée du parti rétablie.');render(false);break
@@ -468,8 +471,16 @@ function click(a,trigger=null){
  case 'exitDeal':dispatch('leave');break
  case 'motion':popup='motion';motionView(s.me);break
  case 'censure':dispatch('motion',edit);break
- case 'region':activeGroup=j;render(false);break
- case 'jumpRegion':activeGroup=j;mapDisplayMode='map';goto('country',2);break
+ case 'region':atlasNeighbor='';activeGroup=j;render(false);break
+ case 'jumpRegion':atlasNeighbor='';activeGroup=j;mapDisplayMode='map';goto('country',2);break
+ case 'pickNeighbor':atlasNeighbor=v||'lydor';mapDisplayMode='map';if(page!=='country'||sub!==2)goto('country',2);else render(false);break
+ case 'atlasZoom':{
+  if(v==='in')atlasZoom=limit(round(atlasZoom*1.25),.85,2.6)
+  else if(v==='out')atlasZoom=limit(round(atlasZoom/1.25),.85,2.6)
+  else{atlasZoom=1;atlasPan={x:0,y:0}}
+  const vp=$('#atlasViewport');if(vp){vp.setAttribute('transform',atlasTransform());const h=$('.atlasHint');if(h)h.textContent='Zoom ('+Math.round(atlasZoom*100)+' %) · Glisser pour déplacer · Cliquer sur une région ou un pays voisin'}
+  else render(false)
+  break}
  case 'mapMode':mapMode=v;render(false);break
  case 'mapLayer':mapLayer=v;render(false);break
  case 'mapDisplay':mapDisplayMode=v;render(false);break
@@ -494,15 +505,56 @@ function reportError(e){
  if(modal.open&&$('#msg'))$('#msg').textContent=e.message
  else notify(e.message)
 }
+let atlasDrag=null,atlasSuppressClick=false,atlasPinchDist=0
 document.addEventListener('click',e=>{
+ if(atlasSuppressClick){atlasSuppressClick=false;return}
  const target=e.target.closest('[data-a]')
  if(!target||target.disabled)return
  if(e.detail>1&&target.tagName==='BUTTON')return
  try{click(target.dataset.a,target)}catch(err){reportError(err)}
 })
+document.addEventListener('wheel',e=>{
+ const svg=e.target.closest?.('#atlasSvg')
+ if(!svg)return
+ e.preventDefault()
+ atlasZoom=limit(round(atlasZoom*(e.deltaY<0?1.14:0.88)),.85,2.6)
+ const vp=$('#atlasViewport');if(vp)vp.setAttribute('transform',atlasTransform())
+ const h=$('.atlasHint');if(h)h.textContent='Zoom ('+Math.round(atlasZoom*100)+' %) · Glisser pour déplacer · Cliquer sur une région ou un pays voisin'
+},{passive:false})
+document.addEventListener('pointerdown',e=>{
+ const svg=e.target.closest?.('#atlasSvg')
+ if(!svg||e.button>0)return
+ atlasDrag={id:e.pointerId,sx:e.clientX,sy:e.clientY,ox:atlasPan.x,oy:atlasPan.y,moved:false}
+})
+document.addEventListener('pointermove',e=>{
+ if(!atlasDrag||atlasDrag.id!==e.pointerId)return
+ const dx=e.clientX-atlasDrag.sx,dy=e.clientY-atlasDrag.sy
+ if(Math.hypot(dx,dy)>6)atlasDrag.moved=true
+ if(!atlasDrag.moved)return
+ atlasPan.x=limit(atlasDrag.ox+dx*1.2,-320,320)
+ atlasPan.y=limit(atlasDrag.oy+dy*1.2,-240,240)
+ const vp=$('#atlasViewport');if(vp)vp.setAttribute('transform',atlasTransform())
+})
+document.addEventListener('pointerup',e=>{
+ if(!atlasDrag||atlasDrag.id!==e.pointerId)return
+ if(atlasDrag.moved)atlasSuppressClick=true
+ atlasDrag=null
+})
+document.addEventListener('touchmove',e=>{
+ if(e.touches.length===2&&e.target.closest?.('#atlasSvg')){
+  e.preventDefault()
+  const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY)
+  if(atlasPinchDist>0){
+   atlasZoom=limit(round(atlasZoom*(d/atlasPinchDist)),.85,2.6)
+   const vp=$('#atlasViewport');if(vp)vp.setAttribute('transform',atlasTransform())
+  }
+  atlasPinchDist=d
+ }
+},{passive:false})
+document.addEventListener('touchend',()=>{atlasPinchDist=0})
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&helpPop&&!helpPop.hidden){e.preventDefault();closeInfo();return}
- if((e.key==='Enter'||e.key===' ')&&e.target?.matches?.('.mapReg[data-a]')){
+ if((e.key==='Enter'||e.key===' ')&&e.target?.matches?.('.mapReg[data-a], .mapNeighbor[data-a]')){
   e.preventDefault();try{click(e.target.dataset.a,e.target)}catch(err){reportError(err)}
  }
 })

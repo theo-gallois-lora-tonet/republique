@@ -1,6 +1,6 @@
 const $=q=>document.querySelector(q),root=$('#root'),modal=$('#modal'),helpPop=$('#helpPop'),helpBackdrop=$('#helpBackdrop')
 let s=null,page='home',sub=0,edit=null,options=null,setupStep=1,quizAnswers=[1,1,1,1,1,0],settings={volume:25,sound:false,size:1,reduced:false,fast:false,tips:true}
-let picking=0,guide=0,activeGroup=0,localError='',mapMode='poll',mapLayer='party',mapDisplayMode='map',mapHighlightLaw='',mSearch='',mArea=-1,mTag='',pickerTarget=null,foundDraft=null,feedbackPage='bureau'
+let picking=0,guide=0,activeGroup=0,localError='',mapMode='poll',mapLayer='party',mapDisplayMode='map',mapHighlightLaw='',mSearch='',mArea=-1,mTag='',pickerTarget=null,foundDraft=null,feedbackPage='bureau',portraitFilter='all',figureFilter='all',figureView='grid',pressTone='pedagogique',studioFormat='conference',studioTheme=0,studioAngle=0,studioRegion=0
 
 let seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]||1
 const icons={
@@ -103,7 +103,7 @@ function homeScreen(){
 
 function startSettings(tutorial=false){
  const sd=seed()
- options={...defaults,seed:sd,mode:tutorial?0:2,scenario:-1,diff:tutorial?'decouverte':'standard',founder:false,homeRegion:0,custom:clone(profiles[0])}
+ options={...defaults,seed:sd,mode:tutorial?0:2,scenario:-1,diff:tutorial?'decouverte':'standard',founder:false,homeRegion:0,portraitId:'p01',originId:'maire',custom:clone(profiles[0])}
  setupStep=1
  quizAnswers=[1,1,1,1,1,0]
  page='setup';render()
@@ -198,19 +198,18 @@ function setupScreen(){
     <div class="parties">${profiles.map((p,i)=>{
      const st=prev.seats[i]
      const grpTag=st>=5?'Groupe':st>0?'Non-inscrits':'Hors Assemblée'
-     return btn('pick '+i,`${dot(p)}<span><b>${esc(p.name)} <em class="orient">(${esc(p.orientation)})</em></b><small>${esc(p.line)} · ${grpTag}</small></span><strong>${st}</strong>`,'pick '+(o.me===i?'chosen':''))
+     return btn('pick '+i,`${portraitSvg('party_'+i,{size:42,accent:p.color,label:p.leader})}<span><b>${esc(p.name)} <em class="orient">(${esc(p.orientation)})</em></b><small>${esc(p.leader)} · ${esc(p.line)} · ${grpTag}</small></span><strong>${st}</strong>`,'pick '+(o.me===i?'chosen':''))
     }).join('')}</div>`}
    `,'9 formations distinctes · de l’extrême gauche à l’extrême droite','','hemicycle'),
    stack(
     panel(isFounder?'Votre futur mouvement':sel.name+' ('+sel.orientation+')',isFounder?`
-     <p>À l’étape suivante, définissez le nom, le sigle, la couleur, les trois priorités et les cinq axes de votre mouvement ou répondez au questionnaire d’arbitrages.</p>
+     <p>À l’étape suivante, choisissez votre portrait, votre parcours d’origine, le nom, le sigle, la couleur, les trois priorités et les cinq axes de votre mouvement ou répondez au questionnaire d’arbitrages.</p>
      ${row('Sièges au départ','0 / 100 (hors Assemblée)')}
      ${row('Région d’ancrage',REGION_DATA[o.homeRegion].name)}
      ${row('Objectif','Franchir les 4 % nationaux')}
      ${actionsBar(btn('setupStep 3','Configurer identité et programme →','primary wide large'),btn('setupStep 1','← Retour au contexte','soft wide'))}
     `:`
-     <p>${esc(sel.atypical)}</p>
-     ${row('Dirigeant initial',esc(sel.leader))}
+     <div class="partyHero">${portraitSvg('party_'+o.me,{size:66,accent:sel.color,label:sel.leader})}<div><b>${esc(sel.leader)}</b><p class="muted" style="margin:3px 0 0">${esc(sel.atypical)}</p></div></div>
      ${row('Sièges hérités',prev.seats[o.me]+' / 100 · '+(prev.seats[o.me]>=5?'Groupe parlementaire':prev.seats[o.me]>0?'Non-inscrits (< 5 élus)':'Hors Assemblée'))}
      ${row('Électorat principal',esc(sel.electorate))}
      ${row('Partenaires possibles',esc(sel.alliesHint))}
@@ -222,10 +221,24 @@ function setupScreen(){
    ),'setupgrid'
   )
  }else{
+  const curPid=o.portraitId||'p01'
+  const curOrig=o.originId||'maire'
+  const shownPortraits=PORTRAIT_GALLERY.filter(pt=>portraitFilter==='all'||pt.gender===portraitFilter)
+  const origSpec=ORIGINS.find(x=>x.id===curOrig)||ORIGINS[0]
   body=pairs(
    stack(
-    panel('Identité et programme',`
-     <p class="muted">${isFounder?'Définissez votre nouveau mouvement (0 siège). Vos choix sont conservés si vous revenez en arrière.':'Ligne héritée : <b>'+esc(baseProfile.name)+' ('+esc(baseProfile.orientation)+')</b>. Ajustez l’identité, les priorités ou les cinq axes.'}</p>
+    panel('Identité, portrait et programme',`
+     <p class="muted">${isFounder?'Définissez votre nouveau mouvement (0 siège). Vos choix sont conservés si vous revenez en arrière.':'Ligne héritée : <b>'+esc(baseProfile.name)+' ('+esc(baseProfile.orientation)+')</b>. Choisissez votre portrait, votre origine politique, vos priorités et vos cinq axes.'}</p>
+     <div class="eyebrow">Portrait du dirigeant (16 portraits Ligne Claire)</div>
+     <div class="chipRow chipRail" style="margin-bottom:8px">
+      ${btn('portraitFilter all','Tous (16)','chipBtn '+(portraitFilter==='all'?'on':''))}
+      ${btn('portraitFilter F','Femmes (8)','chipBtn '+(portraitFilter==='F'?'on':''))}
+      ${btn('portraitFilter H','Hommes (8)','chipBtn '+(portraitFilter==='H'?'on':''))}
+     </div>
+     <div class="portraitGrid">${shownPortraits.map(pt=>`<button type="button" class="portraitTile ${curPid===pt.id?'chosen':''}" data-a="pickPortrait ${pt.id}" aria-label="${esc(pt.name)} · ${esc(pt.style)}">${portraitSvg(pt.id,{size:54,accent:curPid===pt.id?c.color:'#9c6d27',label:pt.name})}<span>${esc(pt.name.split(' ')[0])}</span><small>${esc(pt.age)}</small></button>`).join('')}</div>
+     <div class="eyebrow" style="margin-top:14px">Parcours d’origine</div>
+     <div class="originGrid">${ORIGINS.map(og=>`<button type="button" class="originBtn ${curOrig===og.id?'chosen':''}" data-a="pickOrigin ${og.id}"><b>${esc(og.name)}</b><small>${esc(og.tag)}</small></button>`).join('')}</div>
+     <p class="note"><b>${esc(origSpec.name)} :</b> ${esc(origSpec.desc)} <i>${esc(origSpec.bonus)}</i></p>
      <div class="form two">
       ${input('name','Nom du parti',c.name)}
       ${input('tag','Sigle (5 car. max)',c.tag,5)}

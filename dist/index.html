@@ -195,17 +195,34 @@ p{margin:8px 0 13px}small,.muted,.block{color:var(--dim);font-size:.875rem;line-
 .dealPicker{margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
 .partnerPick{margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #ecece8}
 
-/* Carte vectorielle d'Astrée & bascule Carte/Liste */
+/* Atlas géopolitique SVG & galerie portraits */
+.partyHero{display:flex;align-items:center;gap:12px;margin-bottom:12px}.partyHero b{display:block;font-size:1.05rem}
+.agoraWho{display:inline-flex;align-items:center;gap:8px}
+.portraitGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.portraitTile{flex-direction:column;gap:4px;padding:8px 6px;border:1px solid var(--border);background:#fffdf8;border-radius:10px;min-height:92px;font-weight:600;font-size:.82rem}
+.portraitTile.chosen{border-color:var(--ink);background:#eef4f9;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.portraitTile small{font-size:.73rem;font-weight:400}
+.originGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 8px}
+.originBtn{display:block;text-align:left;padding:10px 12px;border:1px solid var(--border);background:#fff;border-radius:9px;min-height:54px;font-weight:400}
+.originBtn b{display:block;font-size:.9rem}.originBtn.chosen{border-color:var(--ink);background:#eef4f9;box-shadow:inset 0 0 0 1.5px var(--ink)}
 .mapToolbar{display:grid;gap:10px;margin-bottom:10px}
 .segSwitch{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#eef2f5;padding:4px;border-radius:10px}
 .segSwitch button{min-height:44px;border-radius:7px}
 .mapDates button{flex:1}
 .hlBanner{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#faf3e2;border:1px solid #dec79a;border-radius:8px;padding:8px 12px;font-size:.9rem}
-.richMap{width:100%;height:auto;display:block;margin:8px 0;border-radius:10px;border:1px solid #cfdce6}
-.mapReg{cursor:pointer;transition:opacity .15s}.mapReg:hover{opacity:.92}.mapReg.selected path:first-child{filter:drop-shadow(0 3px 6px #10283f55)}
+.atlasFrame{position:relative;margin:8px 0;border-radius:12px;overflow:hidden;border:2px solid #c5b89a;background:#d3e3ec;box-shadow:inset 0 0 0 1px #fffdf788}
+.atlasControls{position:absolute;top:10px;right:10px;z-index:3;display:flex;flex-direction:column;gap:6px}
+.atlasBtn{min-width:44px;min-height:44px;padding:0;background:#10283fe6;color:#f3d396;border:1px solid #e8c38499;border-radius:8px;font-size:1.25rem;box-shadow:0 3px 10px #10283f33}
+.atlasBtn:hover{background:#1b3e5e;color:#fff}
+.atlasSvg{width:100%;height:auto;display:block;touch-action:none;cursor:grab;margin:0;border:0;border-radius:0}.atlasSvg:active{cursor:grabbing}
+.atlasHint{background:#10283fe6;color:#e8dfc9;font-size:.78rem;padding:6px 12px;text-align:center}
+.mapReg,.mapNeighbor{cursor:pointer;transition:opacity .15s}.mapReg:hover,.mapNeighbor:hover{opacity:.93}.mapReg.selected path:first-child{filter:drop-shadow(0 3px 6px #10283f55)}
+.neighborTitle{fill:#334658;font-size:11.5px;font-weight:700;letter-spacing:.08em;font-family:Lora,Georgia,serif}
+.neighborSub{fill:#5e6e7c;font-size:9.5px;font-weight:600;font-family:DM,sans-serif}
+.nbBadgeRow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .mapTitle{fill:#fff;font-size:12px;font-weight:700;font-family:DM,sans-serif}.mapVal{fill:#f3d89c;font-size:11px;font-weight:700;font-family:DM,sans-serif}
 .mapCity{fill:#10283f;font-size:10.5px;font-weight:700;paint-order:stroke;stroke:#ffffffdd;stroke-width:3px;stroke-linejoin:round}
-.seaLabel{fill:#517796;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.seaLabel{fill:#436988;font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-family:Lora,Georgia,serif}
 .mapLegendNote{margin:6px 0 4px}
 .regList{display:grid;gap:8px;margin-top:8px}
 .companyCard,.brevalBox{background:#faf8f2;border:1px solid #e2dac8;border-radius:9px;padding:12px 14px;margin:10px 0}
@@ -289,8 +306,9 @@ dialog.big{width:960px}dialog::backdrop{background:#0b1c2ed1;backdrop-filter:blu
  .tab{flex-shrink:0;white-space:nowrap;font-size:.88rem;padding:10px 12px}
  .deskRegList{display:none}
 
- .cards,.stepper,.diffGrid,.miniStats,.kpiGrid,.form.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- .cards,.stepper{grid-template-columns:minmax(0,1fr)}
+ .cards,.stepper,.diffGrid,.miniStats,.kpiGrid,.form.two,.originGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .portraitGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .cards,.stepper,.originGrid{grid-template-columns:minmax(0,1fr)}
  .measureRow{flex-direction:column}.measureAct{width:100%}.measureAct .btns button{flex:1}
  .banner{padding:18px;padding-top:96px;background:linear-gradient(0deg,#fff8eb 0%,#fff8eb 60%,#fff8ebeb 68%,transparent 88%),var(--pic) 95% 23%/auto 115%}.banner>div{width:100%}
  .dossierCard{padding:18px 16px}.panel{padding:16px}.modalbody{padding:14px 16px 20px}.modalhead{padding:8px 8px 8px 16px}
@@ -5574,9 +5592,236 @@ function renderBilanCanvas(s,canvas){
  return canvas
 }
 
+// Atlas géopolitique SVG d'Astrée + 4 voisins (Lydor, Valmont, Maréa, Sévérie).
+// Style atlas éditorial / gravure (bleu nuit, papier ivoire, or), zoom/pan/pincement, 9 couches, vue liste & tiroir d'inspection.
+
+const MAP_PATHS=[
+ // 0 · Grand-Val (centre)
+ 'M218,162 L338,154 L374,228 L322,286 L232,278 L194,216 Z',
+ // 1 · Bassin du Nord (nord)
+ 'M132,126 L168,48 L272,34 L366,68 L372,138 L338,154 L218,162 L152,158 Z',
+ // 2 · Côte d'Azurine (sud-littoral)
+ 'M198,358 L232,278 L322,286 L392,292 L434,358 L376,406 L278,418 L210,394 Z',
+ // 3 · Plaines centrales (ouest)
+ 'M54,236 L104,148 L152,158 L218,162 L194,216 L232,278 L198,358 L112,356 L62,298 Z',
+ // 4 · Hautes-Terres (nord-est montagneux)
+ 'M366,68 L472,62 L554,126 L532,216 L432,232 L374,228 L338,154 L372,138 Z',
+ // 5 · Val des Sources (est-sud-est)
+ 'M374,228 L432,232 L532,216 L588,266 L546,350 L434,358 L392,292 L322,286 Z'
+]
+
+const MAP_LAYERS=[
+ {id:'party',label:'Parti en tête',unit:'% voix'},
+ {id:'income',label:'Richesse',unit:'C / mois'},
+ {id:'poverty',label:'Pauvreté',unit:'% ménages'},
+ {id:'unemp',label:'Emploi (chômage)',unit:'% actifs'},
+ {id:'care',label:'Accès aux soins',unit:'/ 100'},
+ {id:'housing',label:'Logement (tension)',unit:'/ 100'},
+ {id:'mob',label:'Mobilisation',unit:'/ 100'},
+ {id:'projects',label:'Grands projets',unit:'projets'},
+ {id:'env',label:'Environnement',unit:'/ 100'}
+]
+
+// Géométrie et blasons minimalistes des 4 pays voisins autour d'Astrée (cadre 880x620, Astrée translatée de +120,+76)
+const NEIGHBOR_GEO={
+ severie:{
+  path:'M0,0 L288,0 L288,124 L252,202 L224,224 L174,312 L182,374 L232,432 L120,452 L0,432 Z',
+  labelPos:[94,222],crestPos:[94,168],fill:'#e5ded1',stroke:'#7c6b58',
+  crest:'M-12,-10 H12 V2 C12,11 0,16 0,16 C0,16 -12,11 -12,2 Z M-6,-4 H6 M0,-4 V10',
+  borderNote:'Frontière occidentale terrestre · enjeux frontaliers et accueil'
+ },
+ lydor:{
+  path:'M288,0 L880,0 L880,206 L674,202 L592,138 L486,144 L392,110 L288,124 Z',
+  labelPos:[654,96],crestPos:[654,48],fill:'#e6e1d3',stroke:'#867452',
+  crest:'M-12,-10 H12 V2 C12,11 0,16 0,16 C0,16 -12,11 -12,2 Z M-5,2 L0,-5 L5,2 L0,9 Z',
+  borderNote:'Axe nord-est · gazoduc, tarifs douaniers et équipements industriels'
+ },
+ valmont:{
+  path:'M674,202 L880,206 L880,468 L748,472 L666,426 L708,342 L652,292 Z',
+  labelPos:[792,354],crestPos:[792,302],fill:'#e3e5dc',stroke:'#65786f',
+  crest:'M-12,-10 H12 V2 C12,11 0,16 0,16 C0,16 -12,11 -12,2 Z M0,-5 V9 M-6,2 H6',
+  borderNote:'Confédération alpine · conventions hospitalières et rail est'
+ },
+ marea:{
+  path:'M145,544 Q330,522 520,536 Q690,548 860,518 L880,524 L880,620 L0,620 L0,564 Z',
+  labelPos:[476,592],crestPos:[362,584],fill:'#e4e2d8',stroke:'#5d7589',
+  crest:'M-12,-10 H12 V2 C12,11 0,16 0,16 C0,16 -12,11 -12,2 Z M0,-5 V8 M-6,4 Q0,10 6,4',
+  borderNote:'Façade maritime de la Mer d’Azurine · liaison commerciale avec Port-Azurine'
+ }
+}
+
+let atlasZoom=1,atlasPan={x:0,y:0},atlasNeighbor=''
+
+function layerFill(layerId,st){
+ const scale=(val,min,max,goodHigh)=>{
+  const t=limit((val-min)/(max-min),0,1)
+  const g=goodHigh?t:1-t
+  if(g<.28)return '#c45b68'
+  if(g<.52)return '#d99e5b'
+  if(g<.74)return '#6fa19d'
+  return '#266b63'
+ }
+ switch(layerId){
+  case 'income':return {fill:scale(st.income,1700,3200,true),txt:fmt(st.income,0)+' C'}
+  case 'poverty':return {fill:scale(st.poverty,9,25,false),txt:pct(st.poverty)}
+  case 'unemp':return {fill:scale(st.unemployment,4,13,false),txt:pct(st.unemployment)}
+  case 'care':return {fill:scale(st.care,35,85,true),txt:st.care+'/100'}
+  case 'housing':return {fill:scale(st.housingTension,35,88,false),txt:st.housingTension+'/100'}
+  case 'mob':return {fill:scale(st.mobilization,20,85,false),txt:st.mobilization+'/100'}
+  case 'projects':return {fill:scale(st.activeProjects.length,0,4,true),txt:st.activeProjects.length+' proj.'}
+  case 'env':return {fill:scale(st.envScore,35,82,true),txt:st.envScore+'/100'}
+  default:return {fill:'#d6e2eb',txt:''}
+ }
+}
+
+function atlasTransform(){
+ const cx=440,cy=310
+ const tx=round(cx-cx*atlasZoom+atlasPan.x)
+ const ty=round(cy-cy*atlasZoom+atlasPan.y)
+ return `translate(${tx} ${ty}) scale(${round(atlasZoom)})`
+}
+
+function mapView(){
+ const useElec=mapMode==='election'&&s.lastElection
+ const source=useElec?s.lastElection:s.poll
+ const snap=useElec?s.lastElection.partySnap:s.parties
+ const hlZones=mapHighlightLaw&&policies[mapHighlightLaw]?policies[mapHighlightLaw].zones:[]
+ const defs=`<defs>
+  <pattern id="pat-diag" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#ffffff66" stroke-width="2.2"/></pattern>
+  <pattern id="pat-dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.5" fill="#ffffff77"/></pattern>
+  <pattern id="pat-horiz" width="8" height="7" patternUnits="userSpaceOnUse"><line x1="0" y1="3" x2="8" y2="3" stroke="#ffffff66" stroke-width="2"/></pattern>
+  <pattern id="pat-cross" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0 4.5h9M4.5 0v9" stroke="#ffffff55" stroke-width="1.5"/></pattern>
+  <pattern id="pat-vert" width="7" height="8" patternUnits="userSpaceOnUse"><line x1="3.5" y1="0" x2="3.5" y2="8" stroke="#ffffff66" stroke-width="2"/></pattern>
+  <pattern id="pat-grid" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0L8 8M8 0L0 8" stroke="#ffffff55" stroke-width="1.3"/></pattern>
+  <pattern id="pat-waves" width="12" height="8" patternUnits="userSpaceOnUse"><path d="M0 4 Q3 1 6 4 T12 4" fill="none" stroke="#ffffff66" stroke-width="1.6"/></pattern>
+  <pattern id="pat-chevron" width="10" height="8" patternUnits="userSpaceOnUse"><path d="M0 6 L5 2 L10 6" fill="none" stroke="#ffffff66" stroke-width="1.6"/></pattern>
+  <pattern id="pat-engraved" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><line x1="0" y1="0" x2="0" y2="14" stroke="#8c7a5b" stroke-opacity=".13" stroke-width="1"/></pattern>
+ </defs>`
+
+ // Fond maritime gravé + graticule cartographique discret
+ const sea=`<rect width="880" height="620" fill="#d3e3ec"/>
+  <path d="M0,452 Q210,496 420,512 T880,482 L880,620 L0,620 Z" fill="#c3d8e6"/>
+  <g stroke="#507390" stroke-opacity=".14" stroke-width=".9" fill="none">
+   <line x1="0" y1="155" x2="880" y2="155"/><line x1="0" y1="310" x2="880" y2="310"/><line x1="0" y1="465" x2="880" y2="465"/>
+   <line x1="220" y1="0" x2="220" y2="620"/><line x1="440" y1="0" x2="440" y2="620"/><line x1="660" y1="0" x2="660" y2="620"/>
+   <path d="M160,512 Q350,498 560,512 T820,494" stroke-dasharray="12 6"/>
+  </g>`
+
+ // 4 pays voisins cliquables avec frontières gravées et blasons minimalistes
+ const neighborsSvg=NEIGHBORS.map(nb=>{
+  const g=NEIGHBOR_GEO[nb.id]
+  if(!g)return ''
+  const isSel=atlasNeighbor===nb.id
+  const hasEv=s.terr?.neighborEvent?.neighbor===nb.id
+  const [lx,ly]=g.labelPos,[cx,cy]=g.crestPos
+  return `<g class="mapNeighbor ${isSel?'selected':''}" data-a="pickNeighbor ${nb.id}" tabindex="0" role="button" aria-label="${esc(nb.name)} · ${esc(nb.status)}">
+   <path d="${g.path}" fill="${g.fill}" stroke="${isSel?'#10283f':g.stroke}" stroke-width="${isSel?3:1.8}" stroke-dasharray="${isSel?'none':'6 4'}"/>
+   <path d="${g.path}" fill="url(#pat-engraved)" pointer-events="none"/>
+   <g transform="translate(${cx},${cy})" pointer-events="none">
+    <path d="${g.crest}" fill="#f7f1e1" stroke="#10283f" stroke-width="1.6" stroke-linejoin="round"/>
+   </g>
+   <text x="${lx}" y="${ly}" text-anchor="middle" class="neighborTitle" pointer-events="none">${esc(nb.name.toUpperCase())}</text>
+   <text x="${lx}" y="${ly+15}" text-anchor="middle" class="neighborSub" pointer-events="none">${esc(nb.orientation)} · ${esc(nb.status)}</text>
+   ${hasEv?`<circle cx="${cx+18}" cy="${cy-10}" r="8" fill="#ab7934" stroke="#fffdf7" stroke-width="1.8" pointer-events="none"/><text x="${cx+18}" y="${cy-6}" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" pointer-events="none">★</text>`:''}
+  </g>`
+ }).join('')
+
+ // 6 régions d'Astrée (dans le repère interne 640x460 translaté en 120,76)
+ const shapes=REGION_DATA.map((r,j)=>{
+  const st=regionStats(s,j)
+  const scores=source.regional[j]||[]
+  const sorted=by(scores.map((_,k)=>k),k=>scores[k]||0)
+  const lead=sorted[0]??0,second=sorted[1]
+  const tie=second!==undefined&&Math.abs((scores[lead]||0)-(scores[second]||0))<0.15
+  const leadParty=snap[lead]||{tag:'?',color:'#7f95a8',pattern:'solid'}
+  const isSel=!atlasNeighbor&&j===activeGroup,isHl=hlZones.includes(j)
+  let fill=leadParty.color,pat=leadParty.pattern||'solid',subTxt=tie?'Égalité':leadParty.tag+' '+fmt(scores[lead]||0)+' %'
+  if(mapLayer!=='party'){const lf=layerFill(mapLayer,st);fill=lf.fill;pat='solid';subTxt=lf.txt}
+  else if(tie){fill='#697785';pat='grid'}
+  const alert=s.terr?.regions?.[j]?.alert
+  const projCount=st.activeProjects.length
+  const [lx,ly]=r.labelPos
+  return `<g class="mapReg ${isSel?'selected':''} ${isHl?'highlighted':''}" data-a="region ${j}" tabindex="0" role="button" aria-label="${esc(r.name)} · ${esc(subTxt)}">
+   <path d="${MAP_PATHS[j]}" fill="${fill}" stroke="${isSel?'#10283f':isHl?'#ab7934':'#fffdf7'}" stroke-width="${isSel?4.2:isHl?3.5:2.2}"/>
+   ${pat!=='solid'?`<path d="${MAP_PATHS[j]}" fill="url(#pat-${pat})" pointer-events="none"/>`:''}
+   ${r.cities.map((c,ci)=>`<circle cx="${c.x}" cy="${c.y}" r="${ci===0?4.6:3}" fill="#fffdf7" stroke="#10283f" stroke-width="1.7" pointer-events="none"/><text x="${c.x+8}" y="${c.y+3.5}" class="mapCity" pointer-events="none">${esc(c.name)}</text>`).join('')}
+   <g pointer-events="none">
+    <rect x="${lx-54}" y="${ly-17}" width="108" height="36" rx="7" fill="#10283feb" stroke="${isSel?'#e8c384':'#ffffff40'}" stroke-width="${isSel?2.2:1}"/>
+    <text x="${lx}" y="${ly-2}" text-anchor="middle" class="mapTitle">${esc(r.short)}</text>
+    <text x="${lx}" y="${ly+13}" text-anchor="middle" class="mapVal">${esc(subTxt)}</text>
+   </g>
+   ${alert?`<g class="mapAlert" pointer-events="none"><circle cx="${r.cities[0].x-12}" cy="${r.cities[0].y-12}" r="9.5" fill="#b84055" stroke="#fffdf7" stroke-width="2"/><text x="${r.cities[0].x-12}" y="${r.cities[0].y-8}" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">!</text></g>`:''}
+   ${projCount>0&&!alert?`<g pointer-events="none"><circle cx="${r.cities[0].x-12}" cy="${r.cities[0].y-12}" r="8" fill="#146653" stroke="#fffdf7" stroke-width="1.6"/><text x="${r.cities[0].x-12}" y="${r.cities[0].y-8.5}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">${projCount}</text></g>`:''}
+  </g>`
+ }).join('')
+
+ // Reliefs montagneux gravés (Hautes-Terres), fleuve Valois, corridor ferroviaire, route maritime
+ const topo=`<g pointer-events="none" opacity=".82">
+  <path d="M402,118 L412,104 L422,118 M442,102 L454,84 L466,102 M474,126 L486,110 L498,126 M496,174 L508,158 L520,174" fill="none" stroke="#10283f" stroke-opacity=".35" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M524,252 Q420,248 292,212 T294,394" fill="none" stroke="#68a2c8" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M524,252 Q420,248 292,212 T294,394" fill="none" stroke="#d8edf8" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M204,76 L294,194 L268,374" fill="none" stroke="#10283f" stroke-width="2.4" stroke-dasharray="6 4"/>
+  <path d="M204,76 L294,194 L268,374" fill="none" stroke="#f0d295" stroke-width="1" stroke-dasharray="6 4"/>
+  <path d="M268,374 Q295,435 340,468" fill="none" stroke="#3c6788" stroke-width="1.6" stroke-dasharray="4 5"/>
+ </g>`
+
+ // Rose des vents éditoriale & cartouche gravé (hors pan/zoom pour rester toujours net)
+ const overlay=`<g pointer-events="none">
+  <g transform="translate(64,518)">
+   <circle cx="0" cy="0" r="28" fill="#fffdf6e0" stroke="#9c6d27" stroke-width="1.5"/>
+   <path d="M0,-24 L6,-6 L24,0 L6,6 L0,24 L-6,6 L-24,0 L-6,-6 Z" fill="#10283f"/>
+   <path d="M0,-24 L6,-6 L0,0 Z M24,0 L6,6 L0,0 Z M0,24 L-6,6 L0,0 Z M-24,0 L-6,-6 L0,0 Z" fill="#e8c384"/>
+   <text x="0" y="-31" text-anchor="middle" fill="#10283f" font-size="10" font-weight="700">N</text>
+  </g>
+  <rect x="14" y="14" width="218" height="44" rx="7" fill="#10283fe8" stroke="#e8c384" stroke-width="1.2"/>
+  <text x="26" y="32" fill="#e8c384" font-size="9.5" font-weight="700" letter-spacing="1.4">ATLAS GÉOPOLITIQUE</text>
+  <text x="26" y="48" fill="#fffdf7" font-size="13" font-weight="700" font-family="Lora,Georgia,serif">République d’Astrée &amp; Voisins</text>
+  <text x="205" y="505" class="seaLabel">MER D’AZURINE</text>
+ </g>`
+
+ return `<div class="atlasFrame">
+  <div class="atlasControls" role="group" aria-label="Contrôles de zoom de l’atlas">
+   ${btn('atlasZoom in','+','atlasBtn')}
+   ${btn('atlasZoom out','−','atlasBtn')}
+   ${btn('atlasZoom reset','⟲','atlasBtn')}
+  </div>
+  <svg id="atlasSvg" viewBox="0 0 880 620" class="map richMap atlasSvg" role="img" aria-label="Atlas géopolitique interactif d’Astrée et de ses quatre voisins">
+   ${defs}
+   <g id="atlasViewport" transform="${atlasTransform()}">
+    ${sea}${neighborsSvg}
+    <g transform="translate(120,76)">${shapes}${topo}</g>
+   </g>
+   ${overlay}
+  </svg>
+  <div class="atlasHint">Zoom (${Math.round(atlasZoom*100)} %) · Glisser pour déplacer · Cliquer sur une région ou un pays voisin</div>
+ </div>`
+}
+
+function neighborInspectorHtml(nbId){
+ const nb=NEIGHBORS.find(x=>x.id===nbId)||NEIGHBORS[0]
+ const geo=NEIGHBOR_GEO[nb.id]
+ const ev=s.terr?.neighborEvent?.neighbor===nb.id?s.terr.neighborEvent:null
+ const relatedLaws=nb.id==='lydor'?['douanes','interco','reserve']:nb.id==='valmont'?['hopital','rail','visas_etudes']:nb.id==='marea'?['ports','douanes','reserve']:['controle_frontieres','instruction_asile','repartition_accueil']
+ return panel(nb.name,`
+  <div class="nbBadgeRow">${chip(nb.status,nb.status==='coopération'?'yes':nb.status==='prudent'?'no':'')}${chip(nb.orientation)}</div>
+  <p>${esc(nb.relation)}</p>
+  <p class="muted">${esc(geo?.borderNote||'')}</p>
+  ${ev?note('<b>Actualité frontalière ('+date(ev.t)+') :</b> '+esc(ev.title)+' — '+esc(ev.text)):''}
+  <div class="kpiGrid smallKpi">
+   <div class="kpiTile"><span>Population</span><strong>${fmt(nb.pop)} M</strong></div>
+   <div class="kpiTile"><span>PIB estimé</span><strong>${fmt(nb.gdp,0)} Md</strong></div>
+   <div class="kpiTile"><span>Parti au pouvoir</span><strong style="font-size:.88rem">${esc(nb.party)}</strong></div>
+   <div class="kpiTile"><span>Statut</span><strong style="font-size:.88rem">${esc(nb.status)}</strong></div>
+  </div>
+  <h3>Mesures d’Astrée liées à cette frontière</h3>
+  <div class="btns">${relatedLaws.filter(id=>policies[id]).map(id=>btn('law '+id,esc(policies[id].title),'soft')).join('')}</div>
+  ${btn('region '+activeGroup,'Revenir à la région '+REGION_DATA[activeGroup].short,'primary wide')}
+ `,'Pays voisin · Relations extérieures','','neighbors')
+}
+
 const $=q=>document.querySelector(q),root=$('#root'),modal=$('#modal'),helpPop=$('#helpPop'),helpBackdrop=$('#helpBackdrop')
 let s=null,page='home',sub=0,edit=null,options=null,setupStep=1,quizAnswers=[1,1,1,1,1,0],settings={volume:25,sound:false,size:1,reduced:false,fast:false,tips:true}
-let picking=0,guide=0,activeGroup=0,localError='',mapMode='poll',mapLayer='party',mapDisplayMode='map',mapHighlightLaw='',mSearch='',mArea=-1,mTag='',pickerTarget=null,foundDraft=null,feedbackPage='bureau'
+let picking=0,guide=0,activeGroup=0,localError='',mapMode='poll',mapLayer='party',mapDisplayMode='map',mapHighlightLaw='',mSearch='',mArea=-1,mTag='',pickerTarget=null,foundDraft=null,feedbackPage='bureau',portraitFilter='all',figureFilter='all',figureView='grid',pressTone='pedagogique',studioFormat='conference',studioTheme=0,studioAngle=0,studioRegion=0
 
 let seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]||1
 const icons={
@@ -5679,7 +5924,7 @@ function homeScreen(){
 
 function startSettings(tutorial=false){
  const sd=seed()
- options={...defaults,seed:sd,mode:tutorial?0:2,scenario:-1,diff:tutorial?'decouverte':'standard',founder:false,homeRegion:0,custom:clone(profiles[0])}
+ options={...defaults,seed:sd,mode:tutorial?0:2,scenario:-1,diff:tutorial?'decouverte':'standard',founder:false,homeRegion:0,portraitId:'p01',originId:'maire',custom:clone(profiles[0])}
  setupStep=1
  quizAnswers=[1,1,1,1,1,0]
  page='setup';render()
@@ -5774,19 +6019,18 @@ function setupScreen(){
     <div class="parties">${profiles.map((p,i)=>{
      const st=prev.seats[i]
      const grpTag=st>=5?'Groupe':st>0?'Non-inscrits':'Hors Assemblée'
-     return btn('pick '+i,`${dot(p)}<span><b>${esc(p.name)} <em class="orient">(${esc(p.orientation)})</em></b><small>${esc(p.line)} · ${grpTag}</small></span><strong>${st}</strong>`,'pick '+(o.me===i?'chosen':''))
+     return btn('pick '+i,`${portraitSvg('party_'+i,{size:42,accent:p.color,label:p.leader})}<span><b>${esc(p.name)} <em class="orient">(${esc(p.orientation)})</em></b><small>${esc(p.leader)} · ${esc(p.line)} · ${grpTag}</small></span><strong>${st}</strong>`,'pick '+(o.me===i?'chosen':''))
     }).join('')}</div>`}
    `,'9 formations distinctes · de l’extrême gauche à l’extrême droite','','hemicycle'),
    stack(
     panel(isFounder?'Votre futur mouvement':sel.name+' ('+sel.orientation+')',isFounder?`
-     <p>À l’étape suivante, définissez le nom, le sigle, la couleur, les trois priorités et les cinq axes de votre mouvement ou répondez au questionnaire d’arbitrages.</p>
+     <p>À l’étape suivante, choisissez votre portrait, votre parcours d’origine, le nom, le sigle, la couleur, les trois priorités et les cinq axes de votre mouvement ou répondez au questionnaire d’arbitrages.</p>
      ${row('Sièges au départ','0 / 100 (hors Assemblée)')}
      ${row('Région d’ancrage',REGION_DATA[o.homeRegion].name)}
      ${row('Objectif','Franchir les 4 % nationaux')}
      ${actionsBar(btn('setupStep 3','Configurer identité et programme →','primary wide large'),btn('setupStep 1','← Retour au contexte','soft wide'))}
     `:`
-     <p>${esc(sel.atypical)}</p>
-     ${row('Dirigeant initial',esc(sel.leader))}
+     <div class="partyHero">${portraitSvg('party_'+o.me,{size:66,accent:sel.color,label:sel.leader})}<div><b>${esc(sel.leader)}</b><p class="muted" style="margin:3px 0 0">${esc(sel.atypical)}</p></div></div>
      ${row('Sièges hérités',prev.seats[o.me]+' / 100 · '+(prev.seats[o.me]>=5?'Groupe parlementaire':prev.seats[o.me]>0?'Non-inscrits (< 5 élus)':'Hors Assemblée'))}
      ${row('Électorat principal',esc(sel.electorate))}
      ${row('Partenaires possibles',esc(sel.alliesHint))}
@@ -5798,10 +6042,24 @@ function setupScreen(){
    ),'setupgrid'
   )
  }else{
+  const curPid=o.portraitId||'p01'
+  const curOrig=o.originId||'maire'
+  const shownPortraits=PORTRAIT_GALLERY.filter(pt=>portraitFilter==='all'||pt.gender===portraitFilter)
+  const origSpec=ORIGINS.find(x=>x.id===curOrig)||ORIGINS[0]
   body=pairs(
    stack(
-    panel('Identité et programme',`
-     <p class="muted">${isFounder?'Définissez votre nouveau mouvement (0 siège). Vos choix sont conservés si vous revenez en arrière.':'Ligne héritée : <b>'+esc(baseProfile.name)+' ('+esc(baseProfile.orientation)+')</b>. Ajustez l’identité, les priorités ou les cinq axes.'}</p>
+    panel('Identité, portrait et programme',`
+     <p class="muted">${isFounder?'Définissez votre nouveau mouvement (0 siège). Vos choix sont conservés si vous revenez en arrière.':'Ligne héritée : <b>'+esc(baseProfile.name)+' ('+esc(baseProfile.orientation)+')</b>. Choisissez votre portrait, votre origine politique, vos priorités et vos cinq axes.'}</p>
+     <div class="eyebrow">Portrait du dirigeant (16 portraits Ligne Claire)</div>
+     <div class="chipRow chipRail" style="margin-bottom:8px">
+      ${btn('portraitFilter all','Tous (16)','chipBtn '+(portraitFilter==='all'?'on':''))}
+      ${btn('portraitFilter F','Femmes (8)','chipBtn '+(portraitFilter==='F'?'on':''))}
+      ${btn('portraitFilter H','Hommes (8)','chipBtn '+(portraitFilter==='H'?'on':''))}
+     </div>
+     <div class="portraitGrid">${shownPortraits.map(pt=>`<button type="button" class="portraitTile ${curPid===pt.id?'chosen':''}" data-a="pickPortrait ${pt.id}" aria-label="${esc(pt.name)} · ${esc(pt.style)}">${portraitSvg(pt.id,{size:54,accent:curPid===pt.id?c.color:'#9c6d27',label:pt.name})}<span>${esc(pt.name.split(' ')[0])}</span><small>${esc(pt.age)}</small></button>`).join('')}</div>
+     <div class="eyebrow" style="margin-top:14px">Parcours d’origine</div>
+     <div class="originGrid">${ORIGINS.map(og=>`<button type="button" class="originBtn ${curOrig===og.id?'chosen':''}" data-a="pickOrigin ${og.id}"><b>${esc(og.name)}</b><small>${esc(og.tag)}</small></button>`).join('')}</div>
+     <p class="note"><b>${esc(origSpec.name)} :</b> ${esc(origSpec.desc)} <i>${esc(origSpec.bonus)}</i></p>
      <div class="form two">
       ${input('name','Nom du parti',c.name)}
       ${input('tag','Sigle (5 car. max)',c.tag,5)}
@@ -6471,115 +6729,10 @@ function projectList(){
  }).join('')||'<p class="muted">Aucune loi ou opération en cours.</p>'
 }
 
-// --- Carte vectorielle originale et riche d'Astrée (640x460, motifs accessibles, 8 couches) ---
-const MAP_PATHS=[
- // 0 · Grand-Val (centre)
- 'M218,162 L338,154 L374,228 L322,286 L232,278 L194,216 Z',
- // 1 · Bassin du Nord (nord)
- 'M132,126 L168,48 L272,34 L366,68 L372,138 L338,154 L218,162 L152,158 Z',
- // 2 · Côte d'Azurine (sud-littoral)
- 'M198,358 L232,278 L322,286 L392,292 L434,358 L376,406 L278,418 L210,394 Z',
- // 3 · Plaines centrales (ouest)
- 'M54,236 L104,148 L152,158 L218,162 L194,216 L232,278 L198,358 L112,356 L62,298 Z',
- // 4 · Hautes-Terres (nord-est montagneux)
- 'M366,68 L472,62 L554,126 L532,216 L432,232 L374,228 L338,154 L372,138 Z',
- // 5 · Val des Sources (est-sud-est)
- 'M374,228 L432,232 L532,216 L588,266 L546,350 L434,358 L392,292 L322,286 Z'
-]
-
-const MAP_LAYERS=[
- {id:'party',label:'Parti en tête',unit:'% voix'},
- {id:'income',label:'Richesse',unit:'C / mois'},
- {id:'poverty',label:'Pauvreté',unit:'% ménages'},
- {id:'unemp',label:'Emploi (chômage)',unit:'% actifs'},
- {id:'care',label:'Accès aux soins',unit:'/ 100'},
- {id:'housing',label:'Logement (tension)',unit:'/ 100'},
- {id:'mob',label:'Mobilisation',unit:'/ 100'},
- {id:'projects',label:'Grands projets',unit:'projets'},
- {id:'env',label:'Environnement',unit:'/ 100'}
-]
-
-function layerFill(layerId,st){
- const scale=(val,min,max,goodHigh)=>{
-  const t=limit((val-min)/(max-min),0,1)
-  const g=goodHigh?t:1-t
-  // Palette lisible et contrastée (du bordeaux doux au crème doré puis vert-bleu profond)
-  if(g<.28)return '#c45b68'
-  if(g<.52)return '#d99e5b'
-  if(g<.74)return '#6fa19d'
-  return '#266b63'
- }
- switch(layerId){
-  case 'income':return {fill:scale(st.income,1700,3200,true),txt:fmt(st.income,0)+' C'}
-  case 'poverty':return {fill:scale(st.poverty,9,25,false),txt:pct(st.poverty)}
-  case 'unemp':return {fill:scale(st.unemployment,4,13,false),txt:pct(st.unemployment)}
-  case 'care':return {fill:scale(st.care,35,85,true),txt:st.care+'/100'}
-  case 'housing':return {fill:scale(st.housingTension,35,88,false),txt:st.housingTension+'/100'}
-  case 'mob':return {fill:scale(st.mobilization,20,85,false),txt:st.mobilization+'/100'}
-  case 'projects':return {fill:scale(st.activeProjects.length,0,4,true),txt:st.activeProjects.length+' proj.'}
-  case 'env':return {fill:scale(st.envScore,35,82,true),txt:st.envScore+'/100'}
-  default:return {fill:'#d6e2eb',txt:''}
- }
-}
-
-function mapView(){
- const useElec=mapMode==='election'&&s.lastElection
- const source=useElec?s.lastElection:s.poll
- const snap=useElec?s.lastElection.partySnap:s.parties
- const hlZones=mapHighlightLaw&&policies[mapHighlightLaw]?policies[mapHighlightLaw].zones:[]
- const defs=`<defs>
-  <pattern id="pat-diag" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#ffffff66" stroke-width="2.2"/></pattern>
-  <pattern id="pat-dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.5" fill="#ffffff77"/></pattern>
-  <pattern id="pat-horiz" width="8" height="7" patternUnits="userSpaceOnUse"><line x1="0" y1="3" x2="8" y2="3" stroke="#ffffff66" stroke-width="2"/></pattern>
-  <pattern id="pat-cross" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0 4.5h9M4.5 0v9" stroke="#ffffff55" stroke-width="1.5"/></pattern>
-  <pattern id="pat-vert" width="7" height="8" patternUnits="userSpaceOnUse"><line x1="3.5" y1="0" x2="3.5" y2="8" stroke="#ffffff66" stroke-width="2"/></pattern>
-  <pattern id="pat-grid" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0L8 8M8 0L0 8" stroke="#ffffff55" stroke-width="1.3"/></pattern>
-  <pattern id="pat-waves" width="12" height="8" patternUnits="userSpaceOnUse"><path d="M0 4 Q3 1 6 4 T12 4" fill="none" stroke="#ffffff66" stroke-width="1.6"/></pattern>
-  <pattern id="pat-chevron" width="10" height="8" patternUnits="userSpaceOnUse"><path d="M0 6 L5 2 L10 6" fill="none" stroke="#ffffff66" stroke-width="1.6"/></pattern>
- </defs>`
-
- const shapes=REGION_DATA.map((r,j)=>{
-  const st=regionStats(s,j)
-  const scores=source.regional[j]||[]
-  const sorted=by(scores.map((_,k)=>k),k=>scores[k]||0)
-  const lead=sorted[0]??0,second=sorted[1]
-  const tie=second!==undefined&&Math.abs((scores[lead]||0)-(scores[second]||0))<0.15
-  const leadParty=snap[lead]||{tag:'?',color:'#7f95a8',pattern:'solid'}
-  const isSel=j===activeGroup,isHl=hlZones.includes(j)
-  let fill=leadParty.color,pat=leadParty.pattern||'solid',subTxt=tie?'Égalité':leadParty.tag+' '+fmt(scores[lead]||0)+' %'
-  if(mapLayer!=='party'){const lf=layerFill(mapLayer,st);fill=lf.fill;pat='solid';subTxt=lf.txt}
-  else if(tie){fill='#697785';pat='grid'}
-  const alert=s.terr?.regions?.[j]?.alert
-  const [lx,ly]=r.labelPos
-  return `<g class="mapReg ${isSel?'selected':''} ${isHl?'highlighted':''}" data-a="region ${j}" tabindex="0" role="button" aria-label="${esc(r.name)} · ${esc(subTxt)}">
-   <path d="${MAP_PATHS[j]}" fill="${fill}" stroke="${isSel?'#10283f':isHl?'#ab7934':'#fffdf7'}" stroke-width="${isSel?4:isHl?3.5:2.4}"/>
-   ${pat!=='solid'?`<path d="${MAP_PATHS[j]}" fill="url(#pat-${pat})" pointer-events="none"/>`:''}
-   ${r.cities.map((c,ci)=>`<circle cx="${c.x}" cy="${c.y}" r="${ci===0?4.2:2.8}" fill="#fff" stroke="#10283f" stroke-width="1.6" pointer-events="none"/><text x="${c.x+7}" y="${c.y+3}" class="mapCity" pointer-events="none">${esc(c.name)}</text>`).join('')}
-   <g pointer-events="none">
-    <rect x="${lx-52}" y="${ly-16}" width="104" height="35" rx="7" fill="#10283fe6" stroke="${isSel?'#e8c384':'#ffffff33'}" stroke-width="${isSel?2:1}"/>
-    <text x="${lx}" y="${ly-2}" text-anchor="middle" class="mapTitle">${esc(r.short)}</text>
-    <text x="${lx}" y="${ly+13}" text-anchor="middle" class="mapVal">${esc(subTxt)}</text>
-   </g>
-   ${alert?`<g class="mapAlert" pointer-events="none"><circle cx="${r.cities[0].x-10}" cy="${r.cities[0].y-12}" r="8" fill="#b84055" stroke="#fff" stroke-width="2"/><text x="${r.cities[0].x-10}" y="${r.cities[0].y-8}" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">!</text></g>`:''}
-  </g>`
- }).join('')
-
- // Repères géographiques : Mer d'Azurine, fleuve Valois, axe ferroviaire Nord-Capitale-Port, relief Hautes-Terres
- const decor=`<rect width="640" height="460" rx="12" fill="#e6eff5"/>
-  <path d="M0,365 Q160,405 280,425 T640,395 L640,460 L0,460 Z" fill="#cde0ed"/>
-  <text x="86" y="438" class="seaLabel">Mer d’Azurine</text>
-  <text x="488" y="44" class="seaLabel">Vers le Lydor ↗</text>
-  <text x="16" y="34" class="seaLabel">↖ Nord industriel</text>`
- const riversAndRail=`<g pointer-events="none" opacity=".75">
-  <path d="M524,252 Q420,248 292,212 T294,362" fill="none" stroke="#6aa0c4" stroke-width="2.2" stroke-dasharray="1 0"/>
-  <path d="M228,96 L292,212 L294,362" fill="none" stroke="#10283f" stroke-width="1.6" stroke-dasharray="4 4"/>
- </g>`
-
- return `<svg viewBox="0 0 640 460" class="map richMap" role="img" aria-label="Carte électorale et sociale d’Astrée">${defs}${decor}${shapes}${riversAndRail}</svg>`
-}
+// La carte géopolitique interactive d'Astrée et de ses 4 voisins est centralisée dans src/atlas.js (mapView, MAP_LAYERS, neighborInspectorHtml).
 
 function country(){
- const m=s.m,d=s.demo||initDemo(),t=tabs(['Économie','Population & Migration','Carte & Régions','Voisins (4)'])
+ const m=s.m,d=s.demo||initDemo(),t=tabs(['Économie','Population & Migration','Atlas & Régions','Voisins (4)'])
  if(!sub)return t+pairs(stack(panel('Activité',row('PIB nominal annualisé',money(m.gdp))+row('PIB réel annualisé',money(m.real))+row('Croissance réelle',pct(m.growth))+row('Inflation',pct(m.inflation))+spark('gap')+row('Taux directeur',pct(m.rate,2))+row('Chômage (actifs)',pct(m.unemployment))+spark('u'),'Glissement annuel des prix et du PIB réel','','indicators')+
  panel('Comptes publics',row('Dette',money(m.debt))+row('Ratio dette / PIB',pct(debtPct(m)))+spark('debt')+btn('page gov 1','Ouvrir le budget','primary'),'','','budget')),
  stack(panel('Conditions de vie',[['services','Services publics'],['housing','Logement'],['energy','Capacité énergétique'],['confidence','Confiance économique'],['skills','Qualifications'],['productivity','Productivité'],['tension','Tension sociale'],['institutions','Confiance institutionnelle'],['liberty','Libertés publiques']].map(([key,k])=>`${row(k,fmt(m[key],0)+' / 100')}<div class="track"><i style="width:${m[key]}%;--c:${key==='tension'?'#9b3b4b':'#396b91'}"></i></div>`).join(''))+panel('Investissements et chantiers',projectList())))
@@ -6627,11 +6780,12 @@ function country(){
     ${row('PIB indicatif',fmt(nb.gdp,0)+' Md C')}
     ${row('Parti au pouvoir',esc(nb.party)+' ('+esc(nb.orientation)+')')}
     <p class="muted">${esc(nb.relation)}</p>
+    ${btn('pickNeighbor '+nb.id,ic('map')+'Voir sur l’atlas','soft wide')}
    </section>`).join('')}</div>
   `,'Relations extérieures sobres','','neighbors')
  }
 
- // sub === 2 : Carte interactive & Fiche régionale complète
+ // sub === 2 : Atlas géopolitique interactif (Astrée + 4 voisins) & Tiroir d'inspection
  const j=activeGroup,r=REGION_DATA[j],st=regionStats(s,j),regMem=s.terr?.regions?.[j]
  const useElec=mapMode==='election'&&s.lastElection
  const viewData=useElec?s.lastElection:s.poll
@@ -6641,36 +6795,15 @@ function country(){
  const regionListHtml=`<div class="regList">${REGION_DATA.map((rg,idx)=>{
   const rs=regionStats(s,idx),sc=viewData.regional[idx]||[],top=by(sc.map((_,k)=>k),k=>sc[k]||0)[0]??0
   const tp=viewSnap[top]
-  return btn('region '+idx,`<span><b>${esc(rg.name)}</b> <small>${esc(rg.cities[0].name)} · Chôm. ${pct(rs.unemployment)} · Soins ${rs.care}/100</small></span><strong>${tp?esc(tp.tag)+' '+fmt(sc[top]||0)+' %':''}</strong>`,'pick '+(idx===activeGroup?'chosen':''))
- }).join('')}</div>`
+  return btn('region '+idx,`<span><b>${esc(rg.name)}</b> <small>${esc(rg.cities[0].name)} · Chôm. ${pct(rs.unemployment)} · Soins ${rs.care}/100</small></span><strong>${tp?esc(tp.tag)+' '+fmt(sc[top]||0)+' %':''}</strong>`,'pick '+(!atlasNeighbor&&idx===activeGroup?'chosen':''))
+ }).join('')}<div class="eyebrow" style="margin-top:8px">Pays voisins (4)</div>${NEIGHBORS.map(nb=>btn('pickNeighbor '+nb.id,`<span><b>${esc(nb.name)}</b> <small>${esc(nb.party)} · ${esc(nb.status)}</small></span><strong>${fmt(nb.pop)} M</strong>`,'pick '+(atlasNeighbor===nb.id?'chosen':''))).join('')}</div>`
 
- return t+pairs(
-  stack(
-   panel('Carte d’Astrée',`
-    <div class="mapToolbar">
-     <div class="segSwitch" role="group" aria-label="Affichage carte ou liste">
-      ${btn('mapDisplay map',ic('map',16)+'Carte',mapDisplayMode==='map'?'primary':'soft')}
-      ${btn('mapDisplay list',ic('list',16)+'Liste des 6 régions',mapDisplayMode==='list'?'primary':'soft')}
-     </div>
-     <div class="btns mapDates">
-      ${btn('mapMode poll','Intentions ('+date(s.t)+')',mapMode==='poll'?'primary':'soft')}
-      ${btn('mapMode election',s.lastElection?'Élections ('+s.lastElection.date+')':'Élections (non archivées)',mapMode==='election'?'primary':'soft')}
-     </div>
-     ${mapMode==='election'&&!s.lastElection?note('Aucun scrutin régional n’est encore archivé : les sièges de départ sont hérités au niveau national. Les résultats régionaux seront archivés dès les prochaines législatives ('+date(s.leg-1)+').'):''}
-     ${hlPolicy?`<div class="hlBanner"><span>Zones d’effet : <b>${esc(hlPolicy.title)}</b> (${hlPolicy.zones.map(z=>REGION_DATA[z].short).join(', ')})</span>${btn('clearZones','Effacer','text')}</div>`:''}
-    </div>
-    <div class="chipRow chipRail">${MAP_LAYERS.map(l=>btn('mapLayer '+l.id,l.label,'chipBtn '+(mapLayer===l.id?'on':''))).join('')}</div>
-    <p class="muted mapLegendNote">Couche : <b>${MAP_LAYERS.find(l=>l.id===mapLayer)?.label}</b> (${MAP_LAYERS.find(l=>l.id===mapLayer)?.unit}) · ${useElec?'Scrutin '+s.lastElection.date:'Sondage '+date(s.t)}</p>
-    ${mapDisplayMode==='list'?regionListHtml:mapView()+`<details class="deskRegList"><summary>Liste accessible des six régions</summary>${regionListHtml}</details>`}
-   `,'Carte vectorielle pilotée par les données','','map')
-  ),
-  stack(
-   panel(r.name,`
+ const inspector=atlasNeighbor?neighborInspectorHtml(atlasNeighbor):panel(r.name,`
     <p>${esc(r.summary)}</p>
     <p class="muted"><b>Villes :</b> ${r.cities.map(c=>esc(c.name)+' ('+esc(c.role)+')').join(' · ')}<br><b>Infrastructures :</b> ${esc(r.infra)}</p>
     ${regMem?.alert?note(`<b>Alerte locale · ${esc(regMem.alert.city)} :</b> ${esc(regMem.alert.title)}<br>${esc(regMem.alert.detail)}`,true):''}
     ${j===1&&br&&br.stage>=1?`<div class="brevalBox">
-     <strong>Dossier FerroNord · Aciéries de Bréval</strong>
+     <div class="partyHero">${portraitSvg('fig_ferronord',{size:48,accent:'#b84055',label:'Marc Verneuil · FerroNord'})}<div><strong>Dossier FerroNord · Aciéries de Bréval</strong><small>Dir. Marc Verneuil · Bassin du Nord</small></div></div>
      <p>${br.resolved?(br.outcome==='saved_all'?'2 lignes maintenues · 1 450 emplois sauvés.':br.outcome==='partial'?'1 ligne sauvée (850 postes) · 600 suppressions accompagnées.':'2 lignes fermées · 1 450 licenciements effectifs.'):`<b>${br.threatened} emplois menacés</b> (aucun licenciement effectif à ce stade) · décision industrielle au ${date(br.resolveAt)}.`}</p>
      ${!br.resolved&&br.stance===null&&s.phase==='action'?btn('openBreval','Arbitrer le dossier de Bréval (1 PA)','primary wide'):''}
      <details><summary>Chronologie de Bréval (${br.timeline.length})</summary>${br.timeline.map(x=>`<p class="muted">${date(x.t)} · ${esc(x.text)}</p>`).join('')}</details>
@@ -6699,8 +6832,29 @@ function country(){
      pa('campaign '+j,'Meeting · 1,8 M C',1,'primary',campaignError(1.8)),
      pa('recruit '+j,'Recruter · 0,6 M C',1,'soft',campaignError(.6))
     ):''}
-   `,'Fiche territoriale · '+r.weight+' % de la population')
-  )
+   `,'Tiroir d’inspection · '+r.weight+' % de la population')
+
+ return t+pairs(
+  stack(
+   panel('Atlas d’Astrée & voisins',`
+    <div class="mapToolbar">
+     <div class="segSwitch" role="group" aria-label="Affichage atlas ou liste">
+      ${btn('mapDisplay map',ic('map',16)+'Atlas',mapDisplayMode==='map'?'primary':'soft')}
+      ${btn('mapDisplay list',ic('list',16)+'Liste (6 rég. + 4 voisins)',mapDisplayMode==='list'?'primary':'soft')}
+     </div>
+     <div class="btns mapDates">
+      ${btn('mapMode poll','Intentions ('+date(s.t)+')',mapMode==='poll'?'primary':'soft')}
+      ${btn('mapMode election',s.lastElection?'Élections ('+s.lastElection.date+')':'Élections (non archivées)',mapMode==='election'?'primary':'soft')}
+     </div>
+     ${mapMode==='election'&&!s.lastElection?note('Aucun scrutin régional n’est encore archivé : les sièges de départ sont hérités au niveau national. Les résultats régionaux seront archivés dès les prochaines législatives ('+date(s.leg-1)+').'):''}
+     ${hlPolicy?`<div class="hlBanner"><span>Zones d’effet : <b>${esc(hlPolicy.title)}</b> (${hlPolicy.zones.map(z=>REGION_DATA[z].short).join(', ')})</span>${btn('clearZones','Effacer','text')}</div>`:''}
+    </div>
+    <div class="chipRow chipRail">${MAP_LAYERS.map(l=>btn('mapLayer '+l.id,l.label,'chipBtn '+(mapLayer===l.id?'on':''))).join('')}</div>
+    <p class="muted mapLegendNote">Couche : <b>${MAP_LAYERS.find(l=>l.id===mapLayer)?.label}</b> (${MAP_LAYERS.find(l=>l.id===mapLayer)?.unit}) · ${useElec?'Scrutin '+s.lastElection.date:'Sondage '+date(s.t)}</p>
+    ${mapDisplayMode==='list'?regionListHtml:mapView()+`<details class="deskRegList"><summary>Liste accessible des six régions et quatre voisins</summary>${regionListHtml}</details>`}
+   `,'Atlas éditorial interactif · zoom & pan','','map')
+  ),
+  stack(inspector)
  )
 }
 
@@ -6735,7 +6889,7 @@ function partyView(){
    ),
    stack(
     panel('Fil de L’Agora',agora.length?agora.map(post=>`<article class="agoraPost">
-     <div class="agoraHead"><span><i class="dot" style="--c:${esc(post.color)}"></i><b>${esc(post.name)}</b> (${esc(post.tag)})</span><small>${date(post.t)} · ${esc(post.tone)}</small></div>
+     <div class="agoraHead"><span class="agoraWho">${partyPortrait(s,post.actor,32)}<b>${esc(post.name)}</b> (${esc(post.tag)})</span><small>${date(post.t)} · ${esc(post.tone)}</small></div>
      <p>${esc(post.text)}</p>
      ${post.reactions?.length?`<div class="agoraReplies">${post.reactions.map(r=>`<div class="agoraReply"><i class="dot" style="--c:${esc(r.color)}"></i><span>${esc(r.text)}</span></div>`).join('')}</div>`:''}
     </article>`).join(''):'<p class="muted">Aucune publication sur L’Agora pour le moment.</p>','Réactions politiques en Astrée')
@@ -6745,7 +6899,7 @@ function partyView(){
 
  if(sub===2){
   return t+`<div class="cards">${s.parties.filter(q=>q.id!==s.me).map(q=>panel(esc(q.name)+' ('+esc(q.orientation||'')+')',
-   `<p class="muted">${esc(q.leader)} · ${q.seats} sièges · ${partyStatus(q)}</p>
+   `<div class="partyHero">${partyPortrait(s,q.id,50)}<div><b>${esc(q.leader)}</b><small>${q.seats} sièges · ${partyStatus(q)}</small></div></div>
    ${trustGauge(q.id)}
    ${row('Proximité idéologique',closeness(p,q)+' / 100')}
    ${actionsBar(btn('relDetails '+q.id,'Causes & dialogue','soft'),btn('profile '+q.id,'Fiche parti','soft'))}
@@ -6780,7 +6934,7 @@ function partyView(){
  const imgGap=p.image?round(distance(p.x,p.image)):0
  return t+pairs(
   stack(
-   panel(esc(p.leader),`<p>${partyName(s.me,false,true)} · <b>${p.seats} sièges</b> · ${partyStatus(p)}</p>
+   panel(esc(p.leader),`<div class="partyHero">${partyPortrait(s,s.me,68)}<div><p style="margin:0">${partyName(s.me,false,true)}</p><small><b>${p.seats} sièges</b> · ${partyStatus(p)}</small></div></div>
     ${row('Popularité',pct(p.pop))}
     ${row('Crédibilité',fmt(p.cred,0)+' / 100')}
     ${row('Cohésion interne',fmt(p.coh,0)+' / 100')}
@@ -6979,7 +7133,7 @@ function editLaw(id,amend=false){
 function relDetailsView(i){
  const q=s.parties[i],info=trustInfo(s,i,s.me),rev=trustInfo(s,s.me,i)
  show('Relation avec '+esc(q.name),`
-  <p class="muted">${esc(q.leader)} · ${esc(q.orientation||'')} · ${q.seats} sièges (${partyStatus(q)})</p>
+  <div class="partyHero">${partyPortrait(s,i,60)}<div><b>${esc(q.leader)}</b><small>${esc(q.orientation||'')} · ${q.seats} sièges (${partyStatus(q)})</small></div></div>
   <div class="cols">
    <div class="relBox">${small('Confiance réciproque')}
     ${row('Leur confiance envers vous',`<b>${info.value}/100</b> (${info.word})`)}
@@ -7002,7 +7156,7 @@ function relDetailsView(i){
 }
 function inspectMember(i){
  const p=s.parties[i]
- show(partyName(i,false,true),`<p>${esc(p.leader)} · <b>${p.seats} sièges</b> · ${partyStatus(p)}</p>
+ show(partyName(i,false,true),`<div class="partyHero">${partyPortrait(s,i,62)}<div><b>${esc(p.leader)}</b><small><b>${p.seats} sièges</b> · ${partyStatus(p)}</small></div></div>
  <p>${esc(p.line)} · <span class="muted">${esc(p.wings)}</span></p>
  ${p.atypical?`<p class="note">${esc(p.atypical)}</p>`:''}
  ${p.electorate?row('Électorat principal',esc(p.electorate)):''}
@@ -7203,7 +7357,10 @@ function click(a,trigger=null){
   if(options.founder)options.custom={name:'Mouvement Citoyen',tag:'MC',color:'#1c6e7d',leader:'Alex Mercier',goals:[0,3,7],x:[0,-1,-1,0,-1]}
   else options.custom=clone(profiles[options.me])
   render(false);break
- case 'pick':options.me=j;options.founder=false;options.custom=clone(profiles[j]);render(false);break
+ case 'pick':options.me=j;options.founder=false;options.custom=clone(profiles[j]);options.portraitId='party_'+j;render(false);break
+ case 'pickPortrait':options.portraitId=v;render(false);break
+ case 'portraitFilter':portraitFilter=v||'all';render(false);break
+ case 'pickOrigin':options.originId=v;render(false);break
  case 'quiz':quizAnswers[j]=Number(w);render(false);break
  case 'applyQuiz':applyQuizAnswers();break
  case 'resetLine':options.custom=clone(profiles[options.me]);notify('Ligne héritée du parti rétablie.');render(false);break
@@ -7286,8 +7443,16 @@ function click(a,trigger=null){
  case 'exitDeal':dispatch('leave');break
  case 'motion':popup='motion';motionView(s.me);break
  case 'censure':dispatch('motion',edit);break
- case 'region':activeGroup=j;render(false);break
- case 'jumpRegion':activeGroup=j;mapDisplayMode='map';goto('country',2);break
+ case 'region':atlasNeighbor='';activeGroup=j;render(false);break
+ case 'jumpRegion':atlasNeighbor='';activeGroup=j;mapDisplayMode='map';goto('country',2);break
+ case 'pickNeighbor':atlasNeighbor=v||'lydor';mapDisplayMode='map';if(page!=='country'||sub!==2)goto('country',2);else render(false);break
+ case 'atlasZoom':{
+  if(v==='in')atlasZoom=limit(round(atlasZoom*1.25),.85,2.6)
+  else if(v==='out')atlasZoom=limit(round(atlasZoom/1.25),.85,2.6)
+  else{atlasZoom=1;atlasPan={x:0,y:0}}
+  const vp=$('#atlasViewport');if(vp){vp.setAttribute('transform',atlasTransform());const h=$('.atlasHint');if(h)h.textContent='Zoom ('+Math.round(atlasZoom*100)+' %) · Glisser pour déplacer · Cliquer sur une région ou un pays voisin'}
+  else render(false)
+  break}
  case 'mapMode':mapMode=v;render(false);break
  case 'mapLayer':mapLayer=v;render(false);break
  case 'mapDisplay':mapDisplayMode=v;render(false);break
@@ -7312,15 +7477,56 @@ function reportError(e){
  if(modal.open&&$('#msg'))$('#msg').textContent=e.message
  else notify(e.message)
 }
+let atlasDrag=null,atlasSuppressClick=false,atlasPinchDist=0
 document.addEventListener('click',e=>{
+ if(atlasSuppressClick){atlasSuppressClick=false;return}
  const target=e.target.closest('[data-a]')
  if(!target||target.disabled)return
  if(e.detail>1&&target.tagName==='BUTTON')return
  try{click(target.dataset.a,target)}catch(err){reportError(err)}
 })
+document.addEventListener('wheel',e=>{
+ const svg=e.target.closest?.('#atlasSvg')
+ if(!svg)return
+ e.preventDefault()
+ atlasZoom=limit(round(atlasZoom*(e.deltaY<0?1.14:0.88)),.85,2.6)
+ const vp=$('#atlasViewport');if(vp)vp.setAttribute('transform',atlasTransform())
+ const h=$('.atlasHint');if(h)h.textContent='Zoom ('+Math.round(atlasZoom*100)+' %) · Glisser pour déplacer · Cliquer sur une région ou un pays voisin'
+},{passive:false})
+document.addEventListener('pointerdown',e=>{
+ const svg=e.target.closest?.('#atlasSvg')
+ if(!svg||e.button>0)return
+ atlasDrag={id:e.pointerId,sx:e.clientX,sy:e.clientY,ox:atlasPan.x,oy:atlasPan.y,moved:false}
+})
+document.addEventListener('pointermove',e=>{
+ if(!atlasDrag||atlasDrag.id!==e.pointerId)return
+ const dx=e.clientX-atlasDrag.sx,dy=e.clientY-atlasDrag.sy
+ if(Math.hypot(dx,dy)>6)atlasDrag.moved=true
+ if(!atlasDrag.moved)return
+ atlasPan.x=limit(atlasDrag.ox+dx*1.2,-320,320)
+ atlasPan.y=limit(atlasDrag.oy+dy*1.2,-240,240)
+ const vp=$('#atlasViewport');if(vp)vp.setAttribute('transform',atlasTransform())
+})
+document.addEventListener('pointerup',e=>{
+ if(!atlasDrag||atlasDrag.id!==e.pointerId)return
+ if(atlasDrag.moved)atlasSuppressClick=true
+ atlasDrag=null
+})
+document.addEventListener('touchmove',e=>{
+ if(e.touches.length===2&&e.target.closest?.('#atlasSvg')){
+  e.preventDefault()
+  const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY)
+  if(atlasPinchDist>0){
+   atlasZoom=limit(round(atlasZoom*(d/atlasPinchDist)),.85,2.6)
+   const vp=$('#atlasViewport');if(vp)vp.setAttribute('transform',atlasTransform())
+  }
+  atlasPinchDist=d
+ }
+},{passive:false})
+document.addEventListener('touchend',()=>{atlasPinchDist=0})
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&helpPop&&!helpPop.hidden){e.preventDefault();closeInfo();return}
- if((e.key==='Enter'||e.key===' ')&&e.target?.matches?.('.mapReg[data-a]')){
+ if((e.key==='Enter'||e.key===' ')&&e.target?.matches?.('.mapReg[data-a], .mapNeighbor[data-a]')){
   e.preventDefault();try{click(e.target.dataset.a,e.target)}catch(err){reportError(err)}
  }
 })

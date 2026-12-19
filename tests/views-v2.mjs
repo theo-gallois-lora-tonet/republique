@@ -2,7 +2,7 @@ import {readFileSync as read} from 'node:fs'
 import assert from 'node:assert/strict'
 import {engine} from '../build.mjs'
 
-const views=['interface','strategy','screens'].map(name=>read('src/'+name+'.js','utf8')).join('\n')
+const views=['atlas','interface','strategy','screens'].map(name=>read('src/'+name+'.js','utf8')).join('\n')
 const actionSources=read('src/browser.js','utf8')
 
 const check=`
