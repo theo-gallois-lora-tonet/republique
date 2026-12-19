@@ -1,0 +1,158 @@
+[
+  {
+    "name": "01-negociation",
+    "context": "Offre modifiée à huit trimestres, avant son envoi.",
+    "expect": {
+      "phase": "formation",
+      "t": 0,
+      "date": "T1 2027",
+      "revision": 1,
+      "party": "BC",
+      "accountCount": 0,
+      "debt": 440,
+      "seats": [
+        32,
+        26,
+        16,
+        12,
+        9,
+        5
+      ],
+      "leg": 16,
+      "pres": 12,
+      "ap": 3,
+      "pm": null,
+      "seed": 82
+    }
+  },
+  {
+    "name": "02-amendement",
+    "context": "Amendement déposé sur le chèque pouvoir d’achat, avant le vote.",
+    "expect": {
+      "phase": "vote",
+      "t": 0,
+      "date": "T1 2027",
+      "revision": 7,
+      "party": "BC",
+      "accountCount": 0,
+      "debt": 440,
+      "seats": [
+        32,
+        26,
+        16,
+        12,
+        9,
+        5
+      ],
+      "leg": 16,
+      "pres": 12,
+      "ap": 1,
+      "pm": 0,
+      "seed": 82
+    }
+  },
+  {
+    "name": "03-presidentielle",
+    "context": "Entre les deux tours de la présidentielle. Les finalistes sont connus.",
+    "expect": {
+      "phase": "duel",
+      "t": 11,
+      "date": "T4 2029",
+      "revision": 79,
+      "party": "BC",
+      "accountCount": 12,
+      "debt": 526.17111203,
+      "seats": [
+        32,
+        26,
+        16,
+        12,
+        9,
+        5
+      ],
+      "leg": 16,
+      "pres": 12,
+      "ap": 3,
+      "pm": 0,
+      "seed": 82
+    }
+  },
+  {
+    "name": "04-legislatives",
+    "context": "Législatives terminées, avant le passage en carrière.",
+    "expect": {
+      "phase": "bilan",
+      "t": 15,
+      "date": "T4 2030",
+      "revision": 115,
+      "party": "BC",
+      "accountCount": 16,
+      "debt": 559.36298653,
+      "seats": [
+        21,
+        30,
+        18,
+        12,
+        12,
+        7
+      ],
+      "leg": 32,
+      "pres": 32,
+      "ap": 3,
+      "pm": 0,
+      "seed": 82
+    }
+  },
+  {
+    "name": "05-carriere",
+    "context": "Premier trimestre de la nouvelle législature après le bilan.",
+    "expect": {
+      "phase": "formation",
+      "t": 16,
+      "date": "T1 2031",
+      "revision": 116,
+      "party": "BC",
+      "accountCount": 16,
+      "debt": 559.36298653,
+      "seats": [
+        21,
+        30,
+        18,
+        12,
+        12,
+        7
+      ],
+      "leg": 32,
+      "pres": 32,
+      "ap": 3,
+      "pm": null,
+      "seed": 82
+    }
+  },
+  {
+    "name": "06-opposition",
+    "context": "Express avec le Pacte conservateur. Meeting effectué et crédit aux PME déposé.",
+    "expect": {
+      "phase": "action",
+      "t": 10,
+      "date": "T3 2029",
+      "revision": 2,
+      "party": "PC",
+      "accountCount": 0,
+      "debt": 440,
+      "seats": [
+        32,
+        26,
+        16,
+        12,
+        9,
+        5
+      ],
+      "leg": 16,
+      "pres": 20,
+      "ap": 1,
+      "pm": 0,
+      "seed": 1234
+    }
+  }
+]

@@ -1,0 +1,1 @@
+{"game":"République","version":2,"config":{"mode":1,"me":4,"scenario":0,"diff":1,"personal":0,"seed":1234},"commands":[{"type":"campaign","data":3,"actor":4,"phase":"action","revision":0,"id":"1234-0"},{"type":"bill","data":{"id":"pme","actor":4,"scale":1,"fund":0,"extra":0,"wait":0,"repeal":false},"actor":4,"phase":"action","revision":1,"id":"1234-1"}]}

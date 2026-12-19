@@ -1,0 +1,73 @@
+# Bilan de vérification · République V2
+
+Ce bilan distingue explicitement les **tests du moteur**, les **vérifications de rendu**, les **simulations d’équilibre** et les **parcours réellement joués dans Chrome**.
+
+## 1. Tests du moteur (`node tests/check-v2.mjs`)
+
+- **22 groupes de tests moteur V2 passés** (couvrant l’ensemble des règles historiques V1 et toutes les nouveautés V2) :
+  - 9 partis (6 historiques + couleurs conservées + 3 nouveaux), 100 sièges, distinction parti / groupe parlementaire (≥ 5 sièges), interdiction de dépôt/vote à 0 siège.
+  - 5 axes × 7 niveaux (`-3..+3`), 35 aides, effet réel des extrêmes sous contrôle constitutionnel.
+  - 54 politiques (48 historiques + 6 migratoires), recherche insensible aux accents et synonymes (`hopital`, `redistribution`, `écologie`, `migration`, `Bréval`), exécution de l’ensemble des 54 mesures et clause emploi (+12 %).
+  - 36 événements historiques + 6 chaînes de 4 étapes + 2 dossiers migration.
+  - Jauges de confiance orientées (opposés proches de 0, voisins autour de 80, causes datées, recalcul après personnalisation).
+  - Presse et L’Agora : promesse conditionnelle vérifiée, relance immédiate après esquive, aucune mutation de loi ni de dette par interview, 1 post/trimestre.
+  - Fondation de parti : **échec documenté** faute de soutiens locaux, préparation, puis **réussite**, maintien autonome de l’ancien parti en bot, conservation des 100 sièges.
+  - **Cas de référence Bréval** : depuis le même état initial, deux réponses incompatibles (déplacement + loi avec clause emploi vs refus d’aide) et l’inaction produisent trois résultats distincts et cohérents.
+  - Démographie consolidée (résidents / actifs / corps électoral), 4 voisins, archivage réel du scrutin régional.
+  - **Migration et compatibilité des 6 sauvegardes JSON V1** (`01` à `06` de `passation/reference-v1/cas/`) : exactitude de la dette, de la date, de la phase et des sièges, exécution de la commande suivante, passage `diff: 2 → expert`, ré-export V2 (`version: 3`), rechargement identique et rejet de la double commande ; refus strict des imports invalides sans mutation de la partie active.
+  - Combinaisons des 4 difficultés × 5 formats (dont `Percée` et `Situation aléatoire` par défaut).
+- **Autonomie HTML** : `dist/index.html` vérifié sans aucune URL distante ni `<script src=`.
+
+## 2. Vérifications de rendu HTML (`node tests/views-v2.mjs`)
+
+- **692 rendus dynamiques V2 contrôlés** (sans DOM navigateur) couvrant : les 3 étapes de création, l’échappement XSS (`<img src=x>`), les 54 fiches politiques, les 9 couches de la carte, l’alternance intentions/élections archivées, le mode Percée (0 siège), la négociation, les amendements et une législature complète.
+- Contrôle systématique : aucun `NaN`, `undefined`, `Infinity` et **100 % des commandes `data-a` présentes dans `src/browser.js`**.
+
+## 3. Simulation d’équilibre (`node tests/simulate-v2.mjs 100`)
+
+Exécution de **100 graines sur 80 trimestres** (8 000 trimestres, **500 élections législatives**), complétée par 20 graines appariées × 5 stratégies et 20 graines appariées × 4 difficultés, ainsi que 12 graines Percée (actif vs passif). Résultats complets dans `tests/synthese-v2.json` et `tests/simulations-v2.json`.
+
+| Indicateur (100 séries × 80 trimestres) | Minimum | Moyenne | Maximum |
+| --- | ---: | ---: | ---: |
+| Dette / PIB en fin de série | 62,99 % | 83,74 % | 116,82 % |
+| Chômage final (% actifs) | 3,60 % | 5,00 % | 6,63 % |
+| Inflation finale | 1,66 % | 3,46 % | 5,49 % |
+| Qualité des services (/100) | 32,06 | 60,50 | 81,73 |
+| Trimestres sans gouvernement investi (blocages) | 0 | 0,00 | 0 |
+| Changements de coalition par partie | 5 | 6,56 | 12 |
+| Événements distincts rencontrés | — | 38 / 38 | — |
+
+**Premières places sur 500 législatives & sièges moyens en fin de série** (comparé à la V1 où BC remportait 319/500 et MP 1/500) :
+
+| Parti | BC | AP | EC | UC | PC | MP | FR | LT | VN |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Premières places (/500) | 41 | 39 | 18 | 148 | 63 | 99 | 25 | 62 | 5 |
+| Sièges moyens (fin) | 11,42 | 10,56 | 8,84 | 14,58 | 12,30 | 13,58 | 9,35 | 11,59 | 7,78 |
+
+**Comparaison des 4 difficultés (20 graines appariées, 16 trimestres)** :
+
+| Difficulté | Sièges moyens | Chômage final | Dette / PIB |
+| --- | ---: | ---: | ---: |
+| Découverte | 14,30 | 5,79 % | 88,73 % |
+| Standard | 14,00 | 6,28 % | 89,75 % |
+| Difficile | 13,40 | 6,37 % | 90,28 % |
+| Expert | 13,40 | 6,49 % | 90,73 % |
+
+**Comparaison des 5 stratégies historiques (20 graines appariées)** : Soutien ciblé (14,90 s., services 65,86), Investissement progressif (11,70 s., chômage le plus bas à 5,50 %), Austérité immédiate (8,60 s., services 46,64), Compromis de coalition (14,00 s., dette/PIB la plus basse à 89,75 %), Opposition constructive (17,70 s.).
+
+**Viabilité hors Assemblée (mode Percée, 12 graines)** : 12/12 entrées à l’Assemblée en jouant activement (recrutement, meetings, pétitions, L’Agora) contre **0/12 en restant passif** (aucun siège gratuit).
+
+## 4. Parcours réellement joués dans Chrome (1440 × 900 et 390 × 844 émulé)
+
+Exécutés dans Google Chrome (mode headless CDP avec inspection visuelle des captures d’écran) :
+
+1. **Création & mandat complet (1440 × 900)** : création en 3 étapes, tirage aléatoire par défaut, questionnaire d’arbitrages, 7 niveaux d’axes, ouverture/fermeture clavier (`Escape`) des aides `ⓘ`, négociation et investiture de coalition avec jauges 0–100, recherche instantanée (`hopital` → 7 résultats exacts après correction d’un résidu DOM dans `#modal` fermé), dépôt de loi, amendement en séance, présidentielle, législatives, consultation de la **carte électorale archivée** (motifs accessibles + sélection clavier `Enter` sur une région SVG), couches thématiques, population/migration, 4 voisins, relations détaillées, L’Agora et poursuite en carrière.
+2. **Parcours Opposition, Extrêmes & Fondation** : difficulté `Difficile`, extrême `Participation extrême (−3)` + aide `ⓘ`, passage en opposition, ouverture du projet de fondation → **tentative échouée documentée** → préparation locale sur deux trimestres → **fondation réussie** avec maintien autonome de l’ancien parti.
+3. **Parcours Bréval, Presse & Percée (0 siège)** : mode Percée à 0 siège, arbitrage du dossier de Bréval (FerroNord), ouverture de l’interview presse, esquive déclenchant la **relance immédiate du journaliste**, réponse finale.
+4. **Contrôle mobile émulé (390 × 844)** : Bureau (ruban compact 2 × 2), Carte & Régions, Catalogue & recherche vérifiés avec **0 px de débordement horizontal** (`scrollWidth === 390`).
+
+## 5. Limites restantes (documentées avec transparence)
+
+- Le format mobile (390 × 844) a été vérifié dans Chrome en émulation tactile/viewport, et non sur un téléphone iOS/Android physique.
+- Les sauvegardes locales restent propres à chaque navigateur et appareil (export/import JSON pour transférer une partie). Aucune synchronisation en ligne.
+- La référence `passation/reference-v1/` a été conservée strictement intacte ; le script historique `passation/verifier-v1.mjs` continue naturellement de cibler la V1 d’origine. Utiliser `node tests/check-v2.mjs`, `node tests/views-v2.mjs` et `node tests/simulate-v2.mjs` pour la V2.

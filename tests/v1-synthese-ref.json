@@ -1,0 +1,108 @@
+{
+  "runs": 100,
+  "quarters": 8000,
+  "winners": [
+    [
+      "BC",
+      319
+    ],
+    [
+      "AP",
+      88
+    ],
+    [
+      "EC",
+      15
+    ],
+    [
+      "UC",
+      39
+    ],
+    [
+      "PC",
+      38
+    ],
+    [
+      "MP",
+      1
+    ]
+  ],
+  "events": 36,
+  "ratio": [
+    58.13,
+    84.58,
+    103.61
+  ],
+  "u": [
+    3.69,
+    5.1,
+    7.02
+  ],
+  "inflation": [
+    1.69,
+    3.62,
+    5.76
+  ],
+  "services": [
+    25.53,
+    59.29,
+    85.11
+  ],
+  "blocked": [
+    0,
+    0.01,
+    1
+  ],
+  "botBills": [
+    60,
+    105.56,
+    132
+  ],
+  "passed": [
+    115,
+    148.27,
+    172
+  ],
+  "crises": [
+    23,
+    39.43,
+    63
+  ],
+  "strategies": [
+    {
+      "name": "Soutien ciblé",
+      "firstSeats": 23.05,
+      "ratio": 85.32,
+      "u": 6.41,
+      "services": 55.59
+    },
+    {
+      "name": "Investissement progressif",
+      "firstSeats": 23.3,
+      "ratio": 87.81,
+      "u": 5.83,
+      "services": 52.38
+    },
+    {
+      "name": "Austérité immédiate",
+      "firstSeats": 25.55,
+      "ratio": 86.28,
+      "u": 7.45,
+      "services": 47.1
+    },
+    {
+      "name": "Compromis de coalition",
+      "firstSeats": 23.5,
+      "ratio": 84.39,
+      "u": 5.96,
+      "services": 64.47
+    },
+    {
+      "name": "Opposition constructive",
+      "firstSeats": 26.9,
+      "ratio": 87.63,
+      "u": 6.07,
+      "services": 58.68
+    }
+  ]
+}

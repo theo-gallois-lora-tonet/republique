@@ -1,0 +1,10 @@
+RÉPUBLIQUE   /   Passage de la V1 à la V2
+
+1. Ouvre dans Antigravity le dossier qui contient ce fichier et build.mjs.
+2. Copie le message ci-dessous dans une nouvelle conversation du projet.
+
+Lis intégralement Mission-Republique-V2.md puis passation/REPRISE-TECHNIQUE.md dans le dossier ouvert. Exécute la mission sur les sources existantes. Commence par vérifier la V1 et ses six sauvegardes de test. Garde intacte la référence V1. Prends les décisions courantes et poursuis le développement jusqu’à une V2 jouable, testée et livrée avec ses sources. Ne publie rien.
+
+Pour jouer à la version originale, ouvre passation/reference-v1/Republique.html dans Chrome.
+Pour lancer la version de travail après sa reconstruction, ouvre dist/index.html.
+Le prompt détaillé est déjà dans ce dossier. Aucun autre téléchargement n’est nécessaire pour le transmettre.

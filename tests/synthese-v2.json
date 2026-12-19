@@ -1,0 +1,228 @@
+{
+  "runs": 100,
+  "quarters": 8000,
+  "elections": 500,
+  "winners": [
+    [
+      "BC",
+      41
+    ],
+    [
+      "AP",
+      39
+    ],
+    [
+      "EC",
+      18
+    ],
+    [
+      "UC",
+      148
+    ],
+    [
+      "PC",
+      63
+    ],
+    [
+      "MP",
+      99
+    ],
+    [
+      "FR",
+      25
+    ],
+    [
+      "LT",
+      62
+    ],
+    [
+      "VN",
+      5
+    ]
+  ],
+  "avgFinalSeats": [
+    [
+      "BC",
+      11.42
+    ],
+    [
+      "AP",
+      10.56
+    ],
+    [
+      "EC",
+      8.84
+    ],
+    [
+      "UC",
+      14.58
+    ],
+    [
+      "PC",
+      12.3
+    ],
+    [
+      "MP",
+      13.58
+    ],
+    [
+      "FR",
+      9.35
+    ],
+    [
+      "LT",
+      11.59
+    ],
+    [
+      "VN",
+      7.78
+    ]
+  ],
+  "eventsSeen": 38,
+  "regionalCrisesAvg": [
+    [
+      "Grand-Val",
+      15.49
+    ],
+    [
+      "Nord",
+      2.24
+    ],
+    [
+      "Azurine",
+      7.93
+    ],
+    [
+      "Plaines",
+      2.97
+    ],
+    [
+      "Hautes-Terres",
+      5.22
+    ],
+    [
+      "Sources",
+      4.74
+    ]
+  ],
+  "percee": {
+    "activeEntry": "12/12",
+    "passiveEntry": "0/12"
+  },
+  "ratio": [
+    62.99,
+    83.74,
+    116.82
+  ],
+  "u": [
+    3.6,
+    5,
+    6.63
+  ],
+  "inflation": [
+    1.66,
+    3.46,
+    5.49
+  ],
+  "services": [
+    32.06,
+    60.5,
+    81.73
+  ],
+  "blocked": [
+    0,
+    0,
+    0
+  ],
+  "coalChanges": [
+    5,
+    6.56,
+    12
+  ],
+  "botBills": [
+    62,
+    103.83,
+    131
+  ],
+  "passed": [
+    118,
+    147.7,
+    171
+  ],
+  "crises": [
+    29,
+    44.22,
+    60
+  ],
+  "strategies": [
+    {
+      "name": "Soutien ciblé",
+      "firstSeats": 14.9,
+      "ratio": 89.97,
+      "u": 6.14,
+      "services": 65.86
+    },
+    {
+      "name": "Investissement progressif",
+      "firstSeats": 11.7,
+      "ratio": 92.33,
+      "u": 5.5,
+      "services": 56.3
+    },
+    {
+      "name": "Austérité immédiate",
+      "firstSeats": 8.6,
+      "ratio": 91.57,
+      "u": 7.8,
+      "services": 46.64
+    },
+    {
+      "name": "Compromis de coalition",
+      "firstSeats": 14,
+      "ratio": 89.75,
+      "u": 6.28,
+      "services": 63.11
+    },
+    {
+      "name": "Opposition constructive",
+      "firstSeats": 17.7,
+      "ratio": 90.8,
+      "u": 5.67,
+      "services": 62.04
+    }
+  ],
+  "difficulties": [
+    {
+      "diff": "decouverte",
+      "govQuarters": 16,
+      "firstSeats": 14.3,
+      "inflation": 3.45,
+      "u": 5.79,
+      "ratio": 88.73
+    },
+    {
+      "diff": "standard",
+      "govQuarters": 16,
+      "firstSeats": 14,
+      "inflation": 3.3,
+      "u": 6.28,
+      "ratio": 89.75
+    },
+    {
+      "diff": "difficile",
+      "govQuarters": 16,
+      "firstSeats": 13.4,
+      "inflation": 3.39,
+      "u": 6.37,
+      "ratio": 90.28
+    },
+    {
+      "diff": "expert",
+      "govQuarters": 16,
+      "firstSeats": 13.4,
+      "inflation": 3.41,
+      "u": 6.49,
+      "ratio": 90.73
+    }
+  ]
+}

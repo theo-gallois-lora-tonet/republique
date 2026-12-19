@@ -1,0 +1,386 @@
+function trustGauge(otherId,compact=false){
+ if(otherId===s.me||!s.parties[otherId])return ''
+ const info=trustInfo(s,otherId,s.me)
+ const arrow=info.trend>0?'↗ +'+info.trend:info.trend<0?'↘ '+info.trend:'→ 0'
+ return `<button type="button" class="tgauge ${compact?'compact':''} tone-${info.tone}" data-a="relDetails ${otherId}" title="Cliquer pour séparer proximité idéologique, confiance et causes datées">
+  <span class="tgTop"><span class="tgLbl">Leur confiance envers vous</span><span class="tgMeta"><b>${info.value}/100</b> · ${info.word} · <em class="tgTrend">${arrow}</em></span></span>
+  <span class="tgBar"><i style="width:${info.value}%"></i></span>
+ </button>`
+}
+
+function chamber(splits=null){
+ const ordered=[...s.parties].filter(p=>p.seats>0).sort((a,b)=>(a.x[0]*3+a.x[1]*1.5+a.x[3]*.7)-(b.x[0]*3+b.x[1]*1.5+b.x[3]*.7))
+ const list=[]
+ for(const p of ordered)for(let n=0;n<p.seats;n++)list.push(p.id)
+ const points=[]
+ ;[12,16,20,24,28].forEach((total,k)=>{
+  const r=64+k*25
+  for(let j=0;j<total;j++){
+   const a=Math.PI*(j+.5)/total
+   points.push({x:180-r*Math.cos(a),y:181-r*Math.sin(a),a})
+  }
+ })
+ let pos=0
+ const dots=points.sort((a,b)=>a.a-b.a).map(({x,y},z)=>{
+  const i=list[z]??0
+  let color=s.parties[i]?.color||'#9aa4ab'
+  if(splits)color=z<splits.yes?'#20816c':z<splits.yes+splits.no?'#ae4152':z<100-splits.away?'#c2984f':'#9aa4ab'
+  return `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="6.8" fill="${color}" ${splits?'':`data-a="profile ${i}"`} style="--j:${pos++%20}"/>`
+ }).join('')
+ return `<div class="chamber ${splits?'reveal':''}"><svg viewBox="0 0 360 189" aria-hidden="true">${dots}</svg><div><b>${splits?splits.yes:you().seats}</b><small>${splits?'pour':'vos sièges'}</small></div></div>`
+}
+
+function seatPanel(){
+ const p=you(),need=Math.max(0,51-p.seats)
+ return panel('L’Assemblée',chamber()+
+  `<div class="legend">${s.parties.map((q,i)=>btn('profile '+i,`<span>${partyName(i,false,true)}<small class="seatSub">${partyStatus(q)}</small></span><b>${q.seats}</b>`,'seat '+(i===s.me?'meSeat':''))).join('')}</div>`+
+  row('Majorité absolue','51 / 100 · '+(p.seats>=51?'Atteinte':p.seats>0?'Manque '+need+' voix':'Hors Assemblée'))+
+  btn('page parliament','Examiner les textes et votes','soft wide'),'Législature en cours · 100 sièges','','hemicycle')
+}
+
+function compactMetrics(){
+ const m=s.m,last=s.last?.old
+ const items=[
+  ['Inflation',pct(m.inflation),last?m.inflation-last.inflation:0,0],
+  ['Chômage',pct(m.unemployment),last?m.unemployment-last.unemployment:0,0],
+  ['Croissance',pct(m.growth),last?m.growth-last.growth:0,1],
+  ['Dette / PIB',pct(debtPct(m)),last?debtPct(m)-debtPct(last):0,0],
+  ['Services',fmt(m.services,0)+'/100',last?m.services-last.services:0,1],
+  ['Tension',fmt(m.tension,0)+'/100',last?m.tension-last.tension:0,0]
+ ]
+ return `<section class="panel metricsPanel"><div class="panelHelp">${infoBtn('indicators','Indicateurs nationaux')}</div>${small('Tableau de bord')}
+  <div class="kpiGrid">${items.map(([k,v,d,pos])=>`<div class="kpiTile"><span>${k}</span><strong>${v}</strong>${last?`<em class="${d*(pos?1:-1)>=0?'good':'bad'}">${signed(d)}</em>`:'<em class="muted">Réf.</em>'}</div>`).join('')}</div>
+  ${btn('page country','Ouvrir économie, population et voisins','soft wide')}</section>`
+}
+
+function inboxBlock(){
+ const items=(s.press?.inbox||[]).filter(x=>x.status==='open'||x.status==='relance')
+ const count=items.length
+ return `<section class="panel inboxPanel"><div class="panelHelp">${infoBtn('inbox','Boîte de réception politique')}</div>
+  ${small('Sollicitations facultatives · 0 PA')}
+  <div class="inboxHead"><h2>Boîte de réception</h2>${chip(count?count+' en attente':'Trimestre calme',count?'':'yes')}</div>
+  ${count?items.map(it=>`<div class="inboxItem ${it.status==='relance'?'urgent':''}">
+   <div><div class="inboxMeta">${chip(it.status==='relance'?'Relance immédiate':it.kind==='interview'?'Interview':it.kind==='question'?'Question surprise':it.kind==='conference'?'Conférence':'Invitation',it.status==='relance'?'no':'')} <small>${esc(it.media)}</small></div>
+   <b>${esc(it.title)}</b><small>${esc(it.context)}</small></div>
+   ${btn('openPress '+it.id,it.status==='relance'?'Répondre à la relance':'Ouvrir','soft')}
+  </div>`).join(''):'<p class="muted">Aucune interpellation presse en attente. Vous pouvez publier une prise de position sur L’Agora ou travailler vos dossiers.</p>'}
+  ${actionsBar(btn('page party 3',ic('mic')+'Presse & L’Agora','soft'))}
+ </section>`
+}
+
+function dossierBrief(){
+ const g=s.gov,p=you(),form=s.phase==='formation',c=s.crisis,e=c?events.find(x=>x.id===c.id):null
+ const br=s.terr?.breval,loc=s.terr?.localChoice
+ const reachable=by(seatedIds(s).filter(i=>i!==s.me),i=>closeness(p,s.parties[i])+(s.parties[i].trust[s.me]??50)/2+s.parties[i].seats*.4).slice(0,3)
+
+ if(form){
+  const need=Math.max(0,51-p.seats)
+  return `<section class="dossierCard">
+   <div class="panelHelp">${infoBtn('coalition','Négocier une majorité')}</div>
+   ${small('Dossier prioritaire · Consultations présidentielles')}
+   <h2>${p.seats>=51?'Former votre gouvernement majoritaire':p.seats>0?`Bâtir une majorité (${need} voix à trouver)`:'Hors Assemblée : préparer la percée'}</h2>
+   <div class="q4Grid">
+    <div><span class="qLbl">Situation & compétence</span><p>${p.seats>=51?`Avec ${p.seats} sièges, vous pouvez gouverner seul ou ouvrir un pacte.`:p.seats>0?`Vous dirigez <b>${esc(p.name)}</b> (${p.seats} sièges · ${partyStatus(p)}). L’investiture exige <b>51 oui</b> à l’Assemblée.`:`Votre mouvement compte <b>0 siège</b> : vous ne pouvez ni investir un cabinet ni voter en séance, mais vous agissez sur le terrain.`}</p></div>
+    <div><span class="qLbl">Partenaires accessibles</span><p>${p.seats>0&&reachable.length?reachable.map(i=>`${partyName(i,true)} (${s.parties[i].seats} s. · conf. ${Math.round(s.parties[i].trust[s.me])}/100)`).join(' · '):'Construisez votre base électorale pour atteindre 4 % aux prochaines législatives.'}</p></div>
+    <div><span class="qLbl">Coût & échéance</span><p>Premier envoi d’offre : <b>1 PA</b> (jusqu’à 3 tours). Réponses, contre-offres et vote d’investiture sont <b>gratuits</b>.</p></div>
+    <div><span class="qLbl">Si vous refusez ou reportez</span><p>${s.rival?`${esc(s.parties[s.rival.pm].name)} peut tenter une coalition concurrente (${seats(s,allies(s.rival))} voix).`:'Sans majorité, le pays reste en affaires courantes (urgences financées par redéploiement uniquement).'}</p></div>
+   </div>
+   ${p.seats>0?actionsBar(btn('deal',ic('vote')+'Négocier un accord','primary'),btn('oppose','Passer dans l’opposition','paper'),reachable.length?btn('profile '+reachable[0],'Examiner '+s.parties[reachable[0]].tag,'soft'):''):actionsBar(btn('oppose','Entrer en action hors Assemblée','primary'))}
+  </section>`
+ }
+
+ // Si le dossier Bréval est actif et non arbitré, le mettre en avant ou relié au dossier
+ if(br&&br.stage>=1&&!br.resolved&&br.stance===null){
+  const promised=hasBrevalPromise(s)
+  return `<section class="dossierCard">
+   <div class="panelHelp">${infoBtn('dossier','Comprendre ce dossier')}</div>
+   ${small('Dossier prioritaire · Bassin du Nord · Bréval · Étape '+br.stage+'/4')}
+   <h2>Aciéries de Bréval · 1 450 emplois menacés</h2>
+   <div class="q4Grid">
+    <div><span class="qLbl">Qui demande quoi & compétence</span><p><b>FerroNord SA</b> envisage la fermeture de deux lignes à <b>Bréval</b> (aucun licenciement effectif à ce stade). Les salariés réclament des garanties ; toute aide budgétaire exige une loi votée par l’Assemblée.</p></div>
+    <div><span class="qLbl">Origine & promesse</span><p>Dossier territorial et industriel. ${promised?'<b>Attention :</b> vous avez pris un engagement public sur ces emplois ; la presse vous demandera des comptes.':'Aucune promesse préalable enregistrée sur Bréval.'}</p></div>
+    <div><span class="qLbl">Actions & coût</span><p>Se déplacer, défendre une commande rail, proposer une reconversion ou refuser l’aide : <b>1 PA</b>. En opposition, vous faites pression sans engager directement le Trésor. Résultat FerroNord au <b>${date(br.resolveAt)}</b>.</p></div>
+    <div><span class="qLbl">Réactions & inaction</span><p>Le refus d’aide ou l’inaction renforcent la mobilisation syndicale et exposent les 2 lignes à la fermeture ; une loi avec clause emploi consolide le maintien mais coûte des crédits.</p></div>
+   </div>
+   ${actionsBar(btn('openBreval',ic('map')+'Arbitrer le dossier de Bréval','primary'),btn('jumpRegion 1','Voir Bréval sur la carte','paper'),e&&c.answer===null?btn('crisis','Voir aussi : '+e.title,'soft'):'')}
+  </section>`
+ }
+
+ if(e){
+  const regName=e.region>=0?REGION_DATA[e.region].name:'Tout le pays'
+  const compTxt=e.competence==='locale'?'Compétence communale (subvention, norme ou médiation)':e.competence==='mixte'?'Compétence partagée État / collectivités':'Compétence nationale'
+  return `<section class="dossierCard">
+   <div class="panelHelp">${infoBtn('dossier','Lire un dossier')}</div>
+   ${small('Dossier du trimestre · '+esc(e.actor)+(e.step?' · Étape '+e.step:'')+' · '+regName)}
+   <h2>${esc(e.title)}</h2>
+   <p class="dossierLead">${esc(e.text)} ${c.extra?'<b>'+esc(c.extra)+'</b>':''}</p>
+   <div class="q4Grid">
+    <div><span class="qLbl">Compétence & rôle</span><p>${compTxt}. Vous agissez comme <b>${s.gov?.pm===s.me?'Premier ministre':inPower(s)?'membre de la majorité':p.seats>0?'opposition parlementaire (influence publique)':'mouvement hors Assemblée'}</b>.</p></div>
+    <div><span class="qLbl">Statut & échéance</span><p>${c.answer!==null?'<b>Réponse enregistrée :</b> '+esc(e.actions[c.answer][0]):'En attente d’arbitrage avant la clôture de '+date(s.t)+'.'}</p></div>
+    <div><span class="qLbl">Coût & options</span><p>Arbitrer ce dossier coûte <b>1 PA</b> (0 M C du parti). Vous pouvez aussi préparer une loi pérenne ou laisser passer.</p></div>
+    <div><span class="qLbl">Si vous ne répondez pas</span><p>${inPower(s)?'Sans réponse, la tension sociale augmente (+1,5 pt) et le dossier évolue sans votre arbitrage.':'Le gouvernement peut trancher seul à la clôture ; votre silence laisse l’initiative à la majorité.'}</p></div>
+   </div>
+   ${actionsBar(
+    btn('crisis',c.answer!==null?'Relire votre arbitrage':'Ouvrir et arbitrer le dossier','primary'),
+    e.region>=0?btn('jumpRegion '+e.region,ic('map')+'Voir '+regName,'paper'):'',
+    p.seats>0?btn('page parliament 1','Rechercher une loi','soft'):btn('page party 1','Actions hors Assemblée','soft')
+   )}
+  </section>`
+ }
+
+ if(loc&&!loc.done){
+  return `<section class="dossierCard">
+   <div class="panelHelp">${infoBtn('dossier','Arbitrage territorial')}</div>
+   ${small('Opportunité territoriale · '+esc(loc.actor)+' · '+REGION_DATA[loc.region].name)}
+   <h2>${esc(loc.title)}</h2>
+   <p class="dossierLead">${esc(loc.text)}</p>
+   ${actionsBar(btn('openLocal',ic('map')+'Arbitrer ce projet territorial','primary'),btn('jumpRegion '+loc.region,'Voir la carte','paper'))}
+  </section>`
+ }
+
+ return `<section class="dossierCard calm">
+  <div class="panelHelp">${infoBtn('bureau','Trimestre d’initiative')}</div>
+  ${small('Trimestre ordinaire · '+date(s.t))}
+  <h2>${inPower(s)?'Conduire le programme de la majorité':p.seats>0?'Construire l’alternance':'Développer votre mouvement hors Assemblée'}</h2>
+  <p class="dossierLead">${inPower(s)?'Aucune urgence immédiate ne bloque le trimestre : c’est le moment d’avancer sur vos engagements de coalition, le budget ou un chantier territorial.':p.seats>0?'Déposez une contre-proposition, ouvrez une commission de contrôle, contestez un vote ou nouez des médiations.':'Recrutez dans vos régions prioritaires, publiez votre programme et intervenez sur L’Agora pour préparer les législatives.'}</p>
+  ${actionsBar(p.seats>0?btn('page parliament 1','Rechercher une mesure','primary'):btn('page party 1','Recruter & faire campagne','primary'),btn('page country 2',ic('map')+'Explorer la carte d’Astrée','paper'))}
+ </section>`
+}
+
+function roleQuickActions(){
+ const p=you(),g=s.gov,a=s.phase==='action'
+ const items=[]
+ if(g?.pm===s.me){
+  if((s.budgetYear<Math.floor(s.t/4)||s.provisional)&&!s.budget)items.push(btn('page gov 1',ic('coin')+'Arbitrer le budget annuel','reminder urgentRem'))
+  items.push(btn('page parliament 1',ic('search')+'Déposer un texte de majorité','soft'))
+  items.push(btn('page gov',ic('gov')+'Suivre les engagements de coalition','soft'))
+ }else if(inPower(s)){
+  items.push(btn('page parliament 1',ic('search')+'Déposer un texte (1 PA)','soft'))
+  items.push(btn('page gov',ic('gov')+'Vérifier les engagements communs','soft'))
+  items.push(btn('page party 2',ic('party')+'Relations avec les partenaires','soft'))
+ }else if(p.seats>0){
+  items.push(btn('page parliament 1',ic('search')+'Déposer une alternative (1 PA)','soft'))
+  if(g)items.push(btn('page gov',ic('parliament')+'Commission ou censure constructive','soft'))
+  items.push(btn('page party 1',ic('flag')+'Campagne & critique de votes','soft'))
+ }else{
+  // 0 siège : actions hors Assemblée bien distinctes
+  items.push(btn('recruit '+(p.homeRegion||0),ic('plus')+'Recruter en '+REGION_DATA[p.homeRegion||0].short+' · 0,6 M C · 1 PA','primary',!a||p.ap<1||p.money<.6?'Indisponible':''))
+  items.push(btn('petition '+(p.homeRegion||0),ic('flag')+'Pétition citoyenne · 1 PA','soft',!a||p.ap<1?'Indisponible':''))
+  items.push(btn('page party 3',ic('mic')+'Parler sur L’Agora','soft'))
+  items.push(btn('page party 2',ic('party')+'Nouer des liens politiques','soft'))
+ }
+ if(s.crisis?.id==='panier')items.push(btn('compare',ic('price')+'Comparer Chèque vs TVA','reminder'))
+ if(canDissolve(s)&&s.president===s.me)items.push(btn('dissolve','Convoquer des législatives anticipées','reminder urgentRem'))
+ if(s.terr?.localChoice&&!s.terr.localChoice.done)items.push(btn('openLocal',ic('map')+'Projet : '+s.terr.localChoice.title,'reminder'))
+ return `<div class="roleActions"><div class="eyebrow">Actions adaptées à votre rôle (${s.gov?.pm===s.me?'Premier ministre':inPower(s)?'Ministre':p.seats>0?partyStatus(p):'Fondateur · 0 siège'})</div><div class="btns">${items.join('')}</div></div>`
+}
+
+function desk(){
+ const g=s.gov,p=you(),pm=g?.pm,need=Math.max(0,51-p.seats)
+ const activeAlert=s.terr?.regions?.find(r=>r.alert)
+ const nextPledge=inPower(s)?g?.pledges?.find(q=>q.status==='ouvert'):null
+ const ribbon=`<section class="situationRibbon">
+  <div class="ribCol">
+   <span class="ribK">Votre parti</span>
+   <strong>${partyName(s.me,false,true)}</strong>
+   <small>${p.seats} / 100 sièges · ${partyStatus(p)} ${p.seats>0&&p.seats<51?`· <b>manque ${need} voix</b>`:''}</small>
+  </div>
+  <div class="ribCol">
+   <span class="ribK">Gouvernement</span>
+   <strong>${g?esc(s.parties[pm].leader)+' ('+esc(s.parties[pm].tag)+')':'Affaires courantes'}</strong>
+   <small>${g?seats(s,allies(g))+' soutiens · '+g.members.map(i=>s.parties[i].tag).join(', '):'Aucune majorité investie'}</small>
+  </div>
+  <div class="ribCol">
+   <span class="ribK">Intention de vote</span>
+   <strong>${pct(s.poll.pct[s.me])} <small class="muted">(± ${fmt(diffSpec(s).pollErr)} pt)</small></strong>
+   <small>Crédibilité ${fmt(p.cred,0)}/100 · Trésorerie ${fmt(p.money,2)} M C</small>
+  </div>
+  <div class="ribCol">
+   <span class="ribK">Échéance prioritaire</span>
+   <strong>${s.phase==='formation'?'Investiture':nextPledge?policies[nextPledge.id].title:p.seats===0?'Objectif 4 % · Législatives':'Législatives'}</strong>
+   <small>${s.phase==='formation'?'Consultations ouvertes':nextPledge?'Avant '+date(nextPledge.due):date(s.leg-1)+' ('+(s.leg-s.t)+' trim.)'}</small>
+  </div>
+ </section>`
+
+ const timeline=`<section class="panel timelinePanel"><div class="panelHelp">${infoBtn('bureau','Calendrier institutionnel')}</div>
+  <div class="tlHead">${small('Agenda & échéances')}<h3>${date(s.t)}</h3></div>
+  ${row('Législatives',date(s.leg-1)+' ('+(s.leg-s.t)+' trim.)')}
+  ${row('Présidentielle',date(s.pres-1)+' ('+(s.pres-s.t)+' trim.)')}
+  ${g&&nextPledge?row('Prochain engagement',policies[nextPledge.id].title+' · '+date(nextPledge.due)):''}
+  ${row('Textes en file d’attente',s.queue.length+' texte(s)')}
+  ${row('Lois / chantiers actifs',s.laws.length+' en cours · '+s.pending.length+' promulguée(s)')}
+  ${btn('page parliament','Voir l’hémicycle et la file','soft wide')}
+ </section>`
+
+ const mapJournalCard=`<section class="panel quickGeoPanel">
+  ${small('Territoires & presse')}
+  ${activeAlert?`<div class="geoAlert"><div><b>${esc(activeAlert.alert.title)}</b><small>${esc(REGION_DATA[activeAlert.id].name)} · ${esc(activeAlert.alert.actor)}</small></div>${btn('jumpRegion '+activeAlert.id,'Inspecter','soft')}</div>`:`<p class="muted">Aucune alerte territoriale critique en cours.</p>`}
+  <div class="miniNews">${s.news.slice(0,2).map(n=>`<div class="miniNewsItem"><small>${date(n.t)} · ${esc(n.type)}</small><b>${esc(n.title)}</b></div>`).join('')}</div>
+  ${actionsBar(btn('page country 2',ic('map')+'Carte d’Astrée','soft'),btn('page journal',ic('journal')+'Le Courrier','soft'))}
+ </section>`
+
+ return stack(
+  ribbon+
+  `<div class="deskLayout">
+   <div class="deskMain">${dossierBrief()}${roleQuickActions()}${inboxBlock()}</div>
+   <div class="deskSide">${timeline}${compactMetrics()}${mapJournalCard}</div>
+  </div>`
+ )
+}
+
+// --- Sélecteur unifié de mesures (Catalogue, Accords de coalition, Contre-offres, Programme électoral) ---
+function measureCostLabel(p){
+ const unit=p.once?'Md C · versement unique':'Md C / an'
+ const dur=p.once?'':p.life?' · '+p.life+' trim.':' · pérenne'
+ const sign=p.cost<0?'Recette +'+fmt(Math.abs(p.cost))+' Md C / an'+dur:fmt(p.cost)+' '+unit+dur
+ return sign
+}
+
+function measurePicker(ctx){
+ // ctx: { mode: 'catalog'|'deal'|'program', selected?: string[], replaceIdx?: number }
+ const mode=ctx.mode||'catalog',sel=ctx.selected||[]
+ const list=searchPolicies(mSearch,mArea,mTag)
+ const quickTags=[['','Tout'],['urgent','Urgences'],['recette','Recettes'],['chantier','Chantiers'],['territoire','Territoires'],['migration','Migration']]
+ const selectedBar=mode!=='catalog'?`<div class="selectedBox">
+  <div class="eyebrow">Engagements retenus (${sel.length} / 3) · filtrer et lire reste gratuit</div>
+  <div class="selSlots">${sel.map((id,idx)=>{
+   const p=policies[id]
+   const dup=sel.indexOf(id)!==idx
+   const conflict=p?.conflict&&sel.includes(p.conflict)
+   return `<div class="selSlot ${pickerTarget===idx?'activeSlot':''} ${dup||conflict?'badSlot':''}">
+    <div><small>Engagement ${idx+1}</small><b>${p?esc(p.title):'—'}</b>${dup?'<em class="bad">Doublon</em>':conflict?'<em class="bad">Incompatible avec '+esc(policies[p.conflict].title)+'</em>':''}</div>
+    ${btn('pickSlot '+idx,pickerTarget===idx?'Remplacement actif':'Remplacer','soft')}
+   </div>`
+  }).join('')}</div>
+ </div>`:''
+
+ return `<div class="pickerWrap">
+  ${selectedBar}
+  <div class="pickerBar">
+   <label class="searchField">${ic('search',17)}<input type="search" data-k="msearch" value="${esc(mSearch)}" placeholder="Rechercher : hopital, écologie, redistribution, migration, Bréval…" aria-label="Rechercher une mesure"></label>
+   ${mode!=='catalog'?infoBtn('picker','Aide sur la recherche'):''}
+  </div>
+  <div class="chipRow">${quickTags.map(([k,lbl])=>btn('mtag '+k,lbl,'chipBtn '+(mTag===k?'on':''))).join('')}</div>
+  <div class="chipRow areasRow">${btn('marea -1','Tous les domaines ('+Object.keys(policies).length+')','chipBtn '+(mArea===-1?'on':''))}${areas.map((a,i)=>btn('marea '+i,a,'chipBtn '+(mArea===i?'on':''))).join('')}</div>
+  <div class="pickerCount">${list.length} mesure${list.length>1?'s':''} trouvée${list.length>1?'s':''} ${mSearch||mArea>=0||mTag?btn('mclear','Effacer les filtres','text'):''}</div>
+  <div class="measureList">${list.map(p=>{
+   const inLaw=s.laws.some(l=>l.id===p.id),inPending=s.pending.some(l=>l.id===p.id)
+   const isSel=sel.includes(p.id)
+   const conflictSel=p.conflict&&sel.includes(p.conflict)
+   const issue=mode==='catalog'?billIssue(s,draft(p.id,s.me,{fund:p.cost<=0?0:s.provisional||!s.gov?2:0})):''
+   const zoneNames=p.zones.length===6?'National':p.zones.map(z=>REGION_DATA[z].short).join(', ')
+   let actionHtml=''
+   if(mode==='catalog'){
+    actionHtml=actionsBar(
+     btn('law '+p.id,inLaw?'Modifier / abroger':'Étudier & simuler','primary'),
+     p.zones.length<6?btn('showZones '+p.id,ic('map')+'Carte','soft'):''
+    )
+   }else{
+    const slot=pickerTarget??0
+    actionHtml=isSel?chip('Retenu','yes'):btn('chooseMeasure '+p.id+' '+slot,conflictSel?'Incompatible':'Choisir pour #'+(slot+1),'soft',conflictSel?'Incompatible avec '+policies[p.conflict].title:'')
+   }
+   return `<div class="measureRow ${isSel?'isSelected':''}">
+    <div class="measureInfo">
+     <div class="measureHead"><strong>${esc(p.title)}</strong>${chip(areas[p.area])}${inLaw?chip('En vigueur','yes'):inPending?chip('Promulguée'):''}${p.revision?chip('67 voix'):''}${p.risky?chip('Libertés / Cour','no'):''}</div>
+     <p>${esc(p.desc)}</p>
+     <div class="measureFacts">
+      <span><b>Coût :</b> ${measureCostLabel(p)}</span>
+      <span><b>Bénéficiaires :</b> ${groups[p.focus]}</span>
+      <span><b>Délai :</b> ${p.lag?p.lag+' trim. travaux':'Immédiat'}${p.lag>1?' (+1 trim. prép.)':''}</span>
+      <span><b>Zone :</b> ${zoneNames}</span>
+     </div>
+     ${issue?`<small class="block">Indisponible actuellement : ${esc(issue)}</small>`:''}
+    </div>
+    <div class="measureAct">${actionHtml}</div>
+   </div>`
+  }).join('')||note('Aucune mesure ne correspond à cette recherche. Essayez « hopital », « écologie », « redistribution » ou « migration ».')}</div>
+ </div>`
+}
+
+function proposalDetails(o){
+ const e=endorsement(s,o)
+ return `<div class="dealcount"><b>${e.n}</b> voix favorables sur 100 &nbsp; ${chip(e.n>=51&&e.ok?'Majorité atteinte':'Accord incomplet',e.n>=51&&e.ok?'yes':'no')}</div>
+ ${row('Premier ministre',esc(s.parties[o.pm].leader))}${row('Cabinet',o.members.map(i=>partyName(i,true)).join(' '))}
+ ${o.outside.length?row('Soutien extérieur',o.outside.map(i=>partyName(i,true)).join(' ')):''}
+ <p><b>Engagements :</b> ${o.program.map(id=>policies[id].title).join(' · ')}</p>
+ <p class="muted">${frames[o.frame]} · ${o.term} trimestres · ${o.method?'médiation':'vote interne'}</p>
+ ${e.responses.map(r=>`<div class="response"><b>${partyName(r.i,true)} · ${r.ok?'Accord':'Refus'}</b><small>${esc(r.why)}</small>${r.i!==s.me?trustGauge(r.i,true):''}</div>`).join('')}`
+}
+
+function dealForm(){
+ const o=edit
+ if(!o)return '<p>Sans siège à l’Assemblée, votre mouvement prépare les prochaines législatives hors séance.</p>'+btn('oppose','Entrer en action hors Assemblée','primary')
+ const e=endorsement(s,o),sameDeal=s.drafted&&same(o,s.offer)
+ const members=o.members,valid=unique(o.program)
+ const other=s.draftOffer&&sameDeal&&!same(s.draftOffer,o)
+ return `<div class="dealgrid"><div>
+ ${small('Composition du cabinet · '+s.round+' / 3 offres envoyées')}
+ ${s.parties.map((p,i)=>i===s.me||!p.seats?'':`<div class="partnerPick">
+  ${field('role'+i,partyName(i,false,true)+' · '+p.seats+' sièges',['Hors accord','Au gouvernement','Soutien extérieur (confiance & budget)'],members.includes(i)?1:o.outside.includes(i)?2:0)}
+  ${trustGauge(i,true)}
+ </div>`).join('')}
+ <details><summary>Portefeuilles et méthode d’arbitrage</summary>
+ ${ministries.map((m,i)=>i===0?row(m,partyName(o.pm,true)):field('job'+i,m,members.map(k=>s.parties[k].name),o.jobs[i],members)).join('')}
+ ${field('method','Désaccord interne',['Vote interne','Médiation'],o.method)}</details>
+ <details open><summary>Ligne budgétaire et durée du pacte</summary>
+ ${field('frame','Ligne budgétaire',frames,o.frame)}${field('term','Dernière échéance',['4 trimestres','6 trimestres','8 trimestres'],o.term,[4,6,8])}</details>
+ </div><div>${proposalDetails(o)}
+ ${note('Chaque partenaire doit consentir. Un soutien extérieur reste libre sur les lois ordinaires. Filtrer ou modifier l’offre reste gratuit jusqu’à l’envoi.')}
+ ${valid?'':note('Choisissez trois engagements différents.',true)}
+ ${other?btn('counter','Étudier la contre-offre','soft wide'):''}
+ ${sameDeal&&e.ok?btn('invest 0','Soumettre à l’investiture (gratuit)','primary wide'):s.round<3?pa('negotiate','Transmettre l’offre',s.round?0:1,'primary wide',valid?'':'Engagements en double.'):note('Les trois tours de négociation sont épuisés. Les autres candidatures restent ouvertes.')}
+ ${s.invite?btn('invite','Étudier une autre coalition','soft wide'):''}${btn('oppose','Passer dans l’opposition','text wide')}
+ ${btn('delay','Reporter les consultations','text wide')}
+ </div></div>
+ <div class="dealPicker"><h3>Choisir les trois engagements du programme commun</h3>${measurePicker({mode:'deal',selected:o.program})}</div>`
+}
+
+function policyEditor(amend=false){
+ const b=edit,p=policies[b.id],z=terms(s,b),old=s.laws.find(l=>l.id===b.id),a=division(s,b),reason=billIssue(s,b,amend)
+ const base=amend?s.agenda[0]:null
+ const ds=amend?division(s,b,0,base):null
+ const canClause=CLAUSE_ELIGIBLE.includes(b.id)
+ const fields=b.repeal?'':`<div class="form two">${field('scale',b.id==='tva'?'Baisse en points':'Montant ou intensité',b.id==='tva'?['1 point','2 points','3 points']:['Ciblé · 50 %','Référence · 100 %','Renforcé · 150 %'],b.scale)}
+ ${p.cost>0?field('fund','Financement',funds,b.fund):''}
+ ${field('wait','Prise d’effet',['Trimestre suivant','Dans deux trimestres'],b.wait)}
+ ${p.life&&!p.once?field('extra','Durée',[p.life+' trimestres',(p.life+2)+' trimestres'],b.extra,[0,2]):''}
+ ${canClause?field('clause','Garantie sociale / emploi',clauses,b.clause||0):''}</div>`
+ return `<p>${esc(p.desc)}</p>${p.lag>1&&!amend?note('Un trimestre de préparation avant le vote. Le délai des travaux commence ensuite à la date d’effet.'):''}<div class="dealgrid"><div>
+ ${old&&!amend?field('repeal','Procédure',['Modifier ou prolonger','Abroger'],+b.repeal):''}${fields}
+ ${row('Effet au plus tôt',date(z.start+(p.lag>1&&!amend?1:0)))}
+ ${row('Zones concernées',p.zones.length===6?'Tout le pays':p.zones.map(k=>REGION_DATA[k].name).join(', '))}
+ ${b.repeal?note('Arrêt des flux futurs. Le passé budgétaire reste acquis.'):`${row('Ce trimestre',money(0))}${row(p.once?'Versement unique':'Coût brut par trimestre',money(z.gross))}${!p.once?row('Année pleine',money(z.full)):''}${row('Coût net estimé par versement',money(z.net))}
+ <p class="muted">${p.rebate?'Le remboursement représente 58 % du prélèvement brut. ':''}${b.clause?'La clause de maintien de l’emploi majore le coût de 12 % mais sécurise les postes (notamment à Bréval). ':''}${b.fund===1?'Contribution temporaire alignée sur la durée du texte.':b.fund===2?'Réduction de crédits de services. Le solde éventuel est emprunté.':z.net>0?'Le Trésor emprunte le coût net.':'Le rendement dépend de l’assiette fiscale.'}</p>`}
+ ${p.zones.length<6?btn('showZones '+p.id,ic('map')+'Voir les zones d’effet sur la carte','soft wide'):''}
+ </div><div>
+ <div class="eyebrow">Vote final estimé · votre voix pour ${infoBtn('voteRule','Règle du vote')}</div>
+ ${supportTable(a)}
+ ${ds?note('Amendement estimé · '+ds.yes+' pour, '+ds.no+' contre.'):''}
+ </div></div>
+ ${note(b.repeal?'Les bénéficiaires actuels perdent le dispositif.':`Priorité · ${groups[p.focus]}. ${p.lag?'Travaux pendant '+p.lag+' trimestres avant les premiers résultats. Capacité mobilisée · '+p.admin+' unités.':'Effets dès la prise d’effet.'} ${effectWords(p,b)} ${p.life?'Extinction après '+z.dur+' trim.':'En vigueur jusqu’à abrogation.'} ${p.risky?'Contrôle indépendant requis à pleine intensité.':''}`)}
+ ${p.conflict?'<p>Incompatible avec '+policies[p.conflict].title+'.</p>':''}
+ ${amend?pa('amend','Soumettre l’amendement',0,'primary wide',reason||same(params(b),params(base))&&'Modifiez un paramètre.'):s.phase==='formation'?btn('deal','Former le gouvernement','primary wide'):s.phase==='action'?pa('file',b.repeal?'Déposer l’abrogation':'Déposer le texte',1,'primary wide',reason):''}`
+}
+
+function effectWords(p,b){
+ const map={aid:'Revenu des bénéficiaires en hausse (risque de pression sur les prix).',price:'Répercussion partielle sur les prix.',wage:'Accord conditionné à la confiance et aux marges.',audit:'Recettes incertaines après contrôle.',migrationWork:'Renforce la population active sur les métiers en tension.',migrationStudy:'Attire étudiants et chercheurs.',migrationAsylum:'Accélère l’instruction des titres.',migrationBorder:'Renforce le contrôle frontalier.',integration:'Accélère l’accès à l’emploi et la cohésion.'}
+ return Object.entries(p.fx).map(([k,v])=>map[k]||effects[k]+(v>0?' en hausse.':' en baisse.')).join(' ')
+}
+
+function supportTable(v){
+ return `<div class="totals"><b>${v.yes} pour</b><b>${v.no} contre</b><b>${v.abstain} abst.</b></div>
+ ${s.parties.filter(p=>p.seats>0).map(p=>`<details class="voteRow"><summary>${partyName(p.id,true)} · ${p.seats} <span>${choices[v.ballots[p.id]]}</span></summary><p>${esc(v.reasons[p.id]||'Vote du groupe')}${v.rebels?.[p.id]?' · '+v.rebels[p.id]+' dissidents s’abstiennent.':''}</p>${p.id!==s.me?trustGauge(p.id,true):''}</details>`).join('')}`
+}
+
+function tabs(list){
+ return '<div class="tabs" role="tablist">'+list.map((x,i)=>btn('tab '+i,x,'tab '+(sub===i?'on':''))).join('')+'</div>'
+}
+
+function parliamentView(){
+ const queue=s.queue.map(b=>`<div class="item"><div><b>${partyName(b.actor,true)} · ${esc(billTitle(b))}</b><small>Éligible dès ${date(b.ready)} · ${funds[b.fund]}</small></div>${b.actor===s.me&&s.phase==='action'?actionsBar(btn('pact '+b.id,'Négocier soutien'),btn('drop '+b.id,'Retirer','text')):''}</div>`).join('')
+ if(!sub)return tabs(['Hémicycle','Rechercher une mesure','Scrutins'])+pairs(seatPanel(),stack(panel('Ordre du jour',queue||'<p>Aucun texte en file. Recherchez une mesure pour déposer un projet.</p>','Session · '+date(s.t),'','voteRule')+panel('Règles d’initiative et groupes',`<p>Un parti forme un <b>groupe parlementaire</b> à partir de <b>5 députés</b> (priorité d’ordre du jour). Les élus de 1 à 4 sièges siègent comme non-inscrits ; à 0 siège, aucune loi ne peut être déposée ni votée.</p><p>Un créneau gouvernemental, un d’opposition, une révision (67 voix), le budget et une censure (51 voix) au maximum par trimestre.</p>
+ ${s.parties.filter(p=>rebels(p,{})).map(p=>note(esc(p.tag)+' · '+rebels(p,{})+' députés pourraient s’abstenir sur un vote favorable.',true)).join('')}
+ ${btn('tab 1',ic('search')+'Explorer et rechercher les 54 mesures','primary')}`,'','','hemicycle')))
+ if(sub===2)return tabs(['Hémicycle','Rechercher une mesure','Scrutins'])+panel('Registre des votes',s.votes.map((v,i)=>`<div class="item"><div><b>${esc(v.title)}</b><small>${date(v.t)} · ${v.yes} pour · ${v.no} contre · ${v.abstain} abst.</small></div>${btn('voteDetails '+i,v.pass?'Adopté':'Rejeté',v.pass?'green':'red')}</div>`).join('')||'Aucun scrutin enregistré.','','','voteRule')
+ return tabs(['Hémicycle','Rechercher une mesure','Scrutins'])+panel('Catalogue et recherche de mesures',measurePicker({mode:'catalog'}),Object.keys(policies).length+' mesures · 13 domaines · recherche gratuite','','picker')
+}

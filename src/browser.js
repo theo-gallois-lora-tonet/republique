@@ -1,0 +1,502 @@
+const key='astree.v3.',legacyKey='astree.v2.',slots=['auto','a','b','c','prev']
+let popup='',notifyTimer,lastInfoTrigger=null
+
+function load(k,prefix=key){try{return JSON.parse(localStorage.getItem(prefix+k))}catch{return null}}
+function storeLocal(k,obj){
+ try{localStorage.setItem(key+k,JSON.stringify(obj));return true}
+ catch{localError='Stockage local indisponible ou plein. Exportez votre partie dans Sauvegardes.';return false}
+}
+function save(k='auto',name='Automatique'){return s&&storeLocal(k,{name,party:you().name,t:s.t,phase:s.phase,data:pack(s)})}
+function notify(text){
+ const t=$('#toast');if(!t)return;t.textContent=text;t.classList.add('show');clearTimeout(notifyTimer);notifyTimer=setTimeout(()=>t.classList.remove('show'),3800)
+}
+let audioCtx
+function sound(){
+ if(!settings.sound||!window.AudioContext)return
+ try{
+  const c=audioCtx??=new AudioContext(),osc=c.createOscillator(),gain=c.createGain(),now=c.currentTime
+  osc.connect(gain);gain.connect(c.destination);osc.frequency.value=523
+  gain.gain.setValueAtTime(settings.volume*.001,now);gain.gain.exponentialRampToValueAtTime(.00001,now+.14);osc.start();osc.stop(now+.15)
+ }catch{}
+}
+function closeInfo(){
+ if(!helpPop)return
+ helpPop.hidden=true;helpPop.innerHTML=''
+ if(lastInfoTrigger&&document.contains(lastInfoTrigger))lastInfoTrigger.focus({preventScroll:true})
+ lastInfoTrigger=null
+}
+function openInfo(helpKey,trigger=null){
+ const h=dynamicHelpContent(helpKey)
+ if(!helpPop)return
+ lastInfoTrigger=trigger||document.activeElement
+ helpPop.innerHTML=`<div class="hpHead"><strong>${esc(h.title)}</strong>${btn('closeInfo','×','icon smallIcon')}</div>
+  <p>${esc(h.short)}</p>
+  ${h.example?`<p class="hpEx">${esc(h.example)}</p>`:''}
+  ${h.detail?`<details><summary>En savoir plus</summary><p>${h.detail}</p></details>`:''}`
+ helpPop.hidden=false
+ helpPop.querySelector('button')?.focus({preventScroll:true})
+}
+function render(reset=true){
+ closeInfo()
+ document.documentElement.style.fontSize=100*settings.size+'%'
+ document.documentElement.classList.toggle('still',settings.reduced)
+ document.documentElement.classList.toggle('fast',settings.fast)
+ root.innerHTML=page==='home'?homeScreen():page==='setup'?setupScreen():layout()
+ if(reset){window.scrollTo(0,0);const h=root.querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
+}
+function close(){closeInfo();if(modal.open)modal.close();modal.innerHTML='';popup='';pickerTarget=null}
+function show(title,html,wide=false){
+ closeInfo()
+ const prev=modal.open?modal.scrollTop:0
+ modal.className=wide?'big':''
+ modal.innerHTML=`<div class="modalhead"><h2 id="dlgTitle">${title}</h2>${iconBtn('close','close','Fermer')}</div><div class="modalbody">${html}</div><div id="msg" role="alert"></div>`
+ modal.setAttribute('aria-labelledby','dlgTitle')
+ if(!modal.open)modal.showModal()
+ modal.scrollTop=prev
+}
+function savesScreen(){
+ const v1Slots=['auto','a','b','c'].map((k,j)=>{const a=load(k,legacyKey);return a?{k,j,a}:null}).filter(Boolean)
+ show('Sauvegardes (V2 · reprise V1 prise en charge)',`<p>Les sauvegardes locales dépendent du navigateur et de l’appareil. Exportez un fichier JSON pour transférer une partie.</p>
+ ${s?input('saveName','Nom de la sauvegarde',you().tag+' · '+date(s.t)):''}
+ ${slots.map((k,j)=>{
+  const a=load(k)
+  return `<div class="item"><div><b>${['Automatique','Emplacement I','Emplacement II','Emplacement III','Partie précédente'][j]} · ${esc(a?.name||'Libre')}</b>${a?`<small>${esc(a.party)} · ${date(a.t)} · ${esc(a.phase)}</small>`:''}</div>${actionsBar(a?btn('load '+k,'Charger'):'',s&&j>0&&j<4?btn('save '+k,a?'Remplacer':'Enregistrer','primary'):'')}</div>`
+ }).join('')}
+ ${v1Slots.length?`<details><summary>Anciennes sauvegardes V1 détectées (${v1Slots.length}) · migration sans écrasement</summary>${v1Slots.map(({k,a})=>`<div class="item"><div><b>V1 · ${esc(a.name||k)}</b><small>${esc(a.party)} · ${date(a.t)} · ${esc(a.phase)}</small></div>${btn('loadV1 '+k,'Migrer vers V2','soft')}</div>`).join('')}</details>`:''}
+ ${actionsBar(s?btn('export','Exporter en JSON','primary'):'',btn('import','Importer un fichier JSON (V1 ou V2)'))}<input type="file" id="importer" hidden accept=".json,application/json">
+ ${localError?note(localError,true):''}`)
+}
+function restore(source){
+ const fresh=unpack(source)
+ if(s&&!save('prev','Avant chargement')&&!confirm('Stockage local indisponible. Remplacer la partie en mémoire ?'))return
+ s=fresh;save();goto('bureau');notify(fresh.v1Base?'Sauvegarde V1 migrée vers V2 avec succès.':'Partie restaurée.')
+}
+function dispatch(type,d=null,stay=false){
+ const n=reduce(s,command(s,type,d))
+ s=n;save();guide=0;close()
+ if(!stay||!stage()){page='bureau';sub=0}
+ render(!stay)
+ sound()
+ const messages={campaign:'Réunion organisée.',recruit:'Recrutement local effectué.',petition:'Campagne citoyenne lancée.',rally:'Adhérents réunis. Cohésion renforcée.',mediate:'Médiation terminée.',budget:'Orientation enregistrée.',inspect:s.news[0]?.body,debate:s.news[0]?.body,answer:'Réponse enregistrée.',bill:'Texte déposé au Parlement.',pact:'Accord enregistré.',motion:'Motion déposée.',withdrawBill:'Texte retiré.',breval:'Position sur Bréval enregistrée.',localChoice:'Arbitrage territorial enregistré.',agora:'Publication envoyée sur L’Agora.',prepFound:'Comité de soutien renforcé.'}
+ if(type==='critique')notify(s.news[0].body)
+ else if(messages[type])notify(messages[type])
+}
+function goto(p,j=0){page=p;sub=j;close();render()}
+function deal(){
+ check(s.phase==='formation');popup='deal'
+ if(pickerTarget===null)pickerTarget=0
+ show('Accord de gouvernement',dealForm(),true)
+}
+function editLaw(id,amend=false){
+ popup=amend?'amend':'law'
+ if(!amend)edit=draft(id,s.me,{fund:policies[id].cost<=0?0:s.provisional||!s.gov?2:0})
+ else edit=clone(s.agenda[0])
+ show((amend?'Amender · ':'')+policies[edit.id].title,policyEditor(amend),true)
+}
+function relDetailsView(i){
+ const q=s.parties[i],info=trustInfo(s,i,s.me),rev=trustInfo(s,s.me,i)
+ show('Relation avec '+esc(q.name),`
+  <p class="muted">${esc(q.leader)} · ${esc(q.orientation||'')} · ${q.seats} sièges (${partyStatus(q)})</p>
+  <div class="cols">
+   <div class="relBox">${small('Confiance réciproque')}
+    ${row('Leur confiance envers vous',`<b>${info.value}/100</b> (${info.word})`)}
+    <div class="tgBar wideBar tone-${info.tone}"><i style="width:${info.value}%"></i></div>
+    ${row('Tendance récente',info.trend>0?'↗ +'+info.trend:info.trend<0?'↘ '+info.trend:'→ stable')}
+    ${row('Votre confiance envers eux',rev.value+'/100')}
+   </div>
+   <div class="relBox">${small('Proximité idéologique')}
+    ${row('Alignement sur les 5 axes',`<b>${info.closeness}/100</b>`)}
+    <div class="tgBar wideBar tone-${info.closeness>=65?'green':info.closeness>=40?'amber':'red'}"><i style="width:${info.closeness}%"></i></div>
+    <p class="muted">Distinction importante : une confiance à 80/100 ne garantit pas 80 % de chances de soutien. Un adversaire peut soutenir un texte précis tout en refusant d’entrer au gouvernement.</p>
+   </div>
+  </div>
+  <h3>Causes datées des variations</h3>
+  ${info.history.length?info.history.map(m=>row(date(m.t)+' · '+esc(m.why),signed(m.delta,0)+' pts')).join(''):'<p class="muted">Aucun événement bilatéral marquant depuis l’ouverture : la jauge reflète la distance initiale sur les cinq axes.</p>'}
+  <h3>Comment renouer ou consolider le dialogue</h3>
+  <ul class="tipsList">${info.tips.map(t=>'<li>'+esc(t)+'</li>').join('')}</ul>
+  ${s.phase==='action'?pa('mediate '+i,'Engager une médiation',1,'primary wide'):''}
+ `,true)
+}
+function inspectMember(i){
+ const p=s.parties[i]
+ show(partyName(i,false,true),`<p>${esc(p.leader)} · <b>${p.seats} sièges</b> · ${partyStatus(p)}</p>
+ <p>${esc(p.line)} · <span class="muted">${esc(p.wings)}</span></p>
+ ${p.atypical?`<p class="note">${esc(p.atypical)}</p>`:''}
+ ${p.electorate?row('Électorat principal',esc(p.electorate)):''}
+ ${p.redLines?row('Lignes rouges',esc(p.redLines)):''}
+ ${i!==s.me?trustGauge(i)+row('Proximité idéologique',closeness(you(),p)+' / 100'):''}
+ ${positions(p)}
+ ${p.mem.length?'<h3>Mémoire des accords</h3>'+p.mem.slice(0,5).map(n=>row(date(n.t)+' · '+esc(n.why),esc(tag(s,n.j))+' '+signed(n.delta,0))).join(''):''}
+ ${s.phase==='formation'?btn('deal','Ouvrir les négociations','primary wide'):''}
+ ${i!==s.me&&s.phase==='action'?actionsBar(pa('mediate '+i,'Médiation',1,'primary'),btn('relDetails '+i,'Détail confiance / proximité','soft')):''}`)
+}
+function pressModal(id){
+ const it=s.press?.inbox?.find(x=>x.id===id)
+ if(!it)return
+ popup='press'
+ if(it.status==='relance'&&it.followup){
+  show('Relance · '+esc(it.media),`
+   <p class="muted">Votre première réponse : <i>${esc(it.dodgeQuote)}</i></p>
+   <div class="briefing"><h3>Relance du journaliste</h3><p>${esc(it.followup.prompt)}</p></div>
+   ${it.followup.options.map((opt,oi)=>`<div class="project">${btn(`pressAct ${it.id} followup ${oi}`,esc(opt.label),'primary wide')}<small>${esc(opt.quote)}</small></div>`).join('')}
+   ${btn(`pressAct ${it.id} silence 0`,'Couper court et garder le silence','text wide')}
+  `)
+  return
+ }
+ show(esc(it.title),`
+  ${small(esc(it.media)+' · '+esc(it.context))}
+  <div class="briefing"><p>${esc(it.prompt)}</p></div>
+  ${note('Répondre à la presse est gratuit (0 PA) et ne modifie aucune loi ni aucun budget. Votre réponse déplace votre image perçue, votre crédibilité et fait réagir les autres partis.')}
+  ${it.options.map((opt,oi)=>`<div class="project">${btn(`pressAct ${it.id} answer ${oi}`,esc(opt.label),opt.dodge?'soft wide':'primary wide')}<small>${esc(opt.quote)}${opt.dodge?' · <b>Risque de relance immédiate</b>':''}</small></div>`).join('')}
+  ${actionsBar(it.canDefer?btn(`pressAct ${it.id} defer 0`,'Différer au trimestre suivant','soft'):'',btn(`pressAct ${it.id} decline 0`,'Décliner l’invitation','text'),btn(`pressAct ${it.id} silence 0`,'Garder le silence','text'))}
+ `)
+}
+function brevalModal(){
+ const b=s.terr?.breval
+ if(!b||b.stage<1)return
+ popup='breval'
+ const gov=inPower(s),promised=hasBrevalPromise(s)
+ show('Dossier territorial · Aciéries de Bréval',`
+  ${small('Bassin du Nord · FerroNord SA · Décision industrielle au '+date(b.resolveAt))}
+  <p><b>1 450 emplois menacés</b> sur deux lignes à Bréval (aucun licenciement effectif à ce stade). ${promised?'<b>Vous avez pris une promesse publique sur ces emplois.</b>':'Vous n’avez pris aucune promesse préalable sur ce site.'}</p>
+  ${!gov?note('Vous êtes hors gouvernement : vous pouvez faire pression, aller sur place et préparer une proposition alternative sans engager directement le Trésor.'):note('Toute aide budgétaire ou commande publique exige un texte voté au Parlement (« Trains du quotidien », « Contrats de reconversion » ou « Reconversion industrielle » — une clause emploi renforce le maintien des lignes).')}
+  ${b.stance!==null?note('Position déjà enregistrée ce cycle. Suivez l’évolution dans Pays → Régions → Bassin du Nord.'):[
+   ['Aller sur place à Bréval et exiger des garanties','Enregistre une promesse de protection des emplois ; renforce l’implantation dans le Nord (+3,2) ; la presse vous interrogera sur vos garanties.'],
+   ['Défendre une commande ferroviaire pour FerroNord','Enregistre un engagement ferroviaire ; soutient la filière rail (à concrétiser via la loi « Trains du quotidien »).'],
+   ['Proposer un contrat de reconversion industrielle','Enregistre un engagement de reconversion (+qualifications) ; à consolider par loi (« Contrats de reconversion » avec clause emploi).'],
+   ['Refuser l’aide publique et laisser le marché arbitrer','Aucune promesse ni dépense publique ; confiance économique en hausse, mais mobilisation syndicale accrue à Bréval.']
+  ].map(([lbl,desc],ci)=>`<div class="project">${pa('brevalAct '+ci,lbl,1,ci===3?'soft wide':'primary wide')}<small>${desc}</small></div>`).join('')}
+  <details><summary>Chronologie de Bréval</summary>${b.timeline.map(x=>row(date(x.t),esc(x.text))).join('')}</details>
+ `,true)
+}
+function localChoiceModal(){
+ const d=s.terr?.localChoice
+ if(!d||d.done)return
+ popup='local'
+ show(esc(d.title),`
+  ${small(esc(d.actor)+' · '+REGION_DATA[d.region].name+' · Compétence '+d.competence)}
+  <p>${esc(d.text)}</p>
+  ${!inPower(s)?note('Hors gouvernement : votre choix s’exprime comme un soutien politique et territorial sans engager le Trésor.'):''}
+  ${d.options.map((opt,oi)=>`<div class="project">${pa('localAct '+oi,esc(opt.label),1,oi===0?'primary wide':'soft wide')}<small>${esc(opt.note)}</small></div>`).join('')}
+ `)
+}
+function foundationModal(){
+ const cur=you()
+ if(!foundDraft){
+  foundDraft={name:'Mouvement d’Astrée',tag:'MA',color:'#1c6e7d',leader:cur.leader,homeRegion:cur.homeRegion??0,goals:[...cur.goals],x:[...cur.x]}
+  if(s.parties.some(q=>q.tag===foundDraft.tag))foundDraft.tag='M'+(s.parties.length+1)
+ }
+ popup='foundation'
+ const ev=evaluateFoundation(s,foundDraft)
+ show('Fonder un nouveau parti / Scission',`
+  ${note(`<b>Avertissement irréversible :</b> en cas de succès, vous quittez <b>${esc(cur.name)}</b> (qui continue d’exister en tant que bot autonome avec ses lois passées et ${ev.keepSeats} siège(s)). Environ <b>${ev.followSeats} député(s)</b> vous suivront selon votre popularité et proximité. Si vous démarrez à 0 siège, vous ne pourrez ni voter ni inventer de députés avant les prochaines législatives.`,true)}
+  <div class="dealgrid"><div>
+   ${small('Identité du projet')}
+   <div class="form two">${input('fname','Nom du parti',foundDraft.name)}${input('ftag','Sigle',foundDraft.tag,5)}${input('fleader','Dirigeant',foundDraft.leader)}${input('fcolor','Couleur',foundDraft.color,7,'color')}</div>
+   ${field('fhome','Région d’ancrage',REGION_DATA.map(r=>r.name),foundDraft.homeRegion)}
+   <div class="form three">${foundDraft.goals.map((v,i)=>field('fg'+i,'Priorité '+(i+1),areas,v)).join('')}</div>
+   ${axisInputs(foundDraft,'fx',true)}
+  </div><div>
+   ${small('Faisabilité & conditions requises')}
+   <div class="dealcount"><b>${ev.score} / 100</b> &nbsp; ${chip(ev.ready?'Conditions réunies':'Risque d’échec',ev.ready?'yes':'no')}</div>
+   ${row('Soutiens locaux ('+REGION_DATA[foundDraft.homeRegion].short+')',fmt(ev.localSupport)+' / 4 min.')}
+   ${row('Base d’adhérents',fmt(ev.supporters,0)+' / 1 400 min.')}
+   ${row('Trésorerie disponible',fmt(cur.money,2)+' / 2,50 M C')}
+   ${row('Crédibilité',ev.cred+' / 42 min.')}
+   ${row('Distance idéologique min.',fmt(ev.minDist)+' / 0,35 min.')}
+   ${row('Députés susceptibles de suivre',ev.followSeats+' sur '+cur.seats)}
+   ${ev.reasons.length?`<div class="note danger"><b>Obstacles actuels :</b><ul class="tipsList">${ev.reasons.map(r=>'<li>'+esc(r)+'</li>').join('')}</ul></div>`:note('Toutes les conditions sont réunies pour lancer le mouvement.')}
+   ${s.phase==='action'?actionsBar(
+    pa('prepFound','Rassembler des soutiens locaux (0,5 M C)',1,'soft wide',campaignError(.5)),
+    pa('tryFound',ev.ready?'Fonder officiellement le mouvement (2,5 M C)':'Tenter la fondation malgré les obstacles',1,ev.ready?'primary wide':'red wide')
+   ):''}
+  </div></div>
+ `,true)
+}
+function help(){
+ show('Guide de jeu · République V2',`<h3>Nouveautés et règles essentielles</h3>
+ <p>Chaque bloc comporte un bouton discret <b>ⓘ</b> en haut à droite expliquant la règle avec un exemple tiré de votre partie. Lire, filtrer, comparer ou consulter la carte est toujours gratuit.</p>
+ ${Object.entries(HELP).slice(0,9).map(([,v])=>`<details><summary>${esc(v.title)}</summary><p>${esc(v.short)}</p><p class="muted">${esc(v.detail)}</p></details>`).join('')}`)
+}
+function prefs(){
+ popup='settings'
+ show('Réglages et accessibilité',field('sound','Son',['Coupé','Activé'],+settings.sound)+field('volume','Volume',['10 %','25 %','50 %','75 %','100 %'],settings.volume,[10,25,50,75,100])+field('size','Taille du texte',['Normale','Grande','Très grande'],settings.size,[1,1.12,1.24])+field('reduced','Animations',['Standard','Réduites'],+settings.reduced)+field('fast','Résultats',['Progressifs','Instantanés'],+settings.fast)+field('tips','Conseils',['Masqués','Visibles'],+settings.tips)+btn('close','Terminé','primary wide'))
+}
+function crisisView(){
+ const c=s.crisis,e=events.find(y=>y.id===c.id)
+ show(e.title,small(e.actor+(e.step?' · Étape '+e.step:'')+(e.region>=0?' · '+REGION_DATA[e.region].name:''))+(!inPower(s)?note('Hors gouvernement : vous pouvez défendre une proposition publique (influence réduite, sans engager directement le Trésor).'):'')+`<p>${esc(e.text)}</p>${c.extra?`<p><b>${esc(c.extra)}</b></p>`:''}${c.answer!==null?note('Votre choix · '+e.actions[c.answer][0]):s.phase==='action'?e.actions.map(([n,fx],j)=>`<div class="project">${pa('answer '+j,n,1,'soft wide')}<small>${Object.entries(fx).map(([k,v])=>(effects[k]||({confidence:'Confiance',cost:'Coût en Md C',unemployment:'Chômage',growth:'Activité'})[k]||k)+(v>0?' en hausse':' en baisse')).join(' · ')}</small></div>`).join('')+note('Si vous laissez le dossier ouvert, le gouvernement peut intervenir. Sans réponse, la tension augmente.'):btn('deal','Choisir une majorité','primary')}`)
+}
+function confirmTurn(){
+ const g=s.gov,due=g?.pledges.filter(p=>p.due===s.t&&p.status==='ouvert')||[]
+ const openPress=(s.press?.inbox||[]).filter(x=>x.status==='open'||x.status==='relance').length
+ const msgs=[...due.map(c=>'Dernier délai d’engagement · '+policies[c.id].title),...s.queue.filter(b=>b.actor===s.me).map(b=>billTitle(b)+' · '+(b.ready>s.t?'en préparation':'candidat au vote')),
+ s.crisis&&s.crisis.answer===null?'Dossier ouvert · '+events.find(e=>e.id===s.crisis.id).title:'',
+ s.terr?.breval?.stage>=1&&!s.terr.breval.resolved&&s.terr.breval.stance===null?'Dossier Bréval encore ouvert (FerroNord).':'',
+ openPress?openPress+' sollicitation(s) facultative(s) dans votre boîte de réception presse.':'',
+ g&&(s.provisional||s.budgetYear<Math.floor(s.t/4))?'Budget soumis · '+frames[s.budget?.frame??g.frame]:'',
+ s.pres===s.t+1?'Présidentielle après les votes.':'',s.leg===s.t+1?'Législatives après les votes. Les textes en attente seront caducs.':''].filter(Boolean)
+ if(!msgs.length&&!you().ap)return dispatch('end')
+ show('Clore la phase d’action',msgs.map(m=>'<p class="fact">'+esc(m)+'</p>').join('')+note(you().ap+' PA non utilisés. Les autres partis prendront position avant les votes.')+actionsBar(btn('end','Passer aux votes','primary'),btn('close','Revenir au bureau')))
+}
+function compare(){
+ guide=s.learn&&s.phase==='formation'?4:0
+ if(guide)render(false)
+ show('Pouvoir d’achat · Comparer',`<p>Inflation sur douze mois · <b>${pct(s.m.inflation)}</b>. Les ménages modestes consacrent une plus grande part de leur revenu aux biens essentiels.</p>${pairs(...['aide','tva'].map(id=>panel(policies[id].title,'<p>'+policies[id].desc+'</p>'+row(id==='aide'?'Une seule fois':'Sur quatre trimestres',money(terms(s,draft(id,s.me)).full))+btn('law '+id,'Simuler','soft wide'))))}${s.phase==='formation'?btn('deal','Contacter un partenaire','primary wide'):btn('page parliament 1','Rechercher d’autres mesures','primary wide')}`,true)
+}
+function confirmOpposition(){
+ show('Choisir l’opposition',(s.rival?proposalDetails(s.rival):note('Aucune majorité alternative. Le cabinet restera en affaires courantes.'))+btn('invest 3','Confirmer mon choix','primary wide'))
+}
+function motionView(selected){
+ const possible=seatedIds(s).filter(i=>i!==s.gov.pm)
+ const opts=possible.map(i=>{
+  const list=combinations(s,[s.me],[s.gov.pm],i).slice(0,4)
+  return list.find(o=>endorsement(s,o).ok)||list.map(o=>counter(s,o)).find(o=>endorsement(s,o).ok)||list[0]||null
+ })
+ const current=selected===s.me&&!opts[possible.indexOf(selected)]?possible.find((i,k)=>opts[k])??selected:selected
+ edit=opts[possible.indexOf(current)]
+ const names=possible.map((i,k)=>s.parties[i].leader+' ('+s.parties[i].tag+') · '+(opts[k]?endorsement(s,opts[k]).n:0)+' soutiens')
+ const reason=edit&&!endorsement(s,edit).ok?'Obtenez d’abord le consentement des groupes.':''
+ show('Censure constructive',field('candidate','Premier ministre proposé',names,current,possible)+(edit?
+  proposalDetails(edit)+pa('censure','Déposer la motion',1,'primary wide',reason):note('Aucun accord majoritaire envisageable avec ce candidat.'))+
+  note('Les soutiens sont estimés. À défaut de 51 voix, le gouvernement en place reste investi.'))
+}
+function pactView(id){
+ const b=s.queue.find(x=>x.id===id&&x.actor===s.me)
+ show('Soutien à un texte',note('Une modification ultérieure libère le partenaire de son engagement.')+seatedIds(s).filter(i=>i!==s.me).map(i=>{
+  const u=utility(s,b,i)
+  return `<div class="project">${row(partyName(i,false,true),choices[u.choice])}${trustGauge(i,true)}${pa('support '+i+' '+id,'Solliciter le groupe',1,'soft wide',b.deal?.includes(i)?'Accord déjà obtenu.':u.score< -3?'Désaccord sur le fond.':(s.parties[i].trust[s.me]??50)<44?'Médiation préalable nécessaire.':'')}</div>`
+ }).join(''))
+}
+function programModal(){
+ popup='program'
+ if(pickerTarget===null)pickerTarget=0
+ show('Programme électoral · Choisir 3 engagements',measurePicker({mode:'program',selected:edit})+btn('promise','Publier le programme · 1 PA','primary wide',unique(edit)?'':'Choisissez trois mesures distinctes.'),true)
+}
+function refreshActivePicker(){
+ if(modal.open&&popup==='deal')deal()
+ else if(modal.open&&popup==='program')programModal()
+ else render(false)
+}
+function applyQuizAnswers(){
+ const nextX=[0,0,0,0,0],areaCounts={}
+ QUIZ.forEach((q,qi)=>{
+  const opt=q.options[quizAnswers[qi]]||q.options[1]
+  if(q.axis>=0)nextX[q.axis]=opt.delta
+  if(opt.area!==undefined)areaCounts[opt.area]=(areaCounts[opt.area]||0)+2
+  if(opt.areas)opt.areas.forEach((a,idx)=>areaCounts[a]=(areaCounts[a]||0)+(3-idx))
+ })
+ const topAreas=by(Object.keys(areaCounts).map(Number),a=>areaCounts[a]).slice(0,3)
+ while(topAreas.length<3){for(let k=0;k<areas.length;k++)if(!topAreas.includes(k)){topAreas.push(k);break}}
+ options.custom.x=nextX
+ options.custom.goals=topAreas
+ notify('Vos 6 arbitrages ont été traduits sur les 5 axes et vos 3 priorités. Ajustez librement avant de confirmer.')
+ render(false)
+}
+
+function click(a,trigger=null){
+ const [k,v,w,z]=a.split(' '),j=Number(v)
+ switch(k){
+ case 'close':close();break
+ case 'closeInfo':closeInfo();break
+ case 'info':openInfo(v,trigger);break
+ case 'home':goto('home');break
+ case 'setup':startSettings();break
+ case 'tutorial':startSettings(true);break
+ case 'setupStep':setupStep=j;render(true);break
+ case 'pickMode':
+  options.mode=j
+  if(j===4){options.founder=true;if(!options.custom||profiles.some(p=>p.tag===options.custom.tag))options.custom={name:'Mouvement Citoyen',tag:'MC',color:'#1c6e7d',leader:'Alex Mercier',goals:[0,3,7],x:[0,-1,-1,0,-1]}}
+  else if(options.founder&&j===0){options.founder=false;options.custom=clone(profiles[options.me])}
+  render(false);break
+ case 'pickDiff':options.diff=v;render(false);break
+ case 'pickScene':options.scenario=j;render(false);break
+ case 'rerollSeed':options.seed=seed();render(false);break
+ case 'founderMode':
+  options.founder=!!j
+  if(options.founder)options.custom={name:'Mouvement Citoyen',tag:'MC',color:'#1c6e7d',leader:'Alex Mercier',goals:[0,3,7],x:[0,-1,-1,0,-1]}
+  else options.custom=clone(profiles[options.me])
+  render(false);break
+ case 'pick':options.me=j;options.founder=false;options.custom=clone(profiles[j]);render(false);break
+ case 'quiz':quizAnswers[j]=Number(w);render(false);break
+ case 'applyQuiz':applyQuizAnswers();break
+ case 'resetLine':options.custom=clone(profiles[options.me]);notify('Ligne héritée du parti rétablie.');render(false);break
+ case 'beginKeep':
+  options.founder=false;options.custom=clone(profiles[options.me])
+ case 'begin':{
+  const fresh=create(options)
+  if(s&&!save('prev','Partie précédente')&&!confirm('Stockage indisponible. Remplacer la partie en mémoire ?'))return
+  s=fresh;save();picking=0;guide=0;mSearch='';mArea=-1;mTag='';mapMode='poll';mapLayer='party';mapHighlightLaw='';foundDraft=null;goto('bureau');sound();break}
+ case 'resume':goto('bureau');break
+ case 'saves':savesScreen();break
+ case 'save':if(!load(v)||confirm('Remplacer cet emplacement ?')){check(save(v,$('[data-k="saveName"]')?.value||date(s.t)),localError);savesScreen();notify('Sauvegarde enregistrée.')}break
+ case 'load':restore(load(v).data);break
+ case 'loadV1':restore(load(v,legacyKey).data);break
+ case 'import':$('#importer').click();break
+ case 'export':{
+  const url=URL.createObjectURL(new Blob([JSON.stringify(pack(s))],{type:'application/json'}))
+  const link=document.createElement('a');link.href=url;link.download='Republique-V2-T'+(s.t%4+1)+'-'+(2027+Math.floor(s.t/4))+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);break}
+ case 'settings':prefs();break
+ case 'help':help();break
+ case 'page':goto(v,+w||0);break
+ case 'tab':goto(page,j);break
+ case 'profile':inspectMember(j);break
+ case 'relDetails':relDetailsView(j);break
+ case 'guide':guide=j;render(false);break
+ case 'compare':compare();break
+ case 'dismissFeedback':if(s)s.feedback=null;render(false);break
+ case 'deal':edit=clone(s.offer);pickerTarget=0;deal();break
+ case 'negotiate':dispatch('negotiate',edit);edit=clone(s.offer);deal();break
+ case 'counter':edit=clone(s.draftOffer);deal();break
+ case 'invite':show('Proposition concurrente',proposalDetails(s.invite)+(!endorsement(s,s.invite).ok?note('Certains groupes refusent. Revenez à votre offre pour obtenir leur accord.',true):'')+btn('invest 1','Accepter et investir','primary wide',endorsement(s,s.invite).ok?'':'Accord incomplet.')+btn('deal','Revoir mon offre','soft wide'));break
+ case 'invest':j===3?dispatch('oppose'):dispatch('invest',j);if(!s.gov)notify(s.phase==='formation'?'Investiture refusée. Une nouvelle proposition est possible.':'Gouvernement non investi. Affaires courantes.');else notify('Gouvernement investi avec '+seats(s,allies(s.gov))+' voix.');break
+ case 'oppose':confirmOpposition();break
+ case 'pickSlot':pickerTarget=j;refreshActivePicker();break
+ case 'chooseMeasure':{
+  const slot=Number(w)||0
+  if(popup==='deal'){
+   edit.program[slot]=v
+   if(s.round<3&&unique(edit.program)){s=reduce(s,command(s,'editOffer',edit));save()}
+   pickerTarget=(slot+1)%3
+   deal()
+  }else if(popup==='program'){
+   edit[slot]=v;pickerTarget=(slot+1)%3;programModal()
+  }
+  break}
+ case 'mtag':mTag=v||'';refreshActivePicker();break
+ case 'marea':mArea=j;refreshActivePicker();break
+ case 'mclear':mSearch='';mArea=-1;mTag='';refreshActivePicker();break
+ case 'crisis':crisisView();break
+ case 'openBreval':brevalModal();break
+ case 'brevalAct':dispatch('breval',j,true);break
+ case 'openLocal':localChoiceModal();break
+ case 'localAct':dispatch('localChoice',j,true);break
+ case 'openPress':pressModal(v);break
+ case 'pressAct':{
+  const prevOpen=s.press?.inbox?.find(x=>x.id===v)
+  const next=reduce(s,command(s,'press',{id:v,action:w,choice:Number(z)||0}))
+  s=next;save();sound()
+  const updated=s.press?.inbox?.find(x=>x.id===v)
+  if(updated&&updated.status==='relance'){pressModal(v);render(false)}
+  else{close();render(false);notify(w==='defer'?'Sollicitation reportée.':w==='answer'||w==='followup'?'Prise de parole enregistrée.':'Sollicitation close.')}
+  break}
+ case 'postAgora':dispatch('agora',{themeIdx:j,angleIdx:Number(w)},true);break
+ case 'closeTurn':confirmTurn();break
+ case 'law':editLaw(v);break
+ case 'showZones':mapHighlightLaw=v;close();goto('country',2);break
+ case 'clearZones':mapHighlightLaw='';render(false);break
+ case 'file':dispatch('bill',edit);break
+ case 'drop':dispatch('withdrawBill',v,true);break
+ case 'voteDetails':show(esc(s.votes[j].title),voteHistory(s.votes[j]));break
+ case 'pact':pactView(v);break
+ case 'support':dispatch('pact',{id:w,i:j},true);break
+ case 'openAmend':editLaw('',true);break
+ case 'amend':dispatch('amend',edit);break
+ case 'next':case 'end':case 'skip':case 'delay':case 'dissolve':dispatch(k);break
+ case 'cast':case 'signal':case 'sign':dispatch(k,j);break
+ case 'rally':case 'inspect':dispatch(k,null,true);break
+ case 'critique':case 'campaign':case 'recruit':case 'petition':case 'debate':case 'answer':case 'mediate':case 'budget':dispatch(k,j,true);break
+ case 'leave':show('Quitter la coalition',note('Si les soutiens tombent sous 51 voix ou si le Premier ministre se retire, le cabinet passe en affaires courantes.',true)+btn('exitDeal','Rompre l’accord','red wide'));break
+ case 'exitDeal':dispatch('leave');break
+ case 'motion':popup='motion';motionView(s.me);break
+ case 'censure':dispatch('motion',edit);break
+ case 'region':activeGroup=j;render(false);break
+ case 'jumpRegion':activeGroup=j;goto('country',2);break
+ case 'mapMode':mapMode=v;render(false);break
+ case 'mapLayer':mapLayer=v;render(false);break
+ case 'congress':popup='congress';edit=clone(you());congress();break
+ case 'position':dispatch('congress',edit.x,true);break
+ case 'program':edit=you().goals.map(v=>Object.values(policies).find(p=>p.area===v)?.id||'aide');pickerTarget=0;programModal();break
+ case 'promise':dispatch('programme',edit,true);break
+ case 'openFoundation':foundDraft=null;foundationModal();break
+ case 'prepFound':dispatch('prepFound',foundDraft?.homeRegion??0,true);break
+ case 'tryFound':dispatch('foundParty',clone(foundDraft),true);break
+ default:throw Error('Action introuvable : '+k)
+ }
+}
+function congress(){
+ show('Congrès du parti',axisInputs(edit,'x',true)+note('Coût en crédibilité · '+fmt(4*distance(you().x,edit.x),0)+' points. Les revirements pèsent aussi sur la cohésion, mais réalignent votre image perçue.')+btn('position','Valider la ligne · 1 PA','primary wide'))
+}
+function reportError(e){
+ if(modal.open&&$('#msg'))$('#msg').textContent=e.message
+ else notify(e.message)
+}
+document.addEventListener('click',e=>{
+ const target=e.target.closest('[data-a]')
+ if(!target||target.disabled)return
+ if(e.detail>1&&target.tagName==='BUTTON')return
+ try{click(target.dataset.a,target)}catch(err){reportError(err)}
+})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&helpPop&&!helpPop.hidden){e.preventDefault();closeInfo();return}
+ if((e.key==='Enter'||e.key===' ')&&e.target?.matches?.('.mapReg[data-a]')){
+  e.preventDefault();try{click(e.target.dataset.a,e.target)}catch(err){reportError(err)}
+ }
+})
+document.addEventListener('input',e=>{
+ const el=e.target,k=el.dataset.k
+ if(!k)return
+ if(k==='msearch'){
+  mSearch=el.value
+  const pos=el.selectionStart
+  refreshActivePicker()
+  const inp=document.querySelector((modal.open?'#modal ':'#root ')+'[data-k="msearch"]')
+  if(inp){inp.focus({preventScroll:true});try{inp.setSelectionRange(pos,pos)}catch{}}
+  return
+ }
+ if(modal.open&&popup==='foundation'&&foundDraft){
+  if(k==='fname')foundDraft.name=el.value
+  else if(k==='ftag')foundDraft.tag=el.value.toUpperCase()
+  else if(k==='fleader')foundDraft.leader=el.value
+  else if(k==='fcolor')foundDraft.color=el.value
+  return
+ }
+ if(page==='setup'&&!modal.open&&el.tagName==='INPUT'){
+  if(k==='seed'){const n=Number(el.value);if(int(n,1,4294967295)){options.seed=n;render(false)}}
+  else options.custom[k]=el.value
+ }
+})
+modal.addEventListener('cancel',()=>{popup='';pickerTarget=null})
+document.addEventListener('change',async e=>{
+ const el=e.target,k=el.dataset.k,val=el.value,n=+val
+ try{
+  if(el.id==='importer'){
+   if(!el.files.length)return
+   check(el.files[0].size<12000000,'Fichier trop volumineux.')
+   let data;try{data=JSON.parse(await el.files[0].text())}catch{throw Error('JSON illisible. Partie conservée.')}
+   restore(data);return
+  }
+  if(!k||el.tagName!=='SELECT')return
+  if(modal.open){
+   if(popup==='settings'){settings[k]=['sound','tips','reduced','fast'].includes(k)?!!n:n;storeLocal('settings',settings);render(false);sound()}
+   else if(popup==='motion'){motionView(n)}
+   else if(popup==='deal'){
+    if(k.startsWith('role')){
+     const i=+k.slice(4),o=edit
+     o.members=o.members.filter(x=>x!==i);o.outside=o.outside.filter(x=>x!==i)
+     if(n===1)o.members.push(i);if(n===2)o.outside.push(i)
+     o.jobs=o.jobs.map(j=>o.members.includes(j)?j:o.pm)
+    }else if(k.startsWith('job'))edit.jobs[+k.slice(3)]=n
+    else edit[k]=n
+    if(s.round<3&&unique(edit.program)){s=reduce(s,command(s,'editOffer',edit));save()}
+    const state=[...modal.querySelectorAll('details')].map(d=>d.open);deal();modal.querySelectorAll('details').forEach((d,i)=>d.open=state[i])
+   }else if(['law','amend'].includes(popup)){
+    edit[k]=k==='repeal'?!!n:n;show((popup==='amend'?'Amender · ':'')+policies[edit.id].title,policyEditor(popup==='amend'),true)
+   }else if(popup==='congress'){edit.x[+k[1]]=n;congress()}
+   else if(popup==='foundation'&&foundDraft){
+    if(k==='fhome')foundDraft.homeRegion=n
+    else if(k.startsWith('fg'))foundDraft.goals[+k.slice(2)]=n
+    else if(k.startsWith('fx'))foundDraft.x[+k.slice(2)]=n
+    foundationModal()
+   }
+  }else if(page==='setup'){
+   if(k[0]==='x'){options.custom.x[+k[1]]=n;render(false)}
+   else if(k[0]==='g'){options.custom.goals[+k[1]]=n;render(false)}
+   else if(k==='homeRegion'){options.homeRegion=n;render(false)}
+   else{options[k]=n;render(false)}
+  }
+  document.querySelector((modal.open?'#modal ':'#root ')+'[data-k="'+k+'"]')?.focus({preventScroll:true})
+ }catch(err){reportError(err)}
+})
+settings={...settings,...load('settings')}
+try{const current=load('auto');if(current)s=unpack(current.data)}catch{localError='La sauvegarde automatique est incompatible. Les autres emplacements restent disponibles.'}
+render()

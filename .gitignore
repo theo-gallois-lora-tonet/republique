@@ -1,0 +1,21 @@
+# Fichiers système
+.DS_Store
+._*
+Thumbs.db
+
+# Variables d'environnement et secrets locaux
+.env
+.env.*
+!.env.example
+
+# Dépendances et artefacts temporaires
+node_modules/
+*.log
+*.tmp
+*.swp
+*.zip
+coverage/
+
+# Éditeurs
+.vscode/
+.idea/

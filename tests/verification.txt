@@ -1,0 +1,41 @@
+OK · Six partis, population, identifiants, domaines et 100 sièges par scénario
+OK · 36 événements, six séquences, deux choix effectifs par dossier
+OK · Seuils de confiance, de censure et de révision
+OK · Abstentions, quorum, égalité et absents
+OK · Accord incomplet, portefeuille double et groupe non consentant
+OK · Censure sans candidat et seuil de 51
+OK · Alternance sans remise à zéro
+OK · Deux investitures ratées, dissolution, affaires courantes et dates
+OK · Gouvernement minoritaire et soutien extérieur
+OK · Retrait, nouvelle consultation et perte de majorité
+OK · Budget initial et quatre trimestres à bases constantes
+OK · Budget rejeté et redéploiement seul
+OK · Versement unique de 2,4 Md C et entrée différée
+OK · Prorata trimestriel et extinction par abrogation
+OK · Projet retardé par la capacité, formation et effets différés
+OK · Refinancement partiel après choc de taux
+OK · Les 48 programmes entrent en vigueur, ont un coût et un calendrier
+OK · Loi rejetée sans effet et contrôle de proportionnalité
+OK · D’Hondt, seuil inclus, égalités et aucun parti éligible
+OK · Masses régionales et participation pondérée, chômage des actifs
+OK · Signal présidentiel partiel, sondage différent du vote
+OK · Le financement inverse le choix du centre et les partis divergent
+OK · Amélioration d’offre et sanction de confiance
+OK · Contrôle des actions et des fonds, y compris les robots
+OK · Double application, acteur, révision, date, charge malformée
+OK · Refus d’import invalide sans mutation de la partie existante
+OK · Négociation, amendement, vote, sauvegarde et reprise identique
+OK · Mandat complet, reprise entre les tours, calendrier et carrière
+OK · Express, opposition et changement de législature
+OK · Toutes les combinaisons de scénario, groupe et difficulté passent deux trimestres
+OK · La prévision annuelle ne multiplie pas une aide ponctuelle par quatre
+OK · Les trois tours d’offre sont bornés et le choix d’opposition reste possible
+OK · Une sélection de contreparties reste intacte après l’import
+OK · Une seule nouvelle lecture et un seul trimestre comptable
+OK · Aucune loi incompatible, pas de rendement fiscal gratuit
+OK · Un échec de censure ne renouvelle pas la législature
+OK · Une coalition investie ne peut pas réserver deux fois un poste
+OK · Aucune exemption du plafond publicitaire et aucune action gratuite de campagne
+38 tests moteur passés
+Fichier autonome vérifié, sans dépendance distante
+666 rendus contrôlés avec données dynamiques

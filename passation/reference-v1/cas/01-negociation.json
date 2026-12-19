@@ -1,0 +1,1 @@
+{"game":"République","version":2,"config":{"mode":2,"me":0,"scenario":0,"diff":1,"personal":0,"seed":82},"commands":[{"type":"editOffer","data":{"pm":0,"members":[0,1],"outside":[],"jobs":[0,1,0,1,0],"program":["aide","salaires","hopital"],"frame":0,"term":8,"method":1},"actor":0,"phase":"formation","revision":0,"id":"82-0"}]}

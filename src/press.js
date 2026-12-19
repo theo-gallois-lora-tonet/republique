@@ -1,0 +1,268 @@
+function initPress(){
+ return {
+  inbox:[],    // Sollicitations facultatives du trimestre (interviews, questions surprises, meetings, conférences)
+  deferred:[], // Sollicitations différées pour le trimestre suivant
+  agora:[],    // Fil fictif et local « L'Agora » (publications du joueur et réactions des partis)
+  pledges:[],  // Promesses publiques datées (vérifiées par les journalistes)
+  lastTopics:{} // Compteur d'usure des thèmes
+ }
+}
+
+function shiftImage(p,axis,delta){
+ if(!p.image)p.image=[...p.x]
+ if(axis>=0&&axis<5)p.image[axis]=round(limit(p.image[axis]+delta,-3,3))
+}
+
+function recordPressPledge(s,topic,label){
+ if(!s.press)s.press=initPress()
+ if(!s.press.pledges.some(x=>x.topic===topic&&x.actor===s.me&&s.t-x.t<=6)){
+  s.press.pledges.unshift({t:s.t,actor:s.me,topic,label})
+  s.press.pledges.length=Math.min(20,s.press.pledges.length)
+ }
+}
+
+function addAgoraPost(s,actorId,topic,text,tone='neutre',reactions=[]){
+ if(!s.press)s.press=initPress()
+ const p=s.parties[actorId]
+ s.press.agora.unshift({
+  id:'ag_'+s.t+'_'+s.press.agora.length,
+  t:s.t,actor:actorId,tag:p.tag,name:p.name,color:p.color,
+  topic,text,tone,reactions
+ })
+ s.press.agora.length=Math.min(40,s.press.agora.length)
+}
+
+function openPressQuarter(s){
+ if(!s.press)s.press=initPress()
+ // Récupérer les sollicitations différées encore pertinentes
+ const carried=s.press.deferred.filter(x=>s.t-x.createdAt<=2).map(x=>({...x,deferred:false,canDefer:false}))
+ s.press.deferred=[]
+ const items=[...carried]
+ const me=s.parties[s.me],g=s.gov
+
+ // 1. Interview Bréval si le dossier est ouvert — citation conditionnelle exacte de la promesse !
+ const br=s.terr?.breval
+ if(br&&br.stage>=1&&!br.resolved&&!items.some(x=>x.topic==='breval')&&s.t-(s.seen['press_breval']??-10)>=2){
+  s.seen['press_breval']=s.t
+  const promised=hasBrevalPromise(s)
+  const prompt=promised
+   ?'« Vous aviez promis de protéger ces emplois à Bréval. Quelle garantie concrète avez-vous obtenue auprès de FerroNord ? »'
+   :'« FerroNord envisage de fermer deux lignes à Bréval (1 450 emplois menacés). Quelle réponse défendez-vous face aux salariés du Nord ? »'
+  items.push({
+   id:'itw_breval_'+s.t,kind:'interview',media:'Le Courrier d’Astrée',topic:'breval',createdAt:s.t,
+   title:promised?'Relance sur votre promesse à Bréval':'Interview · L’avenir des aciéries de Bréval',
+   context:'Bassin du Nord · FerroNord SA · '+date(s.t),
+   prompt,promised,canDefer:true,status:'open',apCost:0,
+   options:[
+    {label:'Exiger une clause de maintien de l’emploi avant toute aide',axis:0,dir:-1,cred:2,pop:1,local:1,pledge:'Protéger les emplois des aciéries de Bréval',
+     quote:'« Aucun euro public ne doit partir sans clause écrite de maintien des lignes à Bréval. »',reply:'Les syndicats saluent la fermeté ; les libéraux pointent un risque de blocage industriel.'},
+    {label:'Défendre la compétitivité et une reconversion vers de nouveaux métiers',axis:0,dir:1,cred:1,pop:0,local:1,
+     quote:'« Nous ne pouvons pas subventionner à perte : la priorité, c’est la formation et la reconversion durable. »',reply:'La Chambre du Nord note votre réalisme ; l’opposition de gauche critique un abandon des hauts-fourneaux.'},
+    {label:'Esquiver et renvoyer la responsabilité au calendrier européen et aux acteurs locaux',dodge:true,axis:4,dir:1,cred:-2,pop:-1,
+     quote:'« Les discussions techniques sont en cours, il est trop tôt pour commenter les chiffres. »',
+     followup:{
+      prompt:'Relance du journaliste : « Les 1 450 salariés de Bréval attendent une position claire ce trimestre. Allez-vous oui ou non conditionner l’aide publique ? »',
+      options:[
+       {label:'Clarifier : oui, nous défendrons des garanties écrites',axis:0,dir:-1,cred:1,pop:0,pledge:'Protéger les emplois des aciéries de Bréval',quote:'« Oui, nous exigeons des garanties chiffrées sur les postes. »'},
+       {label:'Maintenir la prudence : pas de chèque en blanc du Trésor',axis:0,dir:1,cred:1,pop:-1,quote:'« Non, le Trésor ne peut pas se substituer à l’industriel. »'}
+      ]
+     }}
+   ]
+  })
+ }
+
+ // 2. Question surprise liée à un événement réel (promesse en retard, vote récent, inflation, migration ou dossier local)
+ const recentVote=s.votes.find(v=>v.t===s.t-1&&v.author!==undefined)
+ const brokenPledge=g?.pledges.find(q=>q.status==='rompu')
+ if(brokenPledge&&s.t-(s.seen['press_broken']??-10)>=3){
+  s.seen['press_broken']=s.t
+  const lawTitle=policies[brokenPledge.id].title
+  items.push({
+   id:'qs_broken_'+s.t,kind:'question',media:'Radio Astrée · Matinale',topic:'coalition',createdAt:s.t,
+   title:'Question surprise · Engagement de coalition en retard',
+   context:'Accord de majorité · « '+lawTitle+' » n’a pas été voté à temps',
+   prompt:inPower(s)?'« L’échéance sur « '+lawTitle+' » est dépassée. Pourquoi vos partenaires et les électeurs devraient-ils encore croire à votre calendrier ? »':'« La majorité a manqué son engagement sur « '+lawTitle+' ». Quelle alternative proposez-vous ? »',
+   canDefer:false,status:'open',apCost:0,
+   options:[
+    {label:'Reconnaître le retard et proposer une nouvelle date vérifiable',axis:4,dir:-1,cred:2,pop:0,quote:'« Le retard est réel ; nous devons la transparence et un vote dès la prochaine session. »',reply:'Votre franchise limite la perte de crédibilité.'},
+    {label:'Mettre en avant la contrainte budgétaire et la dette ('+fmt(debtPct(s.m))+' %)',axis:0,dir:1,cred:1,pop:-1,quote:'« Gouverner, c’est aussi tenir les comptes : nous ne voterons pas un texte non financé. »',reply:'Les partenaires gestionnaires apprécient, les soutiens sociaux grondent.'},
+    {label:'Esquiver la question et attaquer le bilan des adversaires',dodge:true,axis:4,dir:1,cred:-2,pop:-1,quote:'« Ceux qui nous donnent des leçons n’avaient rien fait non plus. »',
+     followup:{
+      prompt:'Relance : « Cela ne répond pas sur « '+lawTitle+' » : le texte sera-t-il inscrit oui ou non ? »',
+      options:[
+       {label:'S’engager clairement à porter le débat en séance',axis:4,dir:-1,cred:1,pop:1,quote:'« Le débat aura lieu devant l’Assemblée, chacun prendra ses responsabilités. »'},
+       {label:'Assumer que les priorités ont évolué avec la conjoncture',axis:0,dir:1,cred:0,pop:-1,quote:'« La situation économique impose de réordonner nos priorités. »'}
+      ]
+     }}
+   ]
+  })
+ }else if(recentVote&&s.t-(s.seen['press_vote_'+recentVote.t]??-10)>=2&&random(s,'world')<.55){
+  s.seen['press_vote_'+recentVote.t]=s.t
+  const myBallot=recentVote.ballots?.[s.me]
+  const myStance=myBallot===0?'pour':myBallot===1?'contre':'abstention'
+  items.push({
+   id:'qs_vote_'+s.t,kind:'question',media:'Sortie de l’hémicycle',topic:'vote',createdAt:s.t,
+   title:'Micro tendu · Suite au scrutin « '+recentVote.title+' »',
+   context:date(recentVote.t)+' · '+(recentVote.pass?'Adopté':'Rejeté')+' ('+recentVote.yes+' pour, '+recentVote.no+' contre)',
+   prompt:'« Votre formation a choisi « '+myStance+' » sur « '+recentVote.title+' ». Assumez-vous les conséquences de ce scrutin devant les électeurs ? »',
+   canDefer:false,status:'open',apCost:0,
+   options:[
+    {label:'Expliquer pédagogiquement votre vote avec les chiffres du dossier',axis:4,dir:-1,cred:2,pop:1,quote:'« Notre choix répond aux faits économiques et à notre ligne : nous l’assumons pleinement. »',reply:'Une explication claire consolide votre crédibilité.'},
+    {label:'Tendre la main pour un compromis sur les prochains textes',axis:0,dir:0,cred:1,pop:1,quote:'« Au-delà de ce scrutin, la porte reste ouverte pour construire des majorités utiles. »',reply:'Les formations modérées accueillent favorablement le ton.'},
+    {label:'Durcir le ton et dénoncer la manœuvre du camp opposé',axis:1,dir:1,cred:-1,pop:2,quote:'« Ce scrutin montre clairement qui défend les citoyens et qui cède aux calculs d’appareil. »',reply:'Votre socle militant se mobilise, les partenaires potentiels se crispent.'}
+   ]
+  })
+ }
+
+ // 3. Invitation meeting / débat ou conférence de presse (en période calme ou pré-électorale)
+ const preElec=s.leg-s.t<=4||s.pres-s.t<=3
+ if((preElec||me.seats===0||random(s,'world')<.35)&&items.length<2){
+  const targetReg=me.seats===0?(me.homeRegion??0):Math.floor(random(s,'world')*6)
+  const city=REGION_DATA[targetReg].cities[0].name
+  items.push({
+   id:'inv_meet_'+s.t,kind:preElec?'conference':'meeting',media:'Invitation locale · '+city,topic:'terrain_'+targetReg,createdAt:s.t,
+   title:(preElec?'Conférence de presse':'Débat public')+' à '+city,
+   context:REGION_DATA[targetReg].name+' · '+REGION_DATA[targetReg].summary,
+   prompt:'Des associations locales et médias régionaux de '+city+' vous invitent à présenter vos propositions sur '+REGION_DATA[targetReg].summary.toLowerCase()+'.',
+   canDefer:true,status:'open',apCost:0,region:targetReg,
+   options:[
+    {label:'Défendre un investissement public local ciblé',axis:0,dir:-1,cred:1,pop:1,local:targetReg,quote:'« '+REGION_DATA[targetReg].name+' a besoin d’investissements concrets et d’engagements vérifiables. »',reply:'Écho favorable dans la presse locale de '+city+'.'},
+    {label:'Mettre l’accent sur les PME, les maires et la sobriété budgétaire',axis:0,dir:1,cred:1,pop:1,local:targetReg,quote:'« Faisons confiance aux entrepreneurs et aux élus locaux de '+city+' sans alourdir la dette. »',reply:'Les représentants économiques locaux apprécient votre pragmatisme.'},
+    {label:'Insister sur la transition écologique et la participation citoyenne',axis:2,dir:-1,cred:1,pop:1,local:targetReg,quote:'« Associons les habitants de '+city+' aux choix d’aménagement et d’énergie. »',reply:'Les collectifs associatifs relaient votre intervention.'}
+   ]
+  })
+ }
+
+ s.press.inbox=items
+ // Usure qui décroît lentement chaque trimestre
+ for(const k of Object.keys(s.press.lastTopics)){
+  s.press.lastTopics[k]=Math.max(0,s.press.lastTopics[k]-.5)
+  if(s.press.lastTopics[k]<=0)delete s.press.lastTopics[k]
+ }
+}
+
+function answerPress(s,payload){
+ // payload: { id, action: 'answer'|'followup'|'decline'|'silence'|'defer', choice?: number }
+ if(!s.press)s.press=initPress()
+ const item=s.press.inbox.find(x=>x.id===payload?.id)
+ check(item&&['open','relance'].includes(item.status),'Sollicitation déjà traitée ou introuvable.')
+ const me=s.parties[s.me]
+ const act=payload.action
+
+ if(act==='defer'){
+  check(item.canDefer&&item.status==='open','Cette sollicitation ne peut pas être différée.')
+  item.status='deferred'
+  s.press.deferred.push({...clone(item),status:'open'})
+  log(s,'Presse · Réponse différée',item.title+' reporté au prochain trimestre.','parti')
+  setFeedback(s,'Sollicitation différée','Immédiat : '+item.title+' est reporté au trimestre suivant sans pénalité.','En attente : la rédaction reviendra vers vous à l’ouverture du '+date(s.t+1)+'.','Bureau → Boîte de réception')
+  return
+ }
+ if(act==='decline'||act==='silence'){
+  item.status=act==='decline'?'declined':'silent'
+  if(item.promised){me.cred=limit(me.cred-2);log(s,'Silence remarqué · '+me.tag,'Face à la relance sur '+item.title+', '+me.tag+' choisit de ne pas commenter.','parti')}
+  else log(s,'Invitation déclinée · '+me.tag,item.title+' : aucune prise de parole.','parti')
+  setFeedback(s,act==='decline'?'Invitation déclinée':'Silence conservé','Immédiat : aucun PA dépensé ; '+(item.promised?'votre crédibilité recule légèrement (−2) sur une promesse existante.':'votre exposition reste mesurée.'),'En attente : aucun changement sur les lois ni le budget.','Journal → Le Courrier d’Astrée')
+  return
+ }
+ if(act==='followup'){
+  check(item.status==='relance'&&item.followup,'Aucune relance en attente.')
+  const opt=item.followup.options[payload.choice]
+  check(opt,'Choix de relance invalide.')
+  item.status='done';item.chosenQuote=opt.quote
+  shiftImage(me,opt.axis,opt.dir*.35)
+  me.cred=limit(me.cred+(opt.cred||0))
+  me.pop=limit(me.pop+(opt.pop||0))
+  if(opt.pledge)recordPressPledge(s,item.topic,opt.pledge)
+  addAgoraPost(s,s.me,item.topic,opt.quote,'clarification',buildBotReactions(s,opt.axis,opt.dir,item.topic))
+  log(s,'Relance presse · '+me.tag,opt.quote,'parti')
+  setFeedback(s,'Réponse à la relance','Immédiat : votre position est clarifiée dans la presse (image perçue mise à jour, aucune loi modifiée).','En attente : vos votes et actions seront comparés à cette déclaration.','Mon parti → Presse & L’Agora')
+  return
+ }
+
+ // action === 'answer'
+ check(item.status==='open','Cette sollicitation attend une réponse à la relance.')
+ const opt=item.options[payload.choice]
+ check(opt,'Option de réponse invalide.')
+ // Vérification d'usure du thème
+ const wear=s.press.lastTopics[item.topic]||0
+ const wearFactor=wear>=2?.35:wear>=1?.7:1
+ s.press.lastTopics[item.topic]=wear+1
+
+ if(opt.dodge&&opt.followup){
+  item.status='relance';item.followup=opt.followup;item.dodgeQuote=opt.quote
+  me.cred=limit(me.cred+(opt.cred||-1))
+  log(s,'Esquive en interview · '+me.tag,opt.quote+' Le journaliste relance immédiatement.','parti')
+  return
+ }
+
+ item.status='done';item.chosenQuote=opt.quote;item.reply=opt.reply
+ if(opt.axis>=0)shiftImage(me,opt.axis,opt.dir*.4*wearFactor)
+ me.cred=limit(me.cred+Math.round((opt.cred||0)*wearFactor))
+ me.pop=limit(me.pop+(opt.pop||0)*wearFactor)
+ me.drive=(me.drive||0)+1.1*wearFactor
+ if(opt.local!==undefined)me.local[opt.local]+=1.6*wearFactor
+ if(opt.pledge)recordPressPledge(s,item.topic,opt.pledge)
+ const reactions=buildBotReactions(s,opt.axis,opt.dir,item.topic)
+ addAgoraPost(s,s.me,item.topic,opt.quote,'interview',reactions)
+ log(s,item.media+' · '+me.tag,opt.quote+(wear>=2?' (Message déjà répété récemment : portée réduite.)':''),'parti')
+ setFeedback(s,'Prise de parole publiée','Immédiat : '+opt.reply+(wear>=2?' Attention : thème répété, usure constatée.':'')+' (Une déclaration ne modifie aucune loi.)','En attente : votre image perçue et les réactions des autres partis sont visibles dans L’Agora et Le Courrier.','Mon parti → L’Agora & Journal')
+}
+
+// Publication directe sur le réseau social fictif et local « L'Agora »
+const AGORA_THEMES=[
+ {id:'prix',label:'Pouvoir d’achat et factures',axis:0,angles:[
+  {label:'Défendre les ménages modestes et les services publics',dir:-1,text:'Face aux prix qui pèsent sur les familles, la solidarité nationale et les services publics restent notre priorité.'},
+  {label:'Défendre le travail, les PME et la maîtrise des comptes',dir:1,text:'Le meilleur remède contre la vie chère, c’est l’activité, des PME solides et une dette maîtrisée.'}
+ ]},
+ {id:'breval',label:'Emploi industriel et territoires',axis:3,angles:[
+  {label:'Exiger des garanties de réindustrialisation locale',dir:1,text:'Nos bassins industriels, à Bréval comme ailleurs, méritent des commandes publiques et des garanties d’emploi.'},
+  {label:'Miser sur la formation et les partenariats européens',dir:-1,text:'Préparons l’avenir industriel par la formation, l’innovation du Val des Sources et des partenariats équilibrés.'}
+ ]},
+ {id:'climat',label:'Énergie, rail et climat',axis:2,angles:[
+  {label:'Accélérer la transition énergétique et ferroviaire',dir:-1,text:'Chaque retard sur l’isolation, le solaire et le rail prolonge notre dépendance énergétique.'},
+  {label:'Protéger d’abord le pouvoir d’achat et les coûts immédiats',dir:1,text:'La transition ne peut pas se faire au prix de factures insupportables pour les ménages et les usines.'}
+ ]},
+ {id:'institutions',label:'Démocratie, justice et frontières',axis:1,angles:[
+  {label:'Garantir les libertés publiques et le contrôle citoyen',dir:-1,text:'La force de la République tient à l’État de droit, à la transparence et au dialogue avec les citoyens.'},
+  {label:'Affirmer l’ordre républicain et la maîtrise des frontières',dir:1,text:'La confiance revient lorsque l’État fait respecter les règles, les délais d’asile et la sécurité quotidienne.'}
+ ]}
+]
+
+function postAgora(s,payload){
+ // payload: { themeIdx, angleIdx } — 0 PA si premier post du trimestre, plafonné à 1 post gratuit / trimestre pour éviter le spam
+ if(!s.press)s.press=initPress()
+ const me=s.parties[s.me]
+ check(!me.postedAgora,'Vous avez déjà publié une prise de position sur L’Agora ce trimestre.')
+ const theme=AGORA_THEMES[payload?.themeIdx],angle=theme?.angles?.[payload?.angleIdx]
+ check(theme&&angle,'Thème ou angle de publication invalide.')
+ me.postedAgora=true
+ const wear=s.press.lastTopics['ag_'+theme.id]||0
+ const wearFactor=wear>=2?.25:wear>=1?.65:1
+ s.press.lastTopics['ag_'+theme.id]=wear+1
+ shiftImage(me,theme.axis,angle.dir*.45*wearFactor)
+ me.drive=(me.drive||0)+1.2*wearFactor
+ // Si la déclaration contredit fortement la ligne officielle, la crédibilité baisse légèrement
+ const aligned=Math.sign(me.x[theme.axis])===angle.dir||me.x[theme.axis]===0
+ me.cred=limit(me.cred+(aligned?.6:-1.5)*wearFactor)
+ if(theme.id==='breval'&&angle.dir===1)recordPressPledge(s,'breval','Défendre les emplois industriels de Bréval')
+ const reactions=buildBotReactions(s,theme.axis,angle.dir,theme.id)
+ addAgoraPost(s,s.me,theme.id,angle.text+(wear>=2?' [Thème répété · écho modéré]':''),'agora',reactions)
+ log(s,'L’Agora · '+me.tag,angle.text,'parti')
+ setFeedback(s,'Publication sur L’Agora','Immédiat : votre message suscite '+reactions.length+' réaction(s) des autres formations.'+(wear>=2?' Attention : thème répété, usure d’audience.':'')+(aligned?'':' Décalage relevé avec votre programme officiel (−crédibilité).'),'En attente : une série de prises de parole déplace votre image perçue avant un éventuel congrès.','Mon parti → Presse & L’Agora')
+}
+
+function buildBotReactions(s,axis,dir,topic){
+ const me=s.parties[s.me]
+ const others=s.parties.filter(q=>q.id!==s.me)
+ const scored=by(others,q=>Math.abs((q.x[axis]||0)-dir*2)+(q.seats*.15))
+ const pick=scored.slice(0,2)
+ return pick.map(q=>{
+  const agree=q.x[axis]*dir>0||(q.x[axis]===0&&q.trust[s.me]>=60)
+  if(agree)memory(s,q.id,s.me,1,'Convergence publique')
+  else if(Math.abs(q.x[axis]-dir*2)>=3)memory(s,q.id,s.me,-1,'Polémique publique')
+  const msg=agree
+   ?q.leader+' ('+q.tag+') : « '+me.tag+' va dans le bon sens sur ce dossier ; passons maintenant aux actes en séance. »'
+   :q.leader+' ('+q.tag+') : « Discours en décalage avec la réalité du pays ; nous défendrons une autre voie. »'
+  return {actor:q.id,tag:q.tag,color:q.color,agree,text:msg}
+ })
+}
