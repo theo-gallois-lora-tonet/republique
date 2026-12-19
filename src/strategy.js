@@ -193,15 +193,48 @@ function turnPaceStrip(){
  </div>`
 }
 
+function advisorWidget(){
+ ensureV3(s)
+ if(!s.profile?.advisorOn)return ''
+ const adv=advisorAdvice(s)
+ return `<section class="advisorCard" aria-label="Conseillère de cabinet">
+  ${portraitSvg('advisor',{size:54,accent:'#9c6d27',label:'Maëlys Laurent · Conseillère de cabinet'})}
+  <div class="advBody">
+   <div class="advTop"><span class="eyebrow">Conseillère de cabinet · Maëlys Laurent</span>${chip(esc(adv.step))}</div>
+   <p>${esc(adv.text)}</p>
+  </div>
+  ${btn('toggleAdvisor','Masquer','text advHide')}
+ </section>`
+}
+
+function checklistCard(){
+ const items=quarterChecklist(s)
+ if(!items.length)return ''
+ const doneCount=items.filter(x=>x.done).length
+ return `<section class="panel checkPanel">
+  <div class="checkHead"><div>${small('Feuille de route · '+date(s.t))}<h3>Checklist du trimestre</h3></div>${chip(doneCount+'/'+items.length,doneCount===items.length?'yes':'')}</div>
+  <div class="checkList">${items.map(it=>`<div class="checkRow ${it.done?'isDone':''} ${it.mandatory&&!it.done?'isMand':''}">
+   <span class="checkDot" aria-hidden="true">${it.done?'✓':it.mandatory?'!':'·'}</span>
+   <div class="checkTxt"><b>${esc(it.label)}</b>${it.mandatory&&!it.done?'<small class="bad">Action obligatoire avant clôture</small>':''}</div>
+   ${!it.done?btn(it.action,esc(it.cta),'soft'):''}
+  </div>`).join('')}</div>
+ </section>`
+}
+
 function desk(){
  const g=s.gov,p=you(),pm=g?.pm,need=Math.max(0,51-p.seats)
  const activeAlert=s.terr?.regions?.find(r=>r.alert)
  const nextPledge=inPower(s)?g?.pledges?.find(q=>q.status==='ouvert'):null
- const ribbon=`<section class="situationRibbon">
-  <div class="ribCol">
-   <span class="ribK">Votre parti</span>
-   <strong>${partyName(s.me,false,true)}</strong>
-   <small>${p.seats} / 100 sièges · ${partyStatus(p)} ${p.seats>0&&p.seats<51?`· <b>manque ${need} voix</b>`:''}</small>
+ const env=computeEnvergure(s)
+ const roleBanner=s.president===s.me?'Chef de l’État':s.gov?.pm===s.me?'Premier ministre':inPower(s)?'Ministre':p.seats>0?'Opposition':'Hors Assemblée'
+ const ribbon=`<section class="situationRibbon role-${s.president===s.me?'pres':s.gov?.pm===s.me?'pm':inPower(s)?'gov':p.seats>0?'opp':'out'}">
+  <div class="ribCol ribParty">
+   ${partyPortrait(s,s.me,50)}
+   <div>
+    <span class="ribK">${esc(roleBanner)} · Envergure ${env.level}/5 (${esc(env.title)})</span>
+    <strong>${partyName(s.me,false,true)}</strong>
+    <small>${p.seats} / 100 sièges · ${partyStatus(p)} ${p.seats>0&&p.seats<51?`· <b>manque ${need} voix</b>`:''}</small>
+   </div>
   </div>
   <div class="ribCol">
    <span class="ribK">Gouvernement</span>
@@ -234,12 +267,12 @@ function desk(){
   ${small('Territoires & presse')}
   ${activeAlert?`<div class="geoAlert"><div><b>${esc(activeAlert.alert.title)}</b><small>${esc(REGION_DATA[activeAlert.id].name)} · ${esc(activeAlert.alert.actor)}</small></div>${btn('jumpRegion '+activeAlert.id,'Inspecter','soft')}</div>`:`<p class="muted">Aucune alerte territoriale critique en cours.</p>`}
   <div class="miniNews">${s.news.slice(0,2).map(n=>`<div class="miniNewsItem"><small>${date(n.t)} · ${esc(n.type)}</small><b>${esc(n.title)}</b></div>`).join('')}</div>
-  ${actionsBar(btn('page country 2',ic('map')+'Carte d’Astrée','soft'),btn('page journal',ic('journal')+'Le Courrier','soft'))}
+  ${actionsBar(btn('page country 2',ic('map')+'Atlas d’Astrée','soft'),btn('page journal',ic('journal')+'Le Courrier','soft'),!s.profile?.advisorOn?btn('toggleAdvisor','Afficher la conseillère','text'):'')}
  </section>`
 
- return `<div class="deskStack">${ribbon}${turnPaceStrip()}<div class="deskLayout">
+ return `<div class="deskStack">${ribbon}${turnPaceStrip()}${advisorWidget()}<div class="deskLayout">
    <div class="deskMain">${dossierBrief()}${roleQuickActions()}${inboxBlock()}</div>
-   <div class="deskSide">${timeline}${compactMetrics()}${mapJournalCard}</div>
+   <div class="deskSide">${checklistCard()}${timeline}${compactMetrics()}${mapJournalCard}</div>
   </div></div>`
 }
 

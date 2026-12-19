@@ -8,6 +8,7 @@ const sum=a=>a.reduce((x,y)=>x+y,0), limit=(n,min=0,max=100)=>Math.min(max,Math.
 const clone=o=>JSON.parse(JSON.stringify(o)), int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b
 const unique=a=>new Set(a).size===a.length, by=(a,fn)=>[...a].sort((x,y)=>fn(y)-fn(x)), same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
 const normText=t=>String(t??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s-]/g,' ').replace(/\s+/g,' ').trim()
+const esc=x=>String(x??'').replace(/[<>"'&]/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]))
 function check(ok,msg='Commande non valide'){if(!ok)throw Error(msg)}
 function seededRng(seed){
  let state=(seed>>>0)||1

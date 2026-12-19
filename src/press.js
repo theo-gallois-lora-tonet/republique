@@ -196,16 +196,22 @@ function answerPress(s,payload){
  }
 
  item.status='done';item.chosenQuote=opt.quote;item.reply=opt.reply
+ const toneSpec=typeof STUDIO_TONES!=='undefined'&&payload.tone?STUDIO_TONES.find(t=>t.id===payload.tone):null
+ const tCred=toneSpec?toneSpec.cred*.5:0,tPop=toneSpec?toneSpec.pop*.5:0,tDrive=toneSpec?toneSpec.drive*.5:0
  if(opt.axis>=0)shiftImage(me,opt.axis,opt.dir*.4*wearFactor)
- me.cred=limit(me.cred+Math.round((opt.cred||0)*wearFactor))
- me.pop=limit(me.pop+(opt.pop||0)*wearFactor)
- me.drive=(me.drive||0)+1.1*wearFactor
+ me.cred=limit(me.cred+Math.round(((opt.cred||0)+tCred)*wearFactor))
+ me.pop=limit(me.pop+((opt.pop||0)+tPop)*wearFactor)
+ me.drive=(me.drive||0)+(1.1+tDrive)*wearFactor
  if(opt.local!==undefined)me.local[opt.local]+=1.6*wearFactor
  if(opt.pledge)recordPressPledge(s,item.topic,opt.pledge)
  const reactions=buildBotReactions(s,opt.axis,opt.dir,item.topic)
- addAgoraPost(s,s.me,item.topic,opt.quote,'interview',reactions)
+ addAgoraPost(s,s.me,item.topic,opt.quote+(toneSpec?' [ton '+toneSpec.label.toLowerCase()+']':''),'interview',reactions)
+ s.press.lastReview={t:s.t,format:item.media,tone:toneSpec?toneSpec.label:'Direct',theme:item.title,quote:opt.quote,credGain:Math.round(((opt.cred||0)+tCred)*wearFactor),popGain:round(((opt.pop||0)+tPop)*wearFactor),wear:wear>=2,items:[
+  {author:'Élodie Chassagne',media:'Le Courrier d’Astrée',portrait:'fig_courrier',text:'« '+opt.reply+' »'},
+  {author:'Thomas Lefèvre',media:'Radio Astrée',portrait:'fig_radio',text:toneSpec?.id==='offensif'?'« Une sortie offensive qui clive immédiatement la classe politique. »':'« Message clair adressé à l’électorat et aux groupes de l’Assemblée. »'}
+ ]}
  log(s,item.media+' · '+me.tag,opt.quote+(wear>=2?' (Message déjà répété récemment : portée réduite.)':''),'parti')
- setFeedback(s,'Prise de parole publiée','Immédiat : '+opt.reply+(wear>=2?' Attention : thème répété, usure constatée.':'')+' (Une déclaration ne modifie aucune loi.)','En attente : votre image perçue et les réactions des autres partis sont visibles dans L’Agora et Le Courrier.','Mon parti → L’Agora & Journal')
+ setFeedback(s,'Prise de parole publiée','Immédiat : '+opt.reply+(toneSpec?' (Ton '+toneSpec.label.toLowerCase()+')':'')+(wear>=2?' Attention : thème répété, usure constatée.':'')+' (Une déclaration ne modifie aucune loi.)','En attente : votre image perçue et la revue de presse à chaud sont visibles dans Studio Médias & L’Agora.','Mon parti → Presse & L’Agora')
 }
 
 // Publication directe sur le réseau social fictif et local « L'Agora »

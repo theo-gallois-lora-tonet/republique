@@ -131,13 +131,18 @@ function restore(source){
  s=fresh;save();goto('bureau');notify(fresh.v1Base?'Sauvegarde V1 migrée vers V2 avec succès.':'Partie restaurée.')
 }
 function dispatch(type,d=null,stay=false){
+ const prevUnlocked=s.milestones?.unlocked?.length||0
  const n=reduce(s,command(s,type,d))
  s=n;save();guide=0;close()
  if(!stay||!stage()){page='bureau';sub=0}
  feedbackPage=page
  render(!stay)
  sound()
- const messages={campaign:'Réunion organisée.',recruit:'Recrutement local effectué.',petition:'Campagne citoyenne lancée.',rally:'Adhérents réunis. Cohésion renforcée.',mediate:'Médiation terminée.',budget:'Orientation enregistrée.',inspect:s.news[0]?.body,debate:s.news[0]?.body,answer:'Réponse enregistrée.',bill:'Texte déposé au Parlement.',pact:'Accord enregistré.',motion:'Motion déposée.',withdrawBill:'Texte retiré.',breval:'Position sur Bréval enregistrée.',localChoice:'Arbitrage territorial enregistré.',agora:'Publication envoyée sur L’Agora.',prepFound:'Comité de soutien renforcé.'}
+ const messages={campaign:'Réunion organisée.',recruit:'Recrutement local effectué.',petition:'Campagne citoyenne lancée.',rally:'Adhérents réunis. Cohésion renforcée.',mediate:'Médiation terminée.',budget:'Orientation enregistrée.',inspect:s.news[0]?.body,debate:s.news[0]?.body,answer:'Réponse enregistrée.',bill:'Texte déposé au Parlement.',pact:'Accord enregistré.',motion:'Motion déposée.',withdrawBill:'Texte retiré.',breval:'Position sur Bréval enregistrée.',localChoice:'Arbitrage territorial enregistré.',agora:'Publication envoyée sur L’Agora.',prepFound:'Comité de soutien renforcé.',figureAct:'Entretien enregistré.',updateProgram:'Programme actualisé.',pressStudio:'Prise de parole Studio Médias publiée.',toggleAdvisor:s.profile?.advisorOn?'Conseillère activée.':'Conseillère masquée.'}
+ if((n.milestones?.unlocked?.length||0)>prevUnlocked&&n.milestones?.recent?.length){
+  const md=MEDALS.find(m=>m.id===n.milestones.recent[0])
+  if(md){notify('★ Jalon débloqué : '+md.title);return}
+ }
  if(type==='critique')notify(s.news[0].body)
  else if(messages[type])notify(messages[type])
 }
@@ -471,6 +476,7 @@ function click(a,trigger=null){
  case 'openShare':shareModal();break
  case 'downloadCard':doDownloadCard();break
  case 'shareSummary':doShareSummary();break
+ case 'toggleAdvisor':dispatch('toggleAdvisor',null,true);break
  case 'congress':popup='congress';edit=clone(you());congress();break
  case 'position':dispatch('congress',edit.x,true);break
  case 'program':edit=you().goals.map(v=>Object.values(policies).find(p=>p.area===v)?.id||'aide');pickerTarget=0;programModal();break

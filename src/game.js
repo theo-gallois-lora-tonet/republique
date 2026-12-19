@@ -138,7 +138,9 @@ function create(settings={}){
 
  log(s,'Ouverture de la session',ctx?ctx.title+' · '+ctx.desc:sc[1])
  s.origin=clone(s.m);s.initialSeats=s.parties[s.me].seats
+ ensureV3(s)
  open(s)
+ checkMilestones(s)
  return s
 }
 
@@ -301,6 +303,9 @@ function actions(s,type,d){
  else if(type==='answer')respond(s,i,d)
  else if(type==='press')answerPress(s,d)
  else if(type==='agora')postAgora(s,d)
+ else if(type==='pressStudio')pressStudioCmd(s,d)
+ else if(type==='figureAct')figureAction(s,d)
+ else if(type==='updateProgram')updateProgramCmd(s,d)
  else if(type==='breval')brevalAction(s,d)
  else if(type==='localChoice')resolveLocalChoice(s,d)
  else if(type==='prepFound'){
@@ -358,6 +363,8 @@ function execute(s,c){
  check(c&&c.actor===s.me&&c.phase===s.phase&&c.revision===s.revision&&c.id===s.config.seed+'-'+s.revision,'Ordre périmé, répété ou envoyé par un autre groupe.')
  const {type,data:d}=c
  if(type==='skip'&&s.learn)s.learn=0
+ else if(type==='toggleAdvisor'){ensureV3(s);s.profile.advisorOn=!s.profile.advisorOn}
+ else if(type==='updateProgram'&&stagePhase(s.phase))updateProgramCmd(s,d)
  else if(type==='press'&&stagePhase(s.phase))answerPress(s,d)
  else if(s.phase==='formation')consultCommand(s,type,d)
  else if(s.phase==='action')actions(s,type,d)
@@ -379,6 +386,7 @@ function execute(s,c){
  else if(['rapport','bilan'].includes(s.phase)&&type==='next'){s.learn=0;nextQuarter(s)}
  else check(false,'Cette procédure est fermée.')
  s.revision++;s.commands.push(c)
+ checkMilestones(s)
 }
 const stagePhase=ph=>ph==='action'||ph==='formation'
 function command(s,type,data=null){return {type,data,actor:s.me,phase:s.phase,revision:s.revision,id:s.config.seed+'-'+s.revision}}
@@ -434,6 +442,8 @@ function migrateV1(v1,rawV1){
  if(s.crisis?.id?.startsWith('forge'))triggerBreval(s)
  s.press=initPress()
  openPressQuarter(s)
+ ensureV3(s)
+ checkMilestones(s)
  invariant(s)
  return s
 }
@@ -459,5 +469,6 @@ function unpack(data){
   s=create(x.config)
  }
  for(const c of x.commands){execute(s,c);invariant(s)}
+ ensureV3(s)
  return s
 }

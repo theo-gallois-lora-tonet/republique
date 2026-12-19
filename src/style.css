@@ -66,11 +66,26 @@ p{margin:8px 0 13px}small,.muted,.block{color:var(--dim);font-size:.875rem;line-
 .paceItem.now{color:var(--ink)}.paceItem.now i{background:var(--nav);color:#f3d396}
 .paceItem.done{color:var(--green)}.paceItem.done i{background:var(--green);color:#fff}
 
-/* Bureau recomposé */
-.situationRibbon{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;background:linear-gradient(95deg,#10283f 0%,#1a3a57 100%);color:#fff;border-radius:12px;padding:16px 20px;box-shadow:0 4px 14px #10283f22}
+/* Bureau recomposé + Envergure + Conseillère + Checklist */
+.situationRibbon{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:14px;background:linear-gradient(95deg,#10283f 0%,#1a3a57 100%);color:#fff;border-radius:12px;padding:16px 20px;box-shadow:0 4px 14px #10283f22;border-top:3px solid var(--gold2)}
+.situationRibbon.role-pres{background:linear-gradient(95deg,#2a1b0e 0%,#4e3418 100%);border-top-color:#f3d396}
+.situationRibbon.role-pm{background:linear-gradient(95deg,#10283f 0%,#18415e 100%);border-top-color:#e8c384}
+.situationRibbon.role-opp{background:linear-gradient(95deg,#1c2a3a 0%,#304457 100%);border-top-color:#a9bccf}
+.situationRibbon.role-out{background:linear-gradient(95deg,#28233a 0%,#3c3654 100%);border-top-color:#d4b378}
+.ribParty{display:flex;align-items:center;gap:12px}
 .ribCol{min-width:0;padding-right:10px;border-right:1px solid #ffffff1c}.ribCol:last-child{border-right:0;padding-right:0}
-.ribK{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.14em;color:var(--gold2);font-weight:700;margin-bottom:4px}
+.ribK{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.13em;color:var(--gold2);font-weight:700;margin-bottom:4px}
 .ribCol strong{display:block;font-size:1.02rem;line-height:1.3}.ribCol small{color:#cfdbe6;margin-top:3px}.ribCol .orient,.ribCol .muted{color:#b7cadb}
+.advisorCard{display:flex;align-items:center;gap:14px;background:linear-gradient(95deg,#fbf6ea 0%,#fffdf8 100%);border:1px solid #dfd2b6;border-left:4px solid var(--gold);border-radius:11px;padding:12px 16px;box-shadow:0 2px 8px #10283f0a}
+.advBody{flex:1;min-width:0}.advTop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:2px}.advBody p{margin:2px 0 0;font-size:.92rem;color:#243c54}.advHide{flex-shrink:0;font-size:.86rem}
+.checkPanel{background:#fffdf8;border-color:#d8d5ca}.checkHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.checkHead h3{margin:0}
+.checkList{display:grid;gap:8px}.checkRow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:#f7f8f9;border:1px solid #e4e8ec}
+.checkRow.isDone{opacity:.72;background:#f1f8f5;border-color:#cbe3d8}.checkRow.isMand{background:#fff4f5;border-color:#e7bcc4}
+.checkDot{width:24px;height:24px;flex-shrink:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:.82rem;background:#dce4ea;color:var(--ink)}
+.checkRow.isDone .checkDot{background:var(--green);color:#fff}.checkRow.isMand .checkDot{background:var(--red);color:#fff}
+.checkTxt{flex:1;min-width:0;font-size:.88rem}.checkTxt b{display:block}
+.portraitSvg,.medalSvg,.vignetteSvg{display:block;flex-shrink:0}
+.medalSvg.locked{opacity:.42;filter:grayscale(.75)}
 
 .deskLayout{display:grid;grid-template-columns:1.58fr 1fr;gap:20px;align-items:start}
 .deskMain,.deskSide{display:grid;gap:18px;min-width:0}
@@ -259,8 +274,10 @@ dialog.big{width:960px}dialog::backdrop{background:#0b1c2ed1;backdrop-filter:blu
  .heading{margin-bottom:12px;gap:8px}.meta{font-size:.82rem;gap:6px}
  h1{font-size:1.58rem}
  /* Sur mobile : Dossier prioritaire EN PREMIER au-dessus de la ligne de flottaison */
- .deskStack .paceStrip{order:1}.deskStack .deskLayout{order:2}.deskStack .situationRibbon{order:3}
+ .deskStack .paceStrip{order:1}.deskStack .advisorCard{order:2}.deskStack .deskLayout{order:3}.deskStack .situationRibbon{order:4}
+ .advisorCard{flex-wrap:wrap;gap:10px;padding:12px}.advHide{margin-left:auto}
  .situationRibbon{grid-template-columns:repeat(2,minmax(0,1fr));padding:13px 14px;gap:10px}
+ .ribParty{grid-column:1 / -1}
  .ribCol strong{font-size:.93rem}.ribCol small{font-size:.78rem}
 
  /* Rails horizontaux tactiles pour filtres et couches carte (0 mur de boutons, 44px+) */
