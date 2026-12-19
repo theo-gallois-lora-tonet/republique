@@ -2,7 +2,7 @@ import {readFileSync as read} from 'node:fs'
 import assert from 'node:assert/strict'
 import {engine} from '../build.mjs'
 
-const views=['hemicycle','atlas','press-studio','interface','strategy','screens'].map(name=>read('src/'+name+'.js','utf8')).join('\n')
+const views=['audio','hemicycle','atlas','press-studio','drama','chronicle','interface','strategy','screens'].map(name=>read('src/'+name+'.js','utf8')).join('\n')
 const actionSources=read('src/browser.js','utf8')
 
 const check=`
@@ -15,7 +15,8 @@ function verify(html,label=''){
  screens++
 }
 function tour(){
- for(const [j,n] of [1,3,3,4,6,8].entries()){
+ // 5 pôles V4 : bureau(1), country/Atlas(3), pouvoir(8), medias(3), carriere(5)
+ for(const [j,n] of [1,3,8,3,5].entries()){
   page=nav[j][0]
   for(sub=0;sub<n;sub++)verify(layout(),page+':'+sub)
  }
@@ -41,18 +42,30 @@ for(const cfg of [
   else execute(s,command(s,'oppose'))
  }
  tour()
- // Tester les 54 fiches politiques, les 9 couches de l'atlas, les 4 voisins et le cercle d'influence
+ // Vérifier Règle 0 sur Bureau & Économie (Zéro « Réf. » ni répétition « Première vague »)
+ page='bureau';sub=0
+ const deskHtml=layout()
+ assert(!deskHtml.includes('>Réf.<'),'Règle 0 : le Bureau ne doit plus afficher Réf.')
+ assert(deskHtml.includes('miniAtlasSvg'),'Le Mini-Atlas doit être visible sur le Bureau')
+ page='country';sub=1
+ const ecoHtml=layout()
+ assert(!ecoHtml.includes('Première vague de la législature'),'Règle 0 : pas de répétition Première vague')
+ assert(ecoHtml.includes('semBarRow'),'Économie doit afficher les barres sémantiques Conditions de vie')
+ // Tester les 54 fiches politiques, les 6 couches de l'atlas (sub=0 par défaut !), les 4 voisins, le cercle d'influence, Coulisses, Débat TV & Livre d'Histoire
  for(const p of Object.values(policies)){edit=draft(p.id,s.me);verify(policyEditor(),'pol:'+p.id)}
- page='country';sub=2
+ page='country';sub=0
  for(const layer of MAP_LAYERS){mapLayer=layer.id;verify(layout(),'map:'+layer.id)}
  mapLayer='party'
  for(const nb of NEIGHBORS){atlasNeighbor=nb.id;verify(layout(),'neighbor:'+nb.id)}
  atlasNeighbor=''
- page='party';sub=2;figureView='circle';verify(layout(),'figures:circle');figureView='grid'
+ page='pouvoir';sub=6;figureView='circle';verify(layout(),'figures:circle');figureView='grid'
+ page='pouvoir';sub=7;verify(layout(),'coulisses')
+ page='medias';sub=2;tvDebateState=null;verify(layout(),'tvDebate');stepTvDebate(s,'facts');stepTvDebate(s,'trap');stepTvDebate(s,'vision');verify(layout(),'tvDebate:done');tvDebateState=null
+ page='carriere';sub=4;verify(layout(),'chronicle')
  // Jouer jusqu'au bilan législatif
  for(let i=0;i<360;i++){
   page='bureau';verify(layout(),'phase:'+s.phase)
-  if(s.phase==='bilan'){tour();mapMode='election';page='country';sub=2;verify(layout(),'mapElec');mapMode='poll';break}
+  if(s.phase==='bilan'){tour();mapMode='election';page='country';sub=0;verify(layout(),'mapElec');mapMode='poll';break}
   if(s.phase==='action')execute(s,command(s,'end'))
   else if(s.phase==='formation')execute(s,command(s,'oppose'))
   else if(s.phase==='vote'){
@@ -64,7 +77,7 @@ for(const cfg of [
  }
  assert(s.phase==='bilan')
 }
-console.log(screens+' rendus V2 contrôlés avec données dynamiques et vérification des commandes')
+console.log(screens+' rendus V4 contrôlés avec données dynamiques, Règle 0 et vérification des commandes')
 `
 
 new Function('assert','document','actionSources',engine+'\n'+views+'\n'+check)(assert,{querySelector(){return null}},actionSources)

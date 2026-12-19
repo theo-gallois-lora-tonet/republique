@@ -1,4 +1,5 @@
-// Hémicycle SVG vivant (100 sièges colorés par groupe, seuils 51 & 67 voix, votes Pour/Contre/Abstention).
+// Hémicycle SVG vivant V4 : 100 sièges colorés, infobulle au survol, seuils 51 & 67,
+// cartes pastel pour TOUS les partis + Simulateur de majorité interactif & projets recommandés.
 
 function chamber(splits=null,need67=false){
  const ordered=[...s.parties].filter(p=>p.seats>0).sort((a,b)=>(a.x[0]*3+a.x[1]*1.5+a.x[3]*.7)-(b.x[0]*3+b.x[1]*1.5+b.x[3]*.7))
@@ -18,19 +19,18 @@ function chamber(splits=null,need67=false){
  const dots=sortedPts.map(({x,y},z)=>{
   const i=list[z]??0,party=s.parties[i]
   let color=party?.color||'#9aa4ab'
-  let voteLbl=party?`${party.name} (${party.tag})`:''
+  let tip=party?`${party.name} (${party.tag}) · ${party.seats}\u00a0sièges`+(i===s.me?' · Votre groupe':' · Confiance '+Math.round(party.trust[s.me]??50)+'/100'):''
   if(splits){
-   if(z<splits.yes){color='#146653';voteLbl='Pour'}
-   else if(z<splits.yes+splits.no){color='#a63246';voteLbl='Contre'}
-   else if(z<100-splits.away){color='#c58921';voteLbl='Abstention'}
-   else{color='#9aa4ab';voteLbl='Absent'}
+   if(z<splits.yes){color='#2d7a57';tip='Pour · '+splits.yes+'\u00a0voix'}
+   else if(z<splits.yes+splits.no){color='#b23b3b';tip='Contre · '+splits.no+'\u00a0voix'}
+   else if(z<100-splits.away){color='#b8761c';tip='Abstention · '+splits.abstain+'\u00a0voix'}
+   else{color='#9aa4ab';tip='Absent'}
   }
-  const stroke=i===s.me&&!splits?'#10283f':'#fffdf7'
+  const stroke=i===s.me&&!splits?'#13263a':'#fffdf7'
   const sw=i===s.me&&!splits?1.8:.9
-  return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7.1" fill="${color}" stroke="${stroke}" stroke-width="${sw}" ${splits?'':`data-a="profile ${i}" tabindex="0" role="button"`} aria-label="${esc(voteLbl)}" style="--j:${pos++%22}"><title>${esc(voteLbl)}</title></circle>`
+  return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7.1" fill="${color}" stroke="${stroke}" stroke-width="${sw}" ${splits?'':`data-a="profile ${i}" tabindex="0" role="button"`} data-htip="${esc(tip)}" aria-label="${esc(tip)}" style="--j:${pos++%22}"><title>${esc(tip)}</title></circle>`
  }).join('')
 
- // Repères constitutionnels visuels : 51 voix (majorité absolue) & 67 voix (révision constitutionnelle)
  const marker=(seatIdx,lbl,clr)=>{
   const a=Math.PI*(seatIdx/100)
   const r1=58,r2=188
@@ -44,19 +44,19 @@ function chamber(splits=null,need67=false){
   </g>`
  }
 
- const rings=[72,98,124,150,176].map(r=>`<path d="M${cx-r},${cy} A${r},${r} 0 0 1 ${cx+r},${cy}" fill="none" stroke="#10283f" stroke-opacity=".08" stroke-width="1"/>`).join('')
- const tribune=`<path d="M${cx-44},${cy} A44,44 0 0 1 ${cx+44},${cy} Z" fill="#f2ead7" stroke="#c5ab73" stroke-width="1.4"/>`
+ const rings=[72,98,124,150,176].map(r=>`<path d="M${cx-r},${cy} A${r},${r} 0 0 1 ${cx+r},${cy}" fill="none" stroke="#13263a" stroke-opacity=".08" stroke-width="1"/>`).join('')
+ const tribune=`<path d="M${cx-44},${cy} A44,44 0 0 1 ${cx+44},${cy} Z" fill="#efe8da" stroke="#b89143" stroke-width="1.4"/>`
  const centerBig=splits?splits.yes:you().seats
  const centerSub=splits?(need67?'pour (67 req.)':'pour · maj. 51'):'vos sièges'
  const legendVote=splits
-  ?`<div class="hemiVoteLegend"><span><i style="background:#146653"></i>Pour (${splits.yes})</span><span><i style="background:#a63246"></i>Contre (${splits.no})</span><span><i style="background:#c58921"></i>Abst. (${splits.abstain})</span><span><i style="background:#9aa4ab"></i>Absents (${splits.away||0})</span></div>`
-  :`<div class="hemiThresholds"><span><b>51 voix</b> · Majorité / investiture</span><span><b>67 voix</b> · Révision constitutionnelle</span></div>`
+  ?`<div class="hemiVoteLegend"><span><i style="background:#2d7a57"></i>Pour (${splits.yes})</span><span><i style="background:#b23b3b"></i>Contre (${splits.no})</span><span><i style="background:#b8761c"></i>Abst. (${splits.abstain})</span><span><i style="background:#9aa4ab"></i>Absents (${splits.away||0})</span></div>`
+  :`<div class="hemiThresholds"><span><b>51\u00a0voix</b> · Majorité / investiture</span><span><b>67\u00a0voix</b> · Révision constitutionnelle</span></div>`
 
- return `<div class="chamberWrap"><div class="chamber ${splits?'reveal':''}">
+ return `<div class="chamberWrap"><div id="hemiTip" class="hemiTip">Survolez un siège pour inspecter le groupe · Cliquez pour ouvrir sa fiche</div><div class="chamber ${splits?'reveal':''}">
   <svg viewBox="0 0 420 222" role="img" aria-label="Hémicycle de 100 sièges, seuils à 51 et 67 voix">
    ${rings}${tribune}
-   ${marker(51,'51 · Maj.','#9c6d27')}
-   ${marker(67,'67 · Const.','#8f1d38')}
+   ${marker(51,'51 · Maj.','#b89143')}
+   ${marker(67,'67 · Const.','#b23b3b')}
    ${dots}
   </svg>
   <div class="chamberCenter"><b>${centerBig}</b><small>${centerSub}</small></div>
@@ -67,8 +67,49 @@ function seatPanel(){
  const p=you(),need=Math.max(0,51-p.seats)
  const govSeats=s.gov?seats(s,allies(s.gov)):0
  return panel('L’Assemblée nationale',chamber()+
-  `<div class="legend">${s.parties.map((q,i)=>btn('profile '+i,`<span class="seatWho">${partyPortrait(s,i,34)}<span>${partyName(i,false,true)}<small class="seatSub">${partyStatus(q)}${s.gov&&allies(s.gov).includes(i)?' · Majorité':''}</small></span></span><b>${q.seats}</b>`,'seat '+(i===s.me?'meSeat':''))).join('')}</div>`+
-  row('Majorité absolue','51 / 100 · '+(p.seats>=51?'Atteinte':p.seats>0?'Manque '+need+' voix':'Hors Assemblée'))+
-  (s.gov?row('Majorité gouvernementale',govSeats+' / 100 voix'):'')+
-  btn('page parliament 1','Rechercher parmi les 54 mesures','soft wide'),'Hémicycle vivant · 100 sièges · seuils 51 / 67','','hemicycle')
+  `<div class="legend">${s.parties.map((q,i)=>{
+   const tr=i===s.me?100:Math.round(q.trust[s.me]??50)
+   const att=i===s.me?{t:'Vous',c:'is-good'}:s.gov&&allies(s.gov).includes(i)?{t:'Majorité',c:'is-good'}:tr>=62?{t:'Ouvert',c:'is-good'}:tr>=42?{t:'Prudent',c:'is-warn'}:{t:'Hostile',c:'is-bad'}
+   return `<button type="button" class="seat partyTint ${i===s.me?'chosen':''}" style="--party-color:${esc(q.color)}" data-a="profile ${i}">
+    <span class="seatWho">${partyPortrait(s,i,36)}<span><b>${esc(q.name)}</b> <small class="seatSub">${esc(q.leader)} · ${partyStatus(q)}</small></span></span>
+    <span style="display:flex;align-items:center;gap:8px"><span class="seatBarWrap"><i style="width:${q.seats*2.5}%"></i></span><span class="semPill ${att.c}">${att.t}</span><b>${q.seats}</b></span>
+   </button>`
+  }).join('')}</div>`+
+  row('Majorité absolue','51\u00a0/\u00a0100 · '+(p.seats>=51?'Atteinte':p.seats>0?'Manque '+need+'\u00a0voix':'Hors Assemblée'))+
+  (s.gov?row('Majorité gouvernementale',govSeats+'\u00a0/\u00a0100\u00a0voix'):''),'Hémicycle vivant · 100 sièges · seuils 51 / 67','','hemicycle')
+}
+
+// Simulateur de majorité interactif + 3 projets de loi recommandés pour la colonne droite du Parlement
+function majoritySimPanel(){
+ const activeIds=simSelected.length?simSelected.filter(i=>s.parties[i]?.seats>0):(s.gov?allies(s.gov):[s.me].filter(i=>s.parties[i]?.seats>0))
+ const total=sum(activeIds.map(i=>s.parties[i]?.seats||0))
+ const tone=total>=67?'is-good':total>=51?'is-good':'is-warn'
+ const stateLbl=total>=67?'Majorité constitutionnelle (≥\u00a067)':total>=51?'Majorité absolue atteinte (≥\u00a051)':'Manque '+(51-total)+'\u00a0voix pour 51'
+
+ // 3 textes recommandés adaptés à la conjoncture et aux priorités du joueur
+ const p=you()
+ const recIds=[]
+ if(s.terr?.breval?.stage>=1&&!s.terr.breval.resolved)recIds.push('rail','former')
+ if(s.m.inflation>=4.5)recIds.push('aide','tva')
+ if(s.m.services<52)recIds.push('hopital','soins')
+ if(debtPct(s.m)>90)recIds.push('niches','fraude')
+ for(const g of p.goals){const hit=Object.values(policies).find(x=>x.area===g&&!recIds.includes(x.id));if(hit)recIds.push(hit.id)}
+ const recs=[...new Set(recIds)].filter(id=>policies[id]&&!s.laws.some(l=>l.id===id)).slice(0,3)
+
+ return panel('Simulateur de majorité',`
+  <p class="muted" style="margin-top:0">Cochez ou décochez des groupes parlementaires pour tester en direct les seuils de <b>51</b> et <b>67\u00a0voix</b>.</p>
+  <div class="line" style="border:0;padding:4px 0"><span>Voix assemblées</span><strong>${total}\u00a0/\u00a0100 · <span class="semPill ${tone}">${stateLbl}</span></strong></div>
+  <div class="simMeter"><div class="simFill" style="width:${limit(total,0,100)}%;background:${total>=51?'var(--sem-good)':'var(--sem-warn)'}"></div><span class="simMark51" title="Seuil 51 voix"></span><span class="simMark67" title="Seuil 67 voix"></span></div>
+  <div class="simGrid">${s.parties.filter(q=>q.seats>0).map(q=>{
+   const on=activeIds.includes(q.id)
+   return `<button type="button" class="simChip partyTint ${on?'on':''}" style="--party-color:${esc(q.color)}" data-a="simToggle ${q.id}">${partyPortrait(s,q.id,24)}${esc(q.tag)} <b>${q.seats}</b></button>`
+  }).join('')}</div>
+  ${actionsBar(btn('simReset','Réinitialiser','text'),btn('page pouvoir 1',ic('search')+'Explorer les 54 mesures','primary'))}
+ `,'Outil parlementaire en direct · 0\u00a0PA','','hemicycle')+
+ panel('Projets recommandés pour votre session',`
+  ${recs.map(id=>{
+   const pol=policies[id]
+   return `<div class="item"><div><b>${esc(pol.title)}</b><small>${esc(areas[pol.area])} · ${measureCostLabel(pol)}</small></div>${actionsBar(infoBtn('pol-'+id,'Fiche · '+pol.title),btn('law '+id,'Simuler','soft'))}</div>`
+  }).join('')||'<p class="muted">Explorez le catalogue complet des 54 mesures.</p>'}
+ `,'Adaptés à vos priorités et à la conjoncture')
 }

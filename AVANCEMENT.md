@@ -1,6 +1,46 @@
-# République V3 · Journal d’avancement
+# République V4 · Journal d’avancement
 
-## Statut : République V3 livrée, vérifiée et poussée sur `main` (déploiement continu Vercel `dist/`)
+## Statut : République V4 livrée, vérifiée et poussée sur `main` (déploiement continu Vercel `https://republique-kappa.vercel.app`)
+
+### Chantiers V4 livrés (Refonte tactile « anti-tableur », Atlas éditorial, Grands Soirs, Scandales/Coulisses & Livre d’Histoire)
+- [x] **Design système tactile & Règle 0 (« Anti-IA Excel »)** :
+  - Palette papier parchemin (`#f4eee2` avec léger grain SVG), contraste de plans entre surfaces de décision (`#fffdf8`) et contextes encastrés (`#efe8da`), couleurs sémantiques vert sapin (`#2d7a57`) / ambre (`#b8761c`) / carmin (`#b23b3b`), teintes pastel `color-mix` (`--party-color` + liseré gauche) appliquées à toutes les cartes et lignes de partis, espaces insécables (`\u00a0`) sur toutes les unités et `tabular-nums`.
+  - Suppression de tous les textes de remplissage répétitifs (`Réf.` ×6, `Première vague de la législature` ×3, `À obtenir` ×3).
+  - Navigation unifiée en **5 pôles respirants** (Desktop & Dock mobile) : **Bureau · Atlas · Pouvoir · Médias · Carrière**, avec alias rétrocompatible dans `goto()`.
+  - Fix `SITE_URL` dans `build.mjs` et `src/share.js` → URLs absolues `https://republique-kappa.vercel.app` vérifiées dans `dist/index.html` (`og:url`, `og:image`, `twitter:image`).
+- [x] **Chantier 1 · Atlas éditorial gravé `1200×675` au premier plan (`src/atlas.js`)** :
+  - L’onglet `Pays` devient **Atlas** et ouvre **`Atlas & Voisins` par défaut**.
+  - **Mini-Atlas cliquable** intégré en haut de la colonne droite du **Bureau** avec badges diplomatiques des 4 voisins.
+  - Rendu fidèle à la maquette : cadre à damiers + double filet or, mer bathymétrique 3 couches + rose des vents dorée, **6 régions organiques Bézier** aux teintes pastel éditoriales et pastilles partisanes, reliefs gravés, fleuve Valois, corridor ferroviaire à traverses, marqueurs iconiques (*Val-Royal ★, Bréval usine, Port-Azurine ancre*, crises pulsantes), **4 pays voisins** (*Lydor O, Valmont N, Maréa E, Sévérie SE*) avec blasons héraldiques, badges diplomatiques colorés et **hachures carmin animées sur les frontières en crise**.
+  - Tiroir d’inspection parchemin : portrait du baron régional, alertes/frondes, KPI sémantiques et actions directes (`Visite & crédits locaux`, `Négocier` / `Riposter`). Contrôles zoom mobiles déplacés en barre dédiée pour ne jamais masquer la carte.
+- [x] **Chantier 2 · Chirurgie écran par écran & Portraits SVG distinctifs (`src/portraits.js`)** :
+  - **39 portraits SVG** (16 joueurs + 23 casting) retravaillés : 5 contours de visage, 15 coiffures/calvities, traits d’âge, lunettes rondes/rectangulaires, barbes, foulards/cols/cravates et ombrage double ton (vérifiés visuellement sur planche-contact dédiée puis supprimée).
+  - **Création Étape 2** : cartes pastel avec portraits agrandis + **Dossier de campagne** (portrait 88 px, barre de sièges, 5 jauges bipolaires `-3..+3`, mini-portraits alliés, puces rouges de lignes rouges, mini-carte des bastions).
+  - **Bureau above-the-fold 1440×900** : boutons du dossier prioritaire tous visibles à `y ≤ 693 px`, portraits des partenaires (`AP`, `UC`, `EC`), dépêches avec sceau de cire, tableau de bord `2×3` à micro-barres et pastilles d’état.
+  - **Parlement** : Hémicycle SVG avec infobulle dynamique au survol, tous les partis teintés pastel + **Simulateur de majorité interactif (51 / 67)** et 3 projets de loi recommandés en colonne droite.
+  - **Gouvernement** : frise pleine largeur 3 colonnes avec barre temporelle `T1 2027 ━━━ T4 2030` sans vide ni `%` orphelin, ministères pastel avec portraits, carte **Présidence** avec portrait 58 px + progression, 3 emplacements visuels `Programme commun` et jauges `Contrôle parlementaire` (5/10 et 51).
+  - **Atlas > Économie** : une seule puce `Référence · T1 2027`, pastilles macro sémantiques, 9 barres vert/ambre/rouge sur `Conditions de vie` (inversée pour `Tension sociale`) avec repère médian 50 et `ⓘ`.
+  - **Carrière > Mon parti** : 5 jauges bipolaires `-3..+3` officiel vs image perçue (`% d’alignement`) et cartes d’objectifs de mandat.
+- [x] **Chantiers 3 & 4 · Micro-interactions, badges delta flottants & mécaniques qui « mordent » (`src/scandals.js`)** :
+  - Badges flottants temporaires (`+1,6 pt opinion`, `−0,60 M C trésorerie`, sièges, crédibilité) respectant `prefers-reduced-motion`.
+  - Barons régionaux hostiles (`confiance < 36` → fronde locale pesant `−3,5` utilité sur les votes parlementaires territoriaux), menace de démission ministérielle (`ruptureAct`), dérive diplomatique des 4 voisins avec chocs économiques/inflation/frontières réels en statut `Crise / Embargo`.
+- [x] **Chantier 5 · Grands Soirs & Sound Design Web Audio (`src/drama.js`, `src/audio.js`)** :
+  - **Soirée Électorale 20h00** : bandeau TV en direct, portraits des têtes de liste, remplissage progressif de l’Hémicycle siège par siège et bascule couleur des 6 régions (avec bouton `Passer` et respect `prefers-reduced-motion`).
+  - **Grand Débat TV** : 3 manches portrait vs portrait, barre de dynamique, piège citant une vraie contradiction de la partie et sondage express *« Qui a convaincu ? »*.
+  - **Votes à suspense** (47–54 voix, censure, 67 voix) + **Sound Design 100 % Web Audio synthétisé** (papier, marteau, presse, crise, tic) avec bouton **Son / Muet** en en-tête persisté dans `localStorage`.
+- [x] **Chantier 6 · Scandales, Coulisses & Livre d’Histoire (`src/scandals.js`, `src/chronicle.js`)** :
+  - Dilemmes humains / scandales (*Couvrir* avec risque de fuite différée 1–3 trimestres vs *Lâcher*), **Pouvoir > Coulisses** (pactes secrets `+10` utilité vote avec fuite différée jouable dans *Le Courrier* : nier, assumer, contre-attaquer), et **Livre d’Histoire d’Astrée** (notice biographique, chronologie datée, carte du bilan régional et épitaphe dynamique des historiens).
+- [x] **Validation complète V4** :
+  - `node build.mjs` → `dist/index.html` autonome (`1 670 Ko`), URLs absolues `https://republique-kappa.vercel.app` vérifiées.
+  - `node tests/check-v2.mjs` → **29/29 tests moteur V1/V2/V3/V4 passés**.
+  - `node tests/views-v2.mjs` → **683 rendus dynamiques V4 + contrôles Règle 0 passés**, 100 % des `data-a` vérifiés.
+  - `node tests/simulate-v2.mjs 60` → **60 graines × 80 trimestres (4 800 trimestres, 300 législatives, 0 blocage)**, 9/9 partis compétitifs, Percée `12/12` actif vs `0/12` passif.
+  - Intégrité SHA-256 de `passation/reference-v1/` (10/10 fichiers) : **OK**.
+  - Inspection Chrome réelle (`1440×900` + `390×844`) sur **17 captures** (dont planche-contact des 39 portraits, Atlas comparé à la maquette, Bureau above-the-fold, Parlement, Gouvernement, Économie, Coulisses, Mon parti, Grand Débat TV, Livre d’Histoire, Soirée 20h00 et 4 vues mobiles 5 pôles) : **0 px de débordement**, **0 cible mobile < 44 px**, **0 erreur console**.
+
+---
+
+## Historique V3 (socle conservé)
 
 ### Chantiers V3 livrés (4 jalons internes validés)
 - [x] **Jalon 1 · Socle V3 idempotent, ergonomie mobile, Conseillère, Checklist, `vercel.json` & Carte PNG V3** :

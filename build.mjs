@@ -1,9 +1,9 @@
 import {readFileSync as read, writeFileSync, mkdirSync, copyFileSync, existsSync} from 'node:fs'
 
 // URL publique de base (modifiable ici ou via la variable d'environnement SITE_URL lors du passage sur domaine personnalisé)
-export const SITE_URL=(process.env.SITE_URL||'https://republique-astree.vercel.app').replace(/\/+$/,'')
+export const SITE_URL=(process.env.SITE_URL||'https://republique-kappa.vercel.app').replace(/\/+$/,'')
 
-const modules=['legacy-v1','data','content','economy','opinion','coalition','parliament','territories','press','events','stories','bots','portraits','figures','info-sheets','game','share']
+const modules=['legacy-v1','data','content','economy','opinion','coalition','parliament','territories','press','events','stories','bots','portraits','figures','info-sheets','scandals','game','share']
 const js=name=>read('src/'+name+'.js','utf8')
 export const engine=modules.map(js).join('\n')
 
@@ -11,7 +11,7 @@ export function build(){
  let style=read('src/style.css','utf8').replace(/ASSET\(([\w.-]+)\)/g,(_,name)=>'url(data:'+(name.endsWith('webp')?'image/webp':'font/woff')+';base64,'+read('assets/'+name).toString('base64')+')')
  const licenses=['dm-sans','lora'].map(font=>read('assets/'+font+'-OFL.txt','utf8')).join('\n')
  style+='\n/* '+licenses+' */'
- const code=engine+'\n'+['hemicycle','atlas','press-studio','interface','strategy','screens','browser'].map(js).join('\n')
+ const code=engine+'\n'+['audio','hemicycle','atlas','press-studio','drama','chronicle','interface','strategy','screens','browser'].map(js).join('\n')
  new Function(code)
 
  const title='République · Jeu de stratégie politique dans la République d’Astrée'
@@ -46,7 +46,7 @@ export function build(){
   '<link rel="manifest" href="./manifest.webmanifest">'
  ].join('')
 
- const out=`<!DOCTYPE html><html lang="fr"><head>${headMeta}<style>${style}</style></head><body><main id="root"></main><dialog id="modal"></dialog><div id="toast" role="status" aria-live="polite"></div><div id="helpBackdrop" class="helpbackdrop" hidden></div><div id="helpPop" class="helppop" hidden role="dialog" aria-modal="true"></div><script>\n"use strict";window.__REPUBLIQUE_URL__=${JSON.stringify(SITE_URL)};(()=>{\n${code}\n})()\n</script></body></html>`
+ const out=`<!DOCTYPE html><html lang="fr"><head>${headMeta}<style>${style}</style></head><body><main id="root"></main><dialog id="modal"></dialog><div id="deltaLayer" class="deltaLayer" aria-hidden="true"></div><div id="toast" role="status" aria-live="polite"></div><div id="helpBackdrop" class="helpbackdrop" hidden></div><div id="helpPop" class="helppop" hidden role="dialog" aria-modal="true"></div><script>\n"use strict";window.__REPUBLIQUE_URL__=${JSON.stringify(SITE_URL)};(()=>{\n${code}\n})()\n</script></body></html>`
 
  mkdirSync('dist',{recursive:true})
  writeFileSync('dist/index.html',out)
@@ -65,8 +65,8 @@ export function build(){
   start_url:'./',
   scope:'./',
   display:'standalone',
-  background_color:'#f4f3ee',
-  theme_color:'#10283f',
+  background_color:'#f4eee2',
+  theme_color:'#13263a',
   orientation:'any',
   icons:[
    {src:'./icon-192.png',sizes:'192x192',type:'image/png',purpose:'any maskable'},

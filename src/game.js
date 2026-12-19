@@ -155,6 +155,7 @@ function open(s){
  openCrisis(s)
  openTerritoriesQuarter(s)
  openPressQuarter(s)
+ if(typeof tickV4Quarter==='function')tickV4Quarter(s)
  prepare(s)
 }
 
@@ -306,6 +307,13 @@ function actions(s,type,d){
  else if(type==='pressStudio')pressStudioCmd(s,d)
  else if(type==='figureAct')figureAction(s,d)
  else if(type==='updateProgram')updateProgramCmd(s,d)
+ else if(type==='diploAct')diploActCmd(s,d)
+ else if(type==='regionCredit')regionCreditCmd(s,d)
+ else if(type==='ruptureAct')ruptureActCmd(s,d)
+ else if(type==='scandalAct')scandalActCmd(s,d)
+ else if(type==='secretPact')secretPactCmd(s,d)
+ else if(type==='leakAct')leakActCmd(s,d)
+ else if(type==='tvDebate')tvDebateCmd(s,d)
  else if(type==='breval')brevalAction(s,d)
  else if(type==='localChoice')resolveLocalChoice(s,d)
  else if(type==='prepFound'){
@@ -365,6 +373,9 @@ function execute(s,c){
  if(type==='skip'&&s.learn)s.learn=0
  else if(type==='toggleAdvisor'){ensureV3(s);s.profile.advisorOn=!s.profile.advisorOn}
  else if(type==='updateProgram'&&stagePhase(s.phase))updateProgramCmd(s,d)
+ else if(type==='ruptureAct'&&stagePhase(s.phase))ruptureActCmd(s,d)
+ else if(type==='scandalAct'&&stagePhase(s.phase))scandalActCmd(s,d)
+ else if(type==='leakAct'&&stagePhase(s.phase))leakActCmd(s,d)
  else if(type==='press'&&stagePhase(s.phase))answerPress(s,d)
  else if(s.phase==='formation')consultCommand(s,type,d)
  else if(s.phase==='action')actions(s,type,d)

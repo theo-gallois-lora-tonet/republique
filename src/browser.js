@@ -10,14 +10,20 @@ function save(k='auto',name='Automatique'){return s&&storeLocal(k,{name,party:yo
 function notify(text){
  const t=$('#toast');if(!t)return;t.textContent=text;t.classList.add('show');clearTimeout(notifyTimer);notifyTimer=setTimeout(()=>t.classList.remove('show'),3800)
 }
-let audioCtx
-function sound(){
- if(!settings.sound||!window.AudioContext)return
- try{
-  const c=audioCtx??=new AudioContext(),osc=c.createOscillator(),gain=c.createGain(),now=c.currentTime
-  osc.connect(gain);gain.connect(c.destination);osc.frequency.value=523
-  gain.gain.setValueAtTime(settings.volume*.001,now);gain.gain.exponentialRampToValueAtTime(.00001,now+.14);osc.start();osc.stop(now+.15)
- }catch{}
+function sound(kind='paper'){
+ if(!settings.sound)return
+ if(typeof AudioFX!=='undefined'&&AudioFX[kind]){AudioFX[kind]();return}
+ if(typeof AudioFX!=='undefined')AudioFX.paper()
+}
+function showDelta(text,tone=''){
+ if(settings.reduced||(typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion:reduce)').matches))return
+ const layer=$('#deltaLayer')
+ if(!layer)return
+ const el=document.createElement('div')
+ el.className='deltaBadge'+(tone?' is-'+tone:'')
+ el.textContent=text
+ layer.appendChild(el)
+ setTimeout(()=>el.remove(),1950)
 }
 function closeInfo(){
  if(!helpPop)return
@@ -149,13 +155,31 @@ function restore(source){
 }
 function dispatch(type,d=null,stay=false){
  const prevUnlocked=s.milestones?.unlocked?.length||0
+ const prevMe=clone(you())
+ const prevT=s.t
  const n=reduce(s,command(s,type,d))
  s=n;save();guide=0;close()
+ if(n.t!==prevT){tvDebateState=null;simSelected=[]}
  if(!stay||!stage()){page='bureau';sub=0}
  feedbackPage=page
  render(!stay)
- sound()
- const messages={campaign:'Réunion organisée.',recruit:'Recrutement local effectué.',petition:'Campagne citoyenne lancée.',rally:'Adhérents réunis. Cohésion renforcée.',mediate:'Médiation terminée.',budget:'Orientation enregistrée.',inspect:s.news[0]?.body,debate:s.news[0]?.body,answer:'Réponse enregistrée.',bill:'Texte déposé au Parlement.',pact:'Accord enregistré.',motion:'Motion déposée.',withdrawBill:'Texte retiré.',breval:'Position sur Bréval enregistrée.',localChoice:'Arbitrage territorial enregistré.',agora:'Publication envoyée sur L’Agora.',prepFound:'Comité de soutien renforcé.',figureAct:'Entretien enregistré.',updateProgram:'Programme actualisé.',pressStudio:'Prise de parole Studio Médias publiée.',toggleAdvisor:s.profile?.advisorOn?'Conseillère activée.':'Conseillère masquée.'}
+ // Sound design contextuel (Web Audio synthétisé, 0 fichier externe)
+ const sfxMap={cast:'gavel',invest:'gavel',end:'paper',budget:'gavel',bill:'paper',pressStudio:'press',agora:'press',debate:'press',tvDebate:'gavel',scandalAct:'crisis',leakAct:'press',ruptureAct:'crisis',diploAct:'paper',secretPact:'paper',regionCredit:'paper'}
+ sound(sfxMap[type]||'paper')
+ // Badges delta flottants (Chantier 3)
+ const curMe=you()
+ const dPop=round(curMe.pop-prevMe.pop),dCred=round(curMe.cred-prevMe.cred),dMoney=round(curMe.money-prevMe.money,2),dSeats=curMe.seats-prevMe.seats
+ if(Math.abs(dSeats)>=1)showDelta(signed(dSeats,0)+'\u00a0siège'+(Math.abs(dSeats)>1?'s':''),dSeats>0?'good':'bad')
+ if(Math.abs(dPop)>=.5)showDelta(signed(dPop)+'\u00a0pt opinion',dPop>0?'good':'bad')
+ if(Math.abs(dCred)>=.8)showDelta(signed(dCred)+'\u00a0pt crédibilité',dCred>0?'good':'bad')
+ if(Math.abs(dMoney)>=.3)showDelta(signed(dMoney,2)+'\u00a0M\u00a0C trésorerie',dMoney>0?'good':'bad')
+ // Grands Soirs (Chantier 5)
+ if(s.phase==='bilan'&&typeof openElectionNight==='function'&&electionNightPlayedFor!==s.t){
+  setTimeout(()=>openElectionNight(s),120)
+ }else if(s.phase==='résultat'&&typeof runSuspenseReveal==='function'){
+  runSuspenseReveal()
+ }
+ const messages={campaign:'Réunion organisée.',recruit:'Recrutement local effectué.',petition:'Campagne citoyenne lancée.',rally:'Adhérents réunis. Cohésion renforcée.',mediate:'Médiation terminée.',budget:'Orientation enregistrée.',inspect:s.news[0]?.body,debate:s.news[0]?.body,answer:'Réponse enregistrée.',bill:'Texte déposé au Parlement.',pact:'Accord enregistré.',motion:'Motion déposée.',withdrawBill:'Texte retiré.',breval:'Position sur Bréval enregistrée.',localChoice:'Arbitrage territorial enregistré.',agora:'Publication envoyée sur L’Agora.',prepFound:'Comité de soutien renforcé.',figureAct:'Entretien enregistré.',updateProgram:'Programme actualisé.',pressStudio:'Prise de parole Studio Médias publiée.',toggleAdvisor:s.profile?.advisorOn?'Conseillère activée.':'Conseillère masquée.',diploAct:'Mission diplomatique exécutée.',regionCredit:'Visite & crédits locaux débloqués.',ruptureAct:'Crise ministérielle arbitrée.',scandalAct:'Décision enregistrée sur l’affaire.',secretPact:'Pacte de coulisses scellé.',leakAct:'Réponse médiatique publiée.',tvDebate:'Grand Débat TV enregistré.'}
  if((n.milestones?.unlocked?.length||0)>prevUnlocked&&n.milestones?.recent?.length){
   const md=MEDALS.find(m=>m.id===n.milestones.recent[0])
   if(md){notify('★ Jalon débloqué : '+md.title);return}
@@ -163,7 +187,18 @@ function dispatch(type,d=null,stay=false){
  if(type==='critique')notify(s.news[0].body)
  else if(messages[type])notify(messages[type])
 }
-function goto(p,j=0){page=p;sub=j;close();render()}
+function goto(p,j=0){
+ // Aliasing rétrocompatible vers les 5 pôles unifiés (Bureau, Atlas, Pouvoir, Médias, Carrière)
+ if(p==='parliament'){p='pouvoir'}
+ else if(p==='gov'){p='pouvoir';j=3+(j||0)}
+ else if(p==='journal'){p='medias';j=1}
+ else if(p==='party'){
+  const map=[[ 'carriere',0 ],[ 'carriere',1 ],[ 'pouvoir',6 ],[ 'medias',0 ],[ 'carriere',2 ],[ 'carriere',3 ]]
+  const m=map[j]||['carriere',0]
+  p=m[0];j=m[1]
+ }
+ page=p;sub=j;close();render();sound('paper')
+}
 function deal(){
  check(s.phase==='formation');popup='deal'
  if(pickerTarget===null)pickerTarget=0
@@ -439,7 +474,7 @@ function click(a,trigger=null){
  case 'quickStart':{
   const fresh=create({...defaults,seed:seed(),mode:2,scenario:-1,diff:'standard',me:0,custom:clone(profiles[0])})
   if(s&&!save('prev','Partie précédente')&&!confirm('Stockage indisponible. Remplacer la partie en mémoire ?'))return
-  s=fresh;save();picking=0;guide=0;mSearch='';mArea=-1;mTag='';mapMode='poll';mapLayer='party';mapDisplayMode='map';mapHighlightLaw='';foundDraft=null;feedbackPage='bureau';goto('bureau');sound();break}
+  s=fresh;save();picking=0;guide=0;mSearch='';mArea=-1;mTag='';mapMode='poll';mapLayer='party';mapDisplayMode='map';mapHighlightLaw='';foundDraft=null;feedbackPage='bureau';simSelected=[];tvDebateState=null;electionNightPlayedFor=-1;goto('bureau');sound('paper');break}
  case 'setup':startSettings();break
  case 'tutorial':startSettings(true);break
  case 'setupStep':setupStep=j;render(true);break
@@ -468,7 +503,7 @@ function click(a,trigger=null){
  case 'begin':{
   const fresh=create(options)
   if(s&&!save('prev','Partie précédente')&&!confirm('Stockage indisponible. Remplacer la partie en mémoire ?'))return
-  s=fresh;save();picking=0;guide=0;mSearch='';mArea=-1;mTag='';mapMode='poll';mapLayer='party';mapHighlightLaw='';foundDraft=null;goto('bureau');sound();break}
+  s=fresh;save();picking=0;guide=0;mSearch='';mArea=-1;mTag='';mapMode='poll';mapLayer='party';mapHighlightLaw='';foundDraft=null;simSelected=[];tvDebateState=null;electionNightPlayedFor=-1;goto('bureau');sound('paper');break}
  case 'resume':goto('bureau');break
  case 'saves':savesScreen();break
  case 'save':if(!load(v)||confirm('Remplacer cet emplacement ?')){check(save(v,$('[data-k="saveName"]')?.value||date(s.t)),localError);savesScreen();notify('Sauvegarde enregistrée.')}break
@@ -542,7 +577,7 @@ function click(a,trigger=null){
  case 'postAgora':dispatch('agora',{themeIdx:j,angleIdx:Number(w)},true);break
  case 'closeTurn':confirmTurn();break
  case 'law':editLaw(v);break
- case 'showZones':mapHighlightLaw=v;close();goto('country',2);break
+ case 'showZones':mapHighlightLaw=v;close();goto('country',0);break
  case 'clearZones':mapHighlightLaw='';render(false);break
  case 'file':dispatch('bill',edit);break
  case 'drop':dispatch('withdrawBill',v,true);break
@@ -560,8 +595,32 @@ function click(a,trigger=null){
  case 'motion':popup='motion';motionView(s.me);break
  case 'censure':dispatch('motion',edit);break
  case 'region':atlasNeighbor='';activeGroup=j;render(false);break
- case 'jumpRegion':atlasNeighbor='';activeGroup=j;mapDisplayMode='map';goto('country',2);break
- case 'pickNeighbor':atlasNeighbor=v||'lydor';mapDisplayMode='map';if(page!=='country'||sub!==2)goto('country',2);else render(false);break
+ case 'jumpRegion':atlasNeighbor='';activeGroup=j;mapDisplayMode='map';goto('country',0);break
+ case 'pickNeighbor':atlasNeighbor=v||'lydor';mapDisplayMode='map';if(page!=='country'||sub!==0)goto('country',0);else render(false);break
+ case 'toggleSound':
+  settings.sound=!settings.sound;storeLocal('settings',settings);render(false)
+  if(settings.sound)sound('tick')
+  notify(settings.sound?'Effets sonores éditoriaux activés.':'Son coupé.')
+  break
+ case 'simToggle':{
+  const base=(simSelected.length?simSelected:(s.gov?allies(s.gov):[s.me].filter(i=>s.parties[i]?.seats>0))).filter(x=>x>=0)
+  simSelected=base.includes(j)?base.filter(x=>x!==j):[...base,j]
+  if(!simSelected.length)simSelected=[-1]
+  render(false);break}
+ case 'simReset':simSelected=[];render(false);break
+ case 'journalCat':journalCat=j;render(false);break
+ case 'diploAct':dispatch('diploAct',{nbId:v,kind:w},true);break
+ case 'regionCredit':dispatch('regionCredit',j,true);break
+ case 'ruptureChoice':dispatch('ruptureAct',v,true);break
+ case 'scandalChoice':dispatch('scandalAct',v,true);break
+ case 'leakChoice':dispatch('leakAct',v,true);break
+ case 'makeSecretPact':dispatch('secretPact',{partyId:j},true);break
+ case 'debateStep':stepTvDebate(s,v);sound('press');render(false);break
+ case 'finishDebate':
+  if(tvDebateState)dispatch('tvDebate',{rivalId:tvDebateState.rivalId,momentum:tvDebateState.momentum},true)
+  tvDebateState=null;break
+ case 'resetDebate':startTvDebate(s);render(false);break
+ case 'replayElectionNight':if(typeof openElectionNight==='function')openElectionNight(s);break
  case 'atlasZoom':{
   if(v==='in')atlasZoom=limit(round(atlasZoom*1.25),.85,2.6)
   else if(v==='out')atlasZoom=limit(round(atlasZoom/1.25),.85,2.6)
@@ -640,6 +699,15 @@ document.addEventListener('touchmove',e=>{
  }
 },{passive:false})
 document.addEventListener('touchend',()=>{atlasPinchDist=0})
+document.addEventListener('mouseover',e=>{
+ const tipEl=e.target.closest?.('[data-tip]')
+ if(tipEl){const box=$('#atlasTip');if(box){box.textContent=tipEl.dataset.tip;box.hidden=false}}
+ const hEl=e.target.closest?.('[data-htip]')
+ if(hEl){const hb=$('#hemiTip');if(hb)hb.textContent=hEl.dataset.htip}
+})
+document.addEventListener('mouseout',e=>{
+ if(e.target.closest?.('[data-tip]')){const box=$('#atlasTip');if(box)box.hidden=true}
+})
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&helpPop&&!helpPop.hidden){e.preventDefault();closeInfo();return}
  if((e.key==='Enter'||e.key===' ')&&e.target?.matches?.('.mapReg[data-a], .mapNeighbor[data-a], .ringNode[data-a], .chamber circle[data-a]')){

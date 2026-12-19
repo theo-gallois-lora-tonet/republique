@@ -1,5 +1,5 @@
 // Carte de bilan partageable côté client (<canvas> HD 1200x630), portrait joueur, envergure, meilleurs jalons et graine.
-const SITE_URL=(typeof window!=='undefined'&&window.__REPUBLIQUE_URL__)||'https://republique-astree.vercel.app'
+const SITE_URL=(typeof window!=='undefined'&&window.__REPUBLIQUE_URL__)||'https://republique-kappa.vercel.app'
 const fmtPct=(v,d=1)=>fmt(v,d)+' %'
 
 function computeBilanArchetype(s){

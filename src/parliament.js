@@ -87,6 +87,8 @@ function utility(s,b,i){
  if(p.x[3]>=3&&['frontieres_controle','reserve'].includes(b.id))factorsVote['Ligne souverainiste extrême']=3.8*dir
  if(p.x[4]<=-3&&['controle','jury','publicite'].includes(b.id))factorsVote['Exigence participative']=3.5*dir
  if(b.deal?.includes(i))factorsVote['Soutien négocié']=loyal+5
+ if(b.actor===s.me&&i!==s.me&&s.v4?.pacts?.some(pk=>pk.partyId===i&&!pk.used))factorsVote['Pacte de coulisses']=10
+ if(b.actor===s.me&&i!==s.me&&s.v4?.frondes?.some(f=>!f.resolved&&a.zones.includes(f.region)))factorsVote['Fronde régionale']=-3.5
  return weigh(factorsVote)
 }
 function weigh(termsMap){
@@ -183,7 +185,11 @@ function cast(s,vote){
   if(s.president===s.me&&!b.read){s.after='signature';s.message='La présidence doit statuer.'}
   else if(court(s,b))s.message='Cour constitutionnelle · '+court(s,b)
   else if(!b.read&&utility(s,b,s.president).score< -6){b.read=true;s.after='vote';s.message='La présidence demande une seconde lecture.'}
-  else{enact(s,b);s.message='Entrée en vigueur prévue au '+date(terms(s,b).start)+'.'}
+  else{
+   enact(s,b);s.message='Entrée en vigueur prévue au '+date(terms(s,b).start)+'.'
+   if(b.actor===s.me&&s.v4?.pacts)for(const pk of s.v4.pacts)if(!pk.used&&v.ballots[pk.partyId]===0)pk.used=true
+   if(b.actor===s.me&&typeof addChronicle==='function')addChronicle(s,'loi','Promulgation : '+billTitle(b),'Adoptée par '+v.yes+' voix contre '+v.no+'.')
+  }
  }else s.message='Le texte est écarté et ne produit aucun effet.'
 }
 function advanceVote(s){

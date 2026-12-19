@@ -429,7 +429,63 @@ test('V3 · Ascension (5 envergures), 15 médailles SVG, Une du Courrier & migra
  }
 })
 
-console.log(total+' tests moteur V3 passés')
+test('V4 · Diplomatie frontalière, barons hostiles, ministre en rupture, scandales, pactes secrets & fuites différées',()=>{
+ const s=normal({seed:515})
+ ensureV4(s)
+ // 1. Action diplomatique sur Sévérie (négociation) & Lydor (riposte)
+ const sevBefore=s.v4.diplomacy.severie.score
+ pass(s,'diploAct',{nbId:'severie',kind:'negotiate'})
+ assert(s.v4.diplomacy.severie.score>sevBefore)
+ assert.throws(()=>pass(s,'diploAct',{nbId:'severie',kind:'retaliate'}))
+ pass(s,'diploAct',{nbId:'lydor',kind:'retaliate'})
+ assert(s.v4.diplomacy.lydor.score<68)
+ // 2. Visite & crédits locaux + levée de fronde régionale
+ const s1=normal({seed:516})
+ ensureV4(s1)
+ s1.figures.fig_nord.trust=30
+ s1.v4.frondes.push({region:1,baronId:'fig_nord',baronName:'Laurent Darras',t:s1.t,votePenalty:3,resolved:false})
+ const uWithFronde=utility(s1,draft('rail',s1.me),1).score
+ pass(s1,'regionCredit',1)
+ assert(s1.figures.fig_nord.trust>=40)
+ assert(s1.v4.frondes[0].resolved||s1.figures.fig_nord.trust<46)
+ // Vérifier que la fronde mordait réellement sur utility
+ s1.v4.frondes[0].resolved=true
+ const uWithoutFronde=utility(s1,draft('rail',s1.me),1).score
+ assert(uWithoutFronde>uWithFronde)
+ // 3. Pacte de coulisses (+10 utilité sur le prochain scrutin + fuite différée)
+ const s2=normal({seed:616})
+ const targetId=seatedIds(s2).find(i=>i!==s2.me)
+ const uBeforePact=utility(s2,draft('hopital',s2.me),targetId).score
+ pass(s2,'secretPact',{partyId:targetId})
+ assert(s2.v4.pacts.length===1&&!s2.v4.pacts[0].leaked)
+ const uAfterPact=utility(s2,draft('hopital',s2.me),targetId).score
+ assert(uAfterPact>=uBeforePact+9.5,'Un pacte secret doit réellement peser dans utility (+10)')
+ // Avancer jusqu'à la date de fuite
+ const leakT=s2.v4.pacts[0].leakAt
+ until(s2,x=>x.t>=leakT&&x.phase==='action')
+ assert(s2.v4.pacts[0].leaked&&s2.v4.activeLeak,'Le pacte secret doit déclencher une fuite différée')
+ pass(s2,'leakAct','own')
+ assert(!s2.v4.activeLeak)
+ // 4. Scandale humain (couvrir vs lâcher) & Ministre en rupture & Grand Débat TV
+ const s3=normal({seed:717})
+ s3.v4.scandal={...SCANDAL_TEMPLATES[0],t:s3.t,resolved:false,covered:false,leakAt:-1,leaked:false}
+ pass(s3,'scandalAct','cover')
+ assert(!s3.v4.scandal&&s3.v4.scandalHistory[0].covered&&s3.v4.scandalHistory[0].leakAt>s3.t)
+ const partner=allies(s3.gov).find(id=>id!==s3.me)
+ s3.v4.ruptureAlert={partyId:partner,name:s3.parties[partner].leader,tag:s3.parties[partner].tag,t:s3.t,resolved:false}
+ pass(s3,'ruptureAct','reframe')
+ assert(!s3.v4.ruptureAlert)
+ // 5. Grand Débat TV + roundtrip déterministe complet (s2 pacte+fuite & s4 débat+diplomatie)
+ const s4=normal({seed:718})
+ const rival=allies(s4.gov).find(id=>id!==s4.me)
+ pass(s4,'tvDebate',{rivalId:rival,momentum:62})
+ assert(s4.v4.debates.length===1&&s4.v4.debates[0].won)
+ pass(s4,'diploAct',{nbId:'severie',kind:'negotiate'})
+ eq(unpack(JSON.stringify(pack(s2))),s2)
+ eq(unpack(JSON.stringify(pack(s4))),s4)
+})
+
+console.log(total+' tests moteur V4 passés')
 `
 
 new Function('assert','v1Cases',engine+testCode)(assert,v1Cases)
@@ -437,8 +493,8 @@ const output=read('dist/index.html','utf8')
 // Vérifie qu'aucun script ou lien externe n'est chargé à l'exécution (hors balises SEO statiques <meta> dans <head>)
 const bodyAndScript=output.slice(output.indexOf('</head>'))
 assert.ok(!/<script src=|https?:\/\/fonts|fetch\(/i.test(bodyAndScript.replace(/\/\*[\s\S]*?\*\//g,'')))
-// Vérifie les balises SEO, Open Graph, Twitter Card, Favicon, Apple Touch Icon, PWA Manifest et vercel.json
-for(const token of ['<meta name="description"','property="og:title"','property="og:description"','property="og:image"','property="og:type"','name="twitter:card"','summary_large_image','rel="icon"','apple-touch-icon','manifest.webmanifest']){
+// Vérifie les balises SEO, Open Graph (URLs absolues Vercel !), Twitter Card, Favicon, Apple Touch Icon, PWA Manifest et vercel.json
+for(const token of ['<meta name="description"','property="og:title"','property="og:description"','property="og:url" content="https://republique-kappa.vercel.app/"','property="og:image" content="https://republique-kappa.vercel.app/og-image.png"','property="og:type"','name="twitter:card"','name="twitter:image" content="https://republique-kappa.vercel.app/og-image.png"','summary_large_image','rel="icon"','apple-touch-icon','manifest.webmanifest']){
  assert.ok(output.includes(token),'Balise web manquante dans dist/index.html : '+token)
 }
 for(const f of ['dist/og-image.png','dist/favicon.svg','dist/favicon.png','dist/apple-touch-icon.png','dist/icon-192.png','dist/icon-512.png','dist/manifest.webmanifest','vercel.json']){
@@ -450,4 +506,4 @@ assert.ok(man.icons.length>=2)
 const vc=JSON.parse(read('vercel.json','utf8'))
 assert.equal(vc.outputDirectory,'dist')
 assert.ok(output.length<2200000,'dist/index.html doit rester léger (< 2,2 Mo), actuel : '+output.length)
-console.log('HTML autonome V3 ('+Math.round(output.length/1024)+' Ko), SEO/OG, PWA manifest & vercel.json vérifiés')
+console.log('HTML autonome V4 ('+Math.round(output.length/1024)+' Ko), SEO/OG absolus Vercel, PWA manifest & vercel.json vérifiés')

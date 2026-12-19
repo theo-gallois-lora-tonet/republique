@@ -1,8 +1,18 @@
-# Bilan de vérification · République V3
+# Bilan de vérification · République V4
 
-Ce bilan distingue explicitement les **tests du moteur**, les **vérifications de rendu**, les **simulations d’équilibre** et les **parcours réellement joués dans Chrome**.
+Ce bilan distingue explicitement les **tests du moteur**, les **vérifications de rendu**, les **simulations d’équilibre** et les **parcours réellement joués et inspectés dans Chrome**.
 
-## 1. Tests du moteur et systèmes V3 (`node tests/check-v2.mjs`)
+## 0. Synthèse des preuves V4 (2026)
+
+- **Moteur (`node tests/check-v2.mjs`)** : **29/29 tests passés**, incluant toutes les nouvelles mécaniques V4 (`diploAct` Sévérie/Lydor, `regionCredit` & fronde de baron pesant dans `utility`, `secretPact` `+10` utilité + fuite différée `leakAct`, `scandalAct`, `ruptureAct`, `tvDebate`, roundtrip JSON déterministe et URLs absolues `https://republique-kappa.vercel.app` dans `dist/index.html`).
+- **Rendus & Règle 0 (`node tests/views-v2.mjs`)** : **683 rendus V4 contrôlés** sur les 5 pôles unifiés (`Bureau · Atlas · Pouvoir · Médias · Carrière`), zéro `NaN`/`undefined`/XSS, zéro `Réf.`, zéro répétition `Première vague de la législature`, 100 % des commandes `data-a` câblées.
+- **Équilibre multi-graines (`node tests/simulate-v2.mjs 60`)** : **60 graines × 80 trimestres** (4 800 trimestres, 300 élections, **0 blocage**, 9/9 partis vainqueurs, Percée `12/12` actif vs `0/12` passif, 38/38 événements).
+- **Intégrité V1** : `passation/reference-v1/` (10/10 fichiers SHA-256) strictement intact et `src/legacy-v1.js` préservé pour les anciennes sauvegardes V1.
+- **Inspection visuelle Chrome (`1440×900` et `390×844`)** : **17 captures inspectées visuellement** (planche-contact 39 portraits SVG, Sélection partis pastel + Dossier de campagne, Bureau above-the-fold avec CTA à `y ≤ 693 px` + Mini-Atlas, Atlas gravé ouvert par défaut + crise frontalière Sévérie, Économie 9 barres sémantiques, Parlement + Simulateur 51/67, Gouvernement frise pleine largeur + Présidence 58 px, Coulisses, Mon parti 5 jauges bipolaires, Grand Débat TV, Livre d’Histoire, Soirée électorale 20h00 et 4 vues mobiles) → **0 px de débordement horizontal**, **0 cible mobile `< 44 px`**, **0 erreur**.
+
+---
+
+## 1. Tests du moteur et systèmes V1–V3 conservés (`node tests/check-v2.mjs`)
 
 - **28 groupes de tests moteur V3 passés** (couvrant l’ensemble des règles historiques V1, les systèmes V2, les finitions V2.1 et toutes les nouveautés V3) :
   - 9 partis (6 historiques + couleurs conservées + 3 nouveaux), 100 sièges, distinction parti / groupe parlementaire (≥ 5 sièges), interdiction de dépôt/vote à 0 siège.

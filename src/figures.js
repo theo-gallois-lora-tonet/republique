@@ -234,6 +234,7 @@ function ensureV3(s){
  if(s.press.studioCount===undefined)s.press.studioCount=0
  if(s.press.lastStudioT===undefined)s.press.lastStudioT=-10
  if(!s.press.lastReview)s.press.lastReview=null
+ if(typeof ensureV4==='function')ensureV4(s)
  return s
 }
 

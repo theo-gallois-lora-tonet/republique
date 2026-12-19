@@ -1,74 +1,114 @@
-// Atlas géopolitique SVG d'Astrée + 4 voisins (Lydor, Valmont, Maréa, Sévérie).
-// Style atlas éditorial / gravure (bleu nuit, papier ivoire, or), zoom/pan/pincement, 9 couches, vue liste & tiroir d'inspection.
+// Atlas géopolitique gravé d'Astrée & 4 voisins (viewBox 1200x675) — V4.
+// Maquette éditoriale : cadre à damiers et filet or, mer bathymétrique, rose des vents, 6 régions organiques,
+// fleuve Valois, corridor ferroviaire, marqueurs iconiques, 4 voisins (Lydor O, Valmont N, Maréa E, Sévérie SE),
+// hachures de crise frontalière, zoom/pan/pincement, infobulle dynamique, mini-atlas du Bureau & mini-carte bastions.
 
-const MAP_PATHS=[
- // 0 · Grand-Val (centre)
- 'M218,162 L338,154 L374,228 L322,286 L232,278 L194,216 Z',
- // 1 · Bassin du Nord (nord)
- 'M132,126 L168,48 L272,34 L366,68 L372,138 L338,154 L218,162 L152,158 Z',
- // 2 · Côte d'Azurine (sud-littoral)
- 'M198,358 L232,278 L322,286 L392,292 L434,358 L376,406 L278,418 L210,394 Z',
- // 3 · Plaines centrales (ouest)
- 'M54,236 L104,148 L152,158 L218,162 L194,216 L232,278 L198,358 L112,356 L62,298 Z',
- // 4 · Hautes-Terres (nord-est montagneux)
- 'M366,68 L472,62 L554,126 L532,216 L432,232 L374,228 L338,154 L372,138 Z',
- // 5 · Val des Sources (est-sud-est)
- 'M374,228 L432,232 L532,216 L588,266 L546,350 L434,358 L392,292 L322,286 Z'
+// 6 régions organiques Bézier d'Astrée (IDs 0..5 strictement fidèles au moteur)
+const ATLAS_REGIONS=[
+ // 0 · Grand-Val (centre-nord sauge #b2c6a1 — cœur républicain, Val-Royal)
+ {id:0,pastel:'#b2c6a1',
+  path:'M458,150 C490,136 530,114 562,130 C586,142 590,164 616,162 C644,160 658,162 674,198 C684,220 698,236 692,262 C686,284 662,298 654,324 C644,352 666,374 656,396 C644,414 612,402 590,394 C568,384 544,394 522,384 C502,374 494,354 472,340 C452,326 436,304 446,274 C454,250 470,234 452,212 C436,192 436,162 458,150 Z',
+  label:[610,198],capital:[600,294],city2:[534,352],baron:'fig_valroyal',
+  mountains:''},
+ // 1 · Bassin du Nord (nord-ouest ardoise #a9bcc9 — sidérurgie, Bréval & Charlerive)
+ {id:1,pastel:'#a9bcc9',
+  path:'M324,132 C352,102 390,104 424,126 C442,138 452,144 458,150 C436,162 436,192 452,212 C470,234 454,250 446,274 C436,304 452,326 438,334 C412,346 392,322 368,312 C344,302 322,326 296,312 C282,296 296,268 274,252 C252,236 254,210 272,190 C288,172 284,142 308,136 Z',
+  label:[356,220],capital:[470,248],city2:[336,178],baron:'fig_nord',
+  mountains:'M336,184 L350,172 L364,184 M348,184 L360,175 L370,184 M290,254 L308,236 L326,254 M314,264 L334,244 L354,264 M342,276 L356,262 L370,276'},
+ // 2 · Côte d'Azurine (sud-centre prune #c3a5bb — Port-Azurine, littoral & estuaire)
+ {id:2,pastel:'#c3a5bb',
+  path:'M522,384 C544,394 568,384 590,394 C612,402 644,414 656,396 C678,396 696,412 710,432 C724,454 732,478 724,502 C712,526 690,520 668,510 C646,500 632,538 606,554 C578,568 552,554 532,570 C514,580 500,564 494,536 C488,512 496,492 480,472 C468,456 488,434 504,412 Z',
+  label:[594,468],capital:[692,494],city2:[556,522],baron:'fig_azurine',
+  mountains:'M508,492 L526,472 L544,492 M530,502 L548,484 L566,502 M554,514 L568,498 L582,514'},
+ // 3 · Plaines centrales (sud-ouest terracotta #d29b83 — agriculture, eau & collines)
+ {id:3,pastel:'#d29b83',
+  path:'M296,312 C322,326 344,302 368,312 C392,322 412,346 438,334 C452,326 472,340 494,354 C504,366 514,378 522,384 C504,412 468,456 480,472 C496,492 488,512 494,536 C500,554 498,572 486,574 C462,576 446,544 422,524 C394,500 364,474 334,452 C308,434 282,428 286,404 C290,384 268,370 272,350 C276,334 288,322 296,312 Z',
+  label:[386,422],capital:[352,386],city2:[430,492],baron:'fig_hautes',
+  mountains:'M338,408 L358,386 L378,408 M366,426 L388,402 L410,426 M392,456 L418,430 L444,456 M426,476 L448,452 L470,476'},
+ // 4 · Hautes-Terres (nord-est ocre #e4be83 — massifs, forêts de Belval, santé rurale)
+ {id:4,pastel:'#e4be83',
+  path:'M674,198 C698,216 724,232 752,208 C778,186 802,196 832,174 C852,158 874,148 886,174 C896,196 904,224 916,238 C924,254 904,284 892,306 C882,326 864,332 840,342 C812,352 794,378 766,386 C742,392 728,414 710,432 C696,412 678,396 656,396 C666,374 644,352 654,324 C662,298 686,284 692,262 C698,236 684,220 674,198 Z',
+  label:[788,292],capital:[770,248],city2:[848,298],baron:'fig_hautes',
+  mountains:'M796,262 L818,236 L840,262 M826,274 L848,248 L870,274 M762,282 L784,260 L806,282 M808,296 L830,272 L852,296 M848,248 L866,228 L884,248'},
+ // 5 · Val des Sources (sud-est sarcelle #9ac2be — innovation, batteries, péninsule)
+ {id:5,pastel:'#9ac2be',
+  path:'M710,432 C728,414 742,392 766,386 C794,378 812,352 840,342 C864,332 882,326 892,306 C904,330 924,354 934,378 C948,410 950,438 930,466 C912,492 908,522 894,548 C880,572 864,598 838,608 C818,610 806,590 810,564 C814,544 794,536 782,522 C768,504 744,508 724,502 C732,478 724,454 710,432 Z',
+  label:[832,464],capital:[824,424],city2:[862,534],baron:'fig_azurine',
+  mountains:'M862,482 L878,464 L894,482 M832,528 L850,506 L868,528 M856,544 L874,522 L892,544'}
 ]
 
+// Couches cartographiques principales (table cartographique V4) + couches détaillées conservées
 const MAP_LAYERS=[
- {id:'party',label:'Parti en tête',unit:'% voix'},
- {id:'income',label:'Richesse',unit:'C / mois'},
- {id:'poverty',label:'Pauvreté',unit:'% ménages'},
- {id:'unemp',label:'Emploi (chômage)',unit:'% actifs'},
- {id:'care',label:'Accès aux soins',unit:'/ 100'},
- {id:'housing',label:'Logement (tension)',unit:'/ 100'},
- {id:'mob',label:'Mobilisation',unit:'/ 100'},
- {id:'projects',label:'Grands projets',unit:'projets'},
+ {id:'party',label:'Politique',unit:'% voix'},
+ {id:'unemp',label:'Économie',unit:'% chômage'},
+ {id:'mob',label:'Tension',unit:'/ 100'},
+ {id:'income',label:'Migration',unit:'C / mois'},
+ {id:'projects',label:'Projets',unit:'chantiers'},
+ {id:'diplomacy',label:'Diplomatie',unit:'statut'},
+ {id:'care',label:'Soins',unit:'/ 100'},
+ {id:'housing',label:'Logement',unit:'/ 100'},
  {id:'env',label:'Environnement',unit:'/ 100'}
 ]
 
-// Géométrie et blasons minimalistes des 4 pays voisins autour d'Astrée (cadre 880x620, Astrée translatée de +120,+76)
+// 4 pays voisins exactement positionnés comme la maquette (Lydor O, Valmont N, Maréa E, Sévérie SE)
 const NEIGHBOR_GEO={
- severie:{
-  path:'M0,0 L288,0 L288,124 L252,202 L224,224 L174,312 L182,374 L232,432 L120,452 L0,432 Z',
-  labelPos:[94,222],crestPos:[94,168],fill:'#e5ded1',stroke:'#7c6b58',
-  crest:'M-12,-10 H12 V2 C12,11 0,16 0,16 C0,16 -12,11 -12,2 Z M-6,-4 H6 M0,-4 V10',
-  borderNote:'Frontière occidentale terrestre · enjeux frontaliers et accueil'
- },
  lydor:{
-  path:'M288,0 L880,0 L880,206 L674,202 L592,138 L486,144 L392,110 L288,124 Z',
-  labelPos:[654,96],crestPos:[654,48],fill:'#e6e1d3',stroke:'#867452',
-  crest:'M-12,-10 H12 V2 C12,11 0,16 0,16 C0,16 -12,11 -12,2 Z M-5,2 L0,-5 L5,2 L0,9 Z',
-  borderNote:'Axe nord-est · gazoduc, tarifs douaniers et équipements industriels'
+  path:'M24,24 L336,24 L350,92 L324,132 L272,190 L274,252 L296,312 L272,350 L286,404 L240,446 L124,492 L24,462 Z',
+  borderPath:'M336,24 L350,92 L324,132 L272,190 L274,252 L296,312 L272,350 L286,404',
+  crestPos:[154,224],labelPos:[154,274],badgePos:[154,296],fill:'#f2ebd9',
+  crest:'<path d="M-14,-15 H14 V1 C14,12 0,18 0,18 C0,18 -14,12 -14,1 Z" fill="#f7f1e3" stroke="#1b2d3e" stroke-width="1.8"/><path d="M-14,-15 H0 V1 H-14 Z M0,1 H14 C14,10 5,15 0,17 Z" fill="#6f6a5f"/>',
+  leader:'Chancelier Henri Vaudreuil',borderNote:'Frontière ouest · gazoduc, tarifs douaniers et échanges industriels'
  },
  valmont:{
-  path:'M674,202 L880,206 L880,468 L748,472 L666,426 L708,342 L652,292 Z',
-  labelPos:[792,354],crestPos:[792,302],fill:'#e3e5dc',stroke:'#65786f',
-  crest:'M-12,-10 H12 V2 C12,11 0,16 0,16 C0,16 -12,11 -12,2 Z M0,-5 V9 M-6,2 H6',
-  borderNote:'Confédération alpine · conventions hospitalières et rail est'
+  path:'M336,24 L1022,24 L992,92 L878,154 L832,174 L752,208 L674,198 L616,162 L562,130 L458,150 L424,126 L350,92 Z',
+  borderPath:'M350,92 L424,126 L458,150 L562,130 L616,162 L674,198 L752,208 L832,174 L878,154',
+  crestPos:[734,82],labelPos:[734,130],badgePos:[734,152],fill:'#e6dfd0',
+  crest:'<path d="M-14,-15 H14 V1 C14,12 0,18 0,18 C0,18 -14,12 -14,1 Z" fill="#7c7970" stroke="#1b2d3e" stroke-width="1.8"/><path d="M-10,-12 L0,2 L10,-12 L10,-4 L0,9 L-10,-4 Z" fill="#f7f1e3"/>',
+  leader:'Présidente Claire-Marie Rochat',borderNote:'Frontière nord · confédération alpine, hôpitaux et rail transfrontalier'
  },
  marea:{
-  path:'M145,544 Q330,522 520,536 Q690,548 860,518 L880,524 L880,620 L0,620 L0,564 Z',
-  labelPos:[476,592],crestPos:[362,584],fill:'#e4e2d8',stroke:'#5d7589',
-  crest:'M-12,-10 H12 V2 C12,11 0,16 0,16 C0,16 -12,11 -12,2 Z M0,-5 V8 M-6,4 Q0,10 6,4',
-  borderNote:'Façade maritime de la Mer d’Azurine · liaison commerciale avec Port-Azurine'
+  path:'M1022,24 L1176,24 L1176,412 L944,412 L934,378 L892,306 L916,238 L886,174 L878,154 L992,92 Z',
+  borderPath:'M878,154 L886,174 L916,238 L892,306 L934,378 L944,412',
+  crestPos:[1044,238],labelPos:[1044,288],badgePos:[1044,310],fill:'#dcd4c3',
+  crest:'<path d="M-14,-15 H14 V1 C14,12 0,18 0,18 C0,18 -14,12 -14,1 Z" fill="#f7f1e3" stroke="#1b2d3e" stroke-width="1.8"/><path d="M0,-15 H14 V1 C14,12 0,18 0,18 Z" fill="#7c776b"/>',
+  leader:'Roi Édouard IV · Gouvernement littoral',borderNote:'Frontière est & façade maritime · échanges maritimes et accords de pêche'
+ },
+ severie:{
+  path:'M944,412 L1176,412 L1176,651 L804,651 L838,608 L894,548 L930,466 Z',
+  borderPath:'M944,412 L930,466 L894,548 L838,608',
+  crestPos:[1028,530],labelPos:[1028,578],badgePos:[1028,600],fill:'#f0e9d9',
+  crest:'<path d="M-14,-15 H14 V1 C14,12 0,18 0,18 C0,18 -14,12 -14,1 Z" fill="#f7f1e3" stroke="#1b2d3e" stroke-width="1.8"/><path d="M0,-15 H14 V1 C14,12 0,18 0,18 Z" fill="#6f6a5f"/>',
+  leader:'Premier secrétaire Mikhaïl Orlov',borderNote:'Frontière sud-est · contrôle frontalier, douanes et flux d’asile'
  }
+}
+
+const DIPLO_META={
+ allie:{label:'Allié',bg:'#2d7a57',txt:'#ffffff',chip:'yes'},
+ neutre:{label:'Neutre',bg:'#566371',txt:'#ffffff',chip:''},
+ tendue:{label:'Tendue',bg:'#b8761c',txt:'#ffffff',chip:'warn'},
+ crise:{label:'Crise / Embargo',bg:'#b23b3b',txt:'#ffffff',chip:'no'}
 }
 
 let atlasZoom=1,atlasPan={x:0,y:0},atlasNeighbor=''
 
-function layerFill(layerId,st){
+function neighborDiplo(s,nbId){
+ const st=s?.v4?.diplomacy?.[nbId]
+ if(st)return st
+ const base={lydor:{status:'allie',score:68},valmont:{status:'allie',score:72},marea:{status:'neutre',score:60},severie:{status:'tendue',score:42}}
+ return base[nbId]||{status:'neutre',score:55}
+}
+
+function layerFill(layerId,st,regIdx){
  const scale=(val,min,max,goodHigh)=>{
   const t=limit((val-min)/(max-min),0,1)
   const g=goodHigh?t:1-t
-  if(g<.28)return '#c45b68'
-  if(g<.52)return '#d99e5b'
-  if(g<.74)return '#6fa19d'
-  return '#266b63'
+  if(g<.28)return '#c96d6b'
+  if(g<.52)return '#e0ad6b'
+  if(g<.74)return '#8eb5a2'
+  return '#4b8a74'
  }
  switch(layerId){
-  case 'income':return {fill:scale(st.income,1700,3200,true),txt:fmt(st.income,0)+' C'}
+  case 'income':return {fill:scale(st.income,1700,3200,true),txt:fmt(st.income,0)+'\u00a0C'}
   case 'poverty':return {fill:scale(st.poverty,9,25,false),txt:pct(st.poverty)}
   case 'unemp':return {fill:scale(st.unemployment,4,13,false),txt:pct(st.unemployment)}
   case 'care':return {fill:scale(st.care,35,85,true),txt:st.care+'/100'}
@@ -76,15 +116,40 @@ function layerFill(layerId,st){
   case 'mob':return {fill:scale(st.mobilization,20,85,false),txt:st.mobilization+'/100'}
   case 'projects':return {fill:scale(st.activeProjects.length,0,4,true),txt:st.activeProjects.length+' proj.'}
   case 'env':return {fill:scale(st.envScore,35,82,true),txt:st.envScore+'/100'}
-  default:return {fill:'#d6e2eb',txt:''}
+  case 'diplomacy':return {fill:ATLAS_REGIONS[regIdx]?.pastel||'#b2c6a1',txt:REGION_DATA[regIdx].short}
+  default:return {fill:ATLAS_REGIONS[regIdx]?.pastel||'#b2c6a1',txt:''}
  }
 }
 
 function atlasTransform(){
- const cx=440,cy=310
+ const cx=600,cy=337.5
  const tx=round(cx-cx*atlasZoom+atlasPan.x)
  const ty=round(cy-cy*atlasZoom+atlasPan.y)
  return `translate(${tx} ${ty}) scale(${round(atlasZoom)})`
+}
+
+// Bordure à damiers d'atlas éditorial (fidèle à la maquette jointe)
+function atlasCheckeredFrame(){
+ const cells=[]
+ const step=32
+ for(let x=24;x<1176;x+=step){
+  const w=Math.min(step,1176-x),alt=((x-24)/step)%2===0
+  cells.push(`<rect x="${x}" y="14" width="${w}" height="7" fill="${alt?'#2c3f50':'#efe8da'}"/>`)
+  cells.push(`<rect x="${x}" y="654" width="${w}" height="7" fill="${alt?'#efe8da':'#2c3f50'}"/>`)
+ }
+ for(let y=24;y<651;y+=step){
+  const h=Math.min(step,651-y),alt=((y-24)/step)%2===0
+  cells.push(`<rect x="14" y="${y}" width="7" height="${h}" fill="${alt?'#2c3f50':'#efe8da'}"/>`)
+  cells.push(`<rect x="1179" y="${y}" width="7" height="${h}" fill="${alt?'#efe8da':'#2c3f50'}"/>`)
+ }
+ return `<g pointer-events="none">
+  <rect x="0" y="0" width="1200" height="675" fill="none" stroke="#f4eee2" stroke-width="28"/>
+  ${cells.join('')}
+  <rect x="14" y="14" width="1172" height="647" fill="none" stroke="#1b2d3e" stroke-width="1.2"/>
+  <rect x="21" y="21" width="1158" height="633" fill="none" stroke="#b89143" stroke-width="1.6"/>
+  <rect x="25" y="25" width="1150" height="625" fill="none" stroke="#b89143" stroke-opacity=".55" stroke-width=".8"/>
+  ${[[14,14],[1176,14],[14,651],[1176,651]].map(([cx,cy])=>`<rect x="${cx}" y="${cy}" width="10" height="10" fill="#efe8da" stroke="#1b2d3e" stroke-width="1.1"/><circle cx="${cx+5}" cy="${cy+5}" r="2.1" fill="#b89143"/>`).join('')}
+ </g>`
 }
 
 function mapView(){
@@ -93,96 +158,139 @@ function mapView(){
  const snap=useElec?s.lastElection.partySnap:s.parties
  const hlZones=mapHighlightLaw&&policies[mapHighlightLaw]?policies[mapHighlightLaw].zones:[]
  const defs=`<defs>
-  <pattern id="pat-diag" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#ffffff66" stroke-width="2.2"/></pattern>
-  <pattern id="pat-dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.5" fill="#ffffff77"/></pattern>
-  <pattern id="pat-horiz" width="8" height="7" patternUnits="userSpaceOnUse"><line x1="0" y1="3" x2="8" y2="3" stroke="#ffffff66" stroke-width="2"/></pattern>
-  <pattern id="pat-cross" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0 4.5h9M4.5 0v9" stroke="#ffffff55" stroke-width="1.5"/></pattern>
-  <pattern id="pat-vert" width="7" height="8" patternUnits="userSpaceOnUse"><line x1="3.5" y1="0" x2="3.5" y2="8" stroke="#ffffff66" stroke-width="2"/></pattern>
-  <pattern id="pat-grid" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0L8 8M8 0L0 8" stroke="#ffffff55" stroke-width="1.3"/></pattern>
-  <pattern id="pat-waves" width="12" height="8" patternUnits="userSpaceOnUse"><path d="M0 4 Q3 1 6 4 T12 4" fill="none" stroke="#ffffff66" stroke-width="1.6"/></pattern>
-  <pattern id="pat-chevron" width="10" height="8" patternUnits="userSpaceOnUse"><path d="M0 6 L5 2 L10 6" fill="none" stroke="#ffffff66" stroke-width="1.6"/></pattern>
-  <pattern id="pat-engraved" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><line x1="0" y1="0" x2="0" y2="14" stroke="#8c7a5b" stroke-opacity=".13" stroke-width="1"/></pattern>
+  <filter id="regRelief" x="-5%" y="-5%" width="110%" height="110%">
+   <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#13263a" flood-opacity=".18"/>
+  </filter>
+  <pattern id="pat-diag" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#ffffff55" stroke-width="2"/></pattern>
+  <pattern id="pat-dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.4" fill="#ffffff66"/></pattern>
+  <pattern id="pat-horiz" width="8" height="7" patternUnits="userSpaceOnUse"><line x1="0" y1="3" x2="8" y2="3" stroke="#ffffff55" stroke-width="1.8"/></pattern>
+  <pattern id="pat-cross" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0 4.5h9M4.5 0v9" stroke="#ffffff4a" stroke-width="1.4"/></pattern>
+  <pattern id="pat-vert" width="7" height="8" patternUnits="userSpaceOnUse"><line x1="3.5" y1="0" x2="3.5" y2="8" stroke="#ffffff55" stroke-width="1.8"/></pattern>
+  <pattern id="pat-grid" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0L8 8M8 0L0 8" stroke="#ffffff4a" stroke-width="1.2"/></pattern>
+  <pattern id="pat-waves" width="12" height="8" patternUnits="userSpaceOnUse"><path d="M0 4 Q3 1 6 4 T12 4" fill="none" stroke="#ffffff55" stroke-width="1.5"/></pattern>
+  <pattern id="pat-chevron" width="10" height="8" patternUnits="userSpaceOnUse"><path d="M0 6 L5 2 L10 6" fill="none" stroke="#ffffff55" stroke-width="1.5"/></pattern>
+  <pattern id="pat-crisis" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#b23b3b" stroke-width="3.2"/></pattern>
+  <linearGradient id="seaDeep" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3a6382"/><stop offset="55%" stop-color="#2b4e6c"/><stop offset="100%" stop-color="#1e3c56"/></linearGradient>
  </defs>`
 
- // Fond maritime gravé + graticule cartographique discret
- const sea=`<rect width="880" height="620" fill="#d3e3ec"/>
-  <path d="M0,452 Q210,496 420,512 T880,482 L880,620 L0,620 Z" fill="#c3d8e6"/>
-  <g stroke="#507390" stroke-opacity=".14" stroke-width=".9" fill="none">
-   <line x1="0" y1="155" x2="880" y2="155"/><line x1="0" y1="310" x2="880" y2="310"/><line x1="0" y1="465" x2="880" y2="465"/>
-   <line x1="220" y1="0" x2="220" y2="620"/><line x1="440" y1="0" x2="440" y2="620"/><line x1="660" y1="0" x2="660" y2="620"/>
-   <path d="M160,512 Q350,498 560,512 T820,494" stroke-dasharray="12 6"/>
+ // 1. Mer bathymétrique (3 couches de contours côtiers gravés + graticule subtil)
+ const sea=`<rect x="20" y="20" width="1160" height="635" fill="#f3ecdc"/>
+  <path d="M20,446 C52,440 66,472 78,494 C106,506 142,494 186,474 C216,462 238,430 266,422 C310,420 354,458 408,504 C446,536 474,568 502,566 C532,562 560,552 606,548 C638,530 662,498 696,502 C730,506 762,506 786,526 C810,548 806,584 824,606 L804,655 L20,655 Z" fill="url(#seaDeep)"/>
+  <path d="M20,468 C58,472 76,512 114,516 C164,514 210,480 256,450 C298,440 352,484 404,528 C446,562 478,588 520,584 C562,576 594,572 630,550 C668,526 706,524 750,536 C784,548 784,598 796,655 L20,655 Z" fill="#2c506f" opacity=".55"/>
+  <path d="M20,518 C96,538 176,532 252,488 C312,482 374,536 440,584 C500,618 574,604 654,568 C706,554 748,574 770,655 L20,655 Z" fill="#203e59" opacity=".48"/>
+  <path d="M24,446 C52,440 66,472 78,494 C106,506 142,494 186,474 C216,462 238,430 266,422 C310,420 354,458 408,504 C446,536 474,568 502,566 C532,562 560,552 606,548 C638,530 662,498 696,502 C730,506 762,506 786,526 C810,548 806,584 824,606" fill="none" stroke="#dbe7ef" stroke-width="2.6" opacity=".75"/>
+  <g stroke="#13263a" stroke-opacity=".06" stroke-width="1" fill="none" pointer-events="none">
+   <path d="M20,165 Q600,192 1180,165"/><path d="M20,335 Q600,362 1180,335"/><path d="M20,505 Q600,530 1180,505"/>
+   <path d="M180,20 Q158,337 180,655"/><path d="M390,20 Q378,337 390,655"/><path d="M600,20 V655"/><path d="M810,20 Q822,337 810,655"/><path d="M1020,20 Q1042,337 1020,655"/>
   </g>`
 
- // 4 pays voisins cliquables avec frontières gravées et blasons minimalistes
+ // 2. 4 pays voisins (Lydor O, Valmont N, Maréa E, Sévérie SE) avec frontières pointillées, blasons & statuts diplomatiques
  const neighborsSvg=NEIGHBORS.map(nb=>{
   const g=NEIGHBOR_GEO[nb.id]
   if(!g)return ''
-  const isSel=atlasNeighbor===nb.id
-  const hasEv=s.terr?.neighborEvent?.neighbor===nb.id
-  const [lx,ly]=g.labelPos,[cx,cy]=g.crestPos
-  return `<g class="mapNeighbor ${isSel?'selected':''}" data-a="pickNeighbor ${nb.id}" tabindex="0" role="button" aria-label="${esc(nb.name)} · ${esc(nb.status)}">
-   <path d="${g.path}" fill="${g.fill}" stroke="${isSel?'#10283f':g.stroke}" stroke-width="${isSel?3:1.8}" stroke-dasharray="${isSel?'none':'6 4'}"/>
-   <path d="${g.path}" fill="url(#pat-engraved)" pointer-events="none"/>
-   <g transform="translate(${cx},${cy})" pointer-events="none">
-    <path d="${g.crest}" fill="#f7f1e1" stroke="#10283f" stroke-width="1.6" stroke-linejoin="round"/>
+  const dip=neighborDiplo(s,nb.id),dm=DIPLO_META[dip.status]||DIPLO_META.neutre
+  const isSel=atlasNeighbor===nb.id,inCrisis=dip.status==='crise'||dip.status==='tendue'
+  const [cx,cy]=g.crestPos,[lx,ly]=g.labelPos,[bx,by]=g.badgePos
+  const bw=Math.max(76,dm.label.length*7.2+20)
+  return `<g class="mapNeighbor ${isSel?'selected':''}" data-a="pickNeighbor ${nb.id}" data-tip="${esc(nb.name)} · ${esc(dm.label)} (${dip.score}/100)" tabindex="0" role="button" aria-label="${esc(nb.name)} · ${esc(dm.label)}">
+   <path d="${g.path}" fill="${g.fill}" stroke="${isSel?'#13263a':'#786c5a'}" stroke-width="${isSel?2.8:1.4}" stroke-dasharray="${isSel?'none':'6 4'}"/>
+   ${inCrisis?`<path d="${g.borderPath}" fill="none" stroke="${dip.status==='crise'?'#b23b3b':'#b8761c'}" stroke-width="${dip.status==='crise'?8:5}" stroke-dasharray="6 5" opacity=".78" class="${dip.status==='crise'?'crisisBorder':''}" pointer-events="none"/>`:''}
+   <g transform="translate(${cx},${cy})" pointer-events="none">${g.crest}</g>
+   <text x="${lx}" y="${ly}" text-anchor="middle" class="neighborTitle" pointer-events="none">${esc(nb.name.replace(/^(République du |Confédération de |Royaume de |Union de )/,'').toUpperCase())}</text>
+   <g pointer-events="none">
+    <rect x="${bx-bw/2}" y="${by-12}" width="${bw}" height="21" rx="10.5" fill="${dm.bg}" stroke="#fffdf7" stroke-width="1.2"/>
+    <text x="${bx}" y="${by+2}" text-anchor="middle" fill="${dm.txt}" font-size="10.5" font-weight="700" font-family="DM,sans-serif">${esc(dm.label)}</text>
    </g>
-   <text x="${lx}" y="${ly}" text-anchor="middle" class="neighborTitle" pointer-events="none">${esc(nb.name.toUpperCase())}</text>
-   <text x="${lx}" y="${ly+15}" text-anchor="middle" class="neighborSub" pointer-events="none">${esc(nb.orientation)} · ${esc(nb.status)}</text>
-   ${hasEv?`<circle cx="${cx+18}" cy="${cy-10}" r="8" fill="#ab7934" stroke="#fffdf7" stroke-width="1.8" pointer-events="none"/><text x="${cx+18}" y="${cy-6}" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" pointer-events="none">★</text>`:''}
   </g>`
  }).join('')
 
- // 6 régions d'Astrée (dans le repère interne 640x460 translaté en 120,76)
- const shapes=REGION_DATA.map((r,j)=>{
-  const st=regionStats(s,j)
+ // 3. 6 régions organiques d'Astrée
+ const shapes=ATLAS_REGIONS.map(ar=>{
+  const j=ar.id,r=REGION_DATA[j],st=regionStats(s,j)
   const scores=source.regional[j]||[]
   const sorted=by(scores.map((_,k)=>k),k=>scores[k]||0)
   const lead=sorted[0]??0,second=sorted[1]
   const tie=second!==undefined&&Math.abs((scores[lead]||0)-(scores[second]||0))<0.15
   const leadParty=snap[lead]||{tag:'?',color:'#7f95a8',pattern:'solid'}
   const isSel=!atlasNeighbor&&j===activeGroup,isHl=hlZones.includes(j)
-  let fill=leadParty.color,pat=leadParty.pattern||'solid',subTxt=tie?'Égalité':leadParty.tag+' '+fmt(scores[lead]||0)+' %'
-  if(mapLayer!=='party'){const lf=layerFill(mapLayer,st);fill=lf.fill;pat='solid';subTxt=lf.txt}
-  else if(tie){fill='#697785';pat='grid'}
+
+  // En couche Politique : pastel éditorial fidèle à la maquette + nuance subtile du parti en tête et pastille couleur sur l'étiquette
+  let fill=ar.pastel,pat='solid',subTxt=tie?'Égalité':leadParty.tag+' '+fmt(scores[lead]||0)+'\u00a0%'
+  if(mapLayer==='party'){
+   fill=mapMode==='election'&&s.lastElection?`color-mix(in srgb, ${leadParty.color} 56%, ${ar.pastel})`:`color-mix(in srgb, ${leadParty.color} 20%, ${ar.pastel})`
+   pat=leadParty.pattern||'solid'
+  }else if(mapLayer==='diplomacy'){
+   fill=ar.pastel;subTxt=r.short
+  }else{
+   const lf=layerFill(mapLayer,st,j);fill=lf.fill;subTxt=lf.txt
+  }
+
   const alert=s.terr?.regions?.[j]?.alert
-  const projCount=st.activeProjects.length
-  const [lx,ly]=r.labelPos
-  return `<g class="mapReg ${isSel?'selected':''} ${isHl?'highlighted':''}" data-a="region ${j}" tabindex="0" role="button" aria-label="${esc(r.name)} · ${esc(subTxt)}">
-   <path d="${MAP_PATHS[j]}" fill="${fill}" stroke="${isSel?'#10283f':isHl?'#ab7934':'#fffdf7'}" stroke-width="${isSel?4.2:isHl?3.5:2.2}"/>
-   ${pat!=='solid'?`<path d="${MAP_PATHS[j]}" fill="url(#pat-${pat})" pointer-events="none"/>`:''}
-   ${r.cities.map((c,ci)=>`<circle cx="${c.x}" cy="${c.y}" r="${ci===0?4.6:3}" fill="#fffdf7" stroke="#10283f" stroke-width="1.7" pointer-events="none"/><text x="${c.x+8}" y="${c.y+3.5}" class="mapCity" pointer-events="none">${esc(c.name)}</text>`).join('')}
+  const fronde=s.v4?.frondes?.find(f=>f.region===j&&!f.resolved)
+  const hasCrisis=!!(alert||fronde)
+  const [lx,ly]=ar.label,[cx,cy]=ar.capital
+  const tip=`${r.name} · ${subTxt} · Chôm. ${pct(st.unemployment)}${hasCrisis?' · Crise active !':''}`
+
+  return `<g class="mapReg ${isSel?'selected':''} ${isHl?'highlighted':''}" data-a="region ${j}" data-tip="${esc(tip)}" tabindex="0" role="button" aria-label="${esc(r.name)} · ${esc(subTxt)}" filter="url(#regRelief)">
+   <path d="${ar.path}" fill="${fill}" stroke="${isSel?'#b89143':isHl?'#b89143':'#1b2d3e'}" stroke-width="${isSel?3.6:isHl?3.2:1.9}" stroke-linejoin="round"/>
+   ${pat!=='solid'&&mapLayer==='party'?`<path d="${ar.path}" fill="url(#pat-${pat})" opacity=".28" pointer-events="none"/>`:''}
+   ${ar.mountains?`<path d="${ar.mountains}" fill="none" stroke="#1b2d3e" stroke-opacity=".36" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`:''}
+   ${hasCrisis?`<g class="crisisPulse" pointer-events="none"><circle cx="${cx}" cy="${cy}" r="18" fill="none" stroke="#b23b3b" stroke-width="2.5" opacity=".8"/><circle cx="${cx}" cy="${cy}" r="9" fill="#b23b3b" stroke="#fffdf7" stroke-width="2"/><text x="${cx}" y="${cy+3.5}" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">!</text></g>`:''}
    <g pointer-events="none">
-    <rect x="${lx-54}" y="${ly-17}" width="108" height="36" rx="7" fill="#10283feb" stroke="${isSel?'#e8c384':'#ffffff40'}" stroke-width="${isSel?2.2:1}"/>
-    <text x="${lx}" y="${ly-2}" text-anchor="middle" class="mapTitle">${esc(r.short)}</text>
-    <text x="${lx}" y="${ly+13}" text-anchor="middle" class="mapVal">${esc(subTxt)}</text>
+    <rect x="${lx-60}" y="${ly-16}" width="120" height="33" rx="6" fill="#13263ae8" stroke="${isSel?'#e8c384':'#ffffff36'}" stroke-width="${isSel?1.8:1}"/>
+    ${mapLayer==='party'?`<circle cx="${lx-48}" cy="${ly}" r="5" fill="${leadParty.color}" stroke="#fffdf7" stroke-width="1.1"/>`:''}
+    <text x="${mapLayer==='party'?lx+5:lx}" y="${ly-2}" text-anchor="middle" class="mapTitle">${esc(r.short)}</text>
+    <text x="${mapLayer==='party'?lx+5:lx}" y="${ly+12}" text-anchor="middle" class="mapVal">${esc(subTxt)}</text>
    </g>
-   ${alert?`<g class="mapAlert" pointer-events="none"><circle cx="${r.cities[0].x-12}" cy="${r.cities[0].y-12}" r="9.5" fill="#b84055" stroke="#fffdf7" stroke-width="2"/><text x="${r.cities[0].x-12}" y="${r.cities[0].y-8}" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">!</text></g>`:''}
-   ${projCount>0&&!alert?`<g pointer-events="none"><circle cx="${r.cities[0].x-12}" cy="${r.cities[0].y-12}" r="8" fill="#146653" stroke="#fffdf7" stroke-width="1.6"/><text x="${r.cities[0].x-12}" y="${r.cities[0].y-8.5}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">${projCount}</text></g>`:''}
   </g>`
  }).join('')
 
- // Reliefs montagneux gravés (Hautes-Terres), fleuve Valois, corridor ferroviaire, route maritime
- const topo=`<g pointer-events="none" opacity=".82">
-  <path d="M402,118 L412,104 L422,118 M442,102 L454,84 L466,102 M474,126 L486,110 L498,126 M496,174 L508,158 L520,174" fill="none" stroke="#10283f" stroke-opacity=".35" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M524,252 Q420,248 292,212 T294,394" fill="none" stroke="#68a2c8" stroke-width="3.2" stroke-linecap="round"/>
-  <path d="M524,252 Q420,248 292,212 T294,394" fill="none" stroke="#d8edf8" stroke-width="1.1" stroke-linecap="round"/>
-  <path d="M204,76 L294,194 L268,374" fill="none" stroke="#10283f" stroke-width="2.4" stroke-dasharray="6 4"/>
-  <path d="M204,76 L294,194 L268,374" fill="none" stroke="#f0d295" stroke-width="1" stroke-dasharray="6 4"/>
-  <path d="M268,374 Q295,435 340,468" fill="none" stroke="#3c6788" stroke-width="1.6" stroke-dasharray="4 5"/>
- </g>`
+ // 4. Fleuve Valois, Corridor ferroviaire à traverses, Marqueurs iconiques (Val-Royal ★, Bréval usine, Port-Azurine ancre) & A S T R É E
+ const geoFeatures=`<g pointer-events="none">
+  <!-- Fleuve Valois (double trait berges + eau + filet brillant) -->
+  <path d="M570,22 C582,66 614,102 600,142 C586,178 552,198 556,226 C560,252 604,264 600,294 C596,338 598,378 618,402 C642,428 682,442 692,494" fill="none" stroke="#1b3a54" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M570,22 C582,66 614,102 600,142 C586,178 552,198 556,226 C560,252 604,264 600,294 C596,338 598,378 618,402 C642,428 682,442 692,494" fill="none" stroke="#5385a8" stroke-width="4" stroke-linecap="round"/>
+  <path d="M570,22 C582,66 614,102 600,142 C586,178 552,198 556,226 C560,252 604,264 600,294 C596,338 598,378 618,402 C642,428 682,442 692,494" fill="none" stroke="#d5e7f2" stroke-width="1" stroke-linecap="round" opacity=".8"/>
+  <text x="634" y="428" fill="#1e3c56" font-size="11" font-style="italic" font-family="Lora,Georgia,serif" transform="rotate(28 634 428)">Fleuve Valois</text>
 
- // Rose des vents éditoriale & cartouche gravé (hors pan/zoom pour rester toujours net)
- const overlay=`<g pointer-events="none">
-  <g transform="translate(64,518)">
-   <circle cx="0" cy="0" r="28" fill="#fffdf6e0" stroke="#9c6d27" stroke-width="1.5"/>
-   <path d="M0,-24 L6,-6 L24,0 L6,6 L0,24 L-6,6 L-24,0 L-6,-6 Z" fill="#10283f"/>
-   <path d="M0,-24 L6,-6 L0,0 Z M24,0 L6,6 L0,0 Z M0,24 L-6,6 L0,0 Z M-24,0 L-6,-6 L0,0 Z" fill="#e8c384"/>
-   <text x="0" y="-31" text-anchor="middle" fill="#10283f" font-size="10" font-weight="700">N</text>
+  <!-- Corridor ferroviaire principal (ligne double + traverses) -->
+  <path d="M248,164 C324,202 384,252 470,248 C524,246 566,282 600,294 C662,294 742,272 868,266 M600,294 C624,358 666,436 692,494 C758,492 840,468 924,412" fill="none" stroke="#1b2d3e" stroke-width="3.2" stroke-linecap="round" opacity=".78"/>
+  <path d="M248,164 C324,202 384,252 470,248 C524,246 566,282 600,294 C662,294 742,272 868,266 M600,294 C624,358 666,436 692,494 C758,492 840,468 924,412" fill="none" stroke="#f7f1e3" stroke-width="1.3" stroke-dasharray="4 5"/>
+
+  <!-- Titre cartographique gravé ASTRÉE -->
+  <text x="600" y="366" text-anchor="middle" fill="#13263a" font-family="Lora,Georgia,serif" font-size="44" font-weight="700" letter-spacing="14" paint-order="stroke" stroke="#f4eee2cc" stroke-width="5">ASTRÉE</text>
+
+  <!-- Val-Royal : étoile cerclée d'or -->
+  <g transform="translate(600,294)">
+   <circle cx="0" cy="0" r="15" fill="#13263a" stroke="#e8c384" stroke-width="2.5"/>
+   <path d="M0,-8.5 L2.4,-2.6 L8.8,-2.2 L3.8,1.8 L5.4,8 L0,4.5 L-5.4,8 L-3.8,1.8 L-8.8,-2.2 L-2.4,-2.6 Z" fill="#e8c384"/>
   </g>
-  <rect x="14" y="14" width="218" height="44" rx="7" fill="#10283fe8" stroke="#e8c384" stroke-width="1.2"/>
-  <text x="26" y="32" fill="#e8c384" font-size="9.5" font-weight="700" letter-spacing="1.4">ATLAS GÉOPOLITIQUE</text>
-  <text x="26" y="48" fill="#fffdf7" font-size="13" font-weight="700" font-family="Lora,Georgia,serif">République d’Astrée &amp; Voisins</text>
-  <text x="205" y="505" class="seaLabel">MER D’AZURINE</text>
+  <text x="600" y="322" text-anchor="middle" class="mapCity">Val-Royal</text>
+
+  <!-- Bréval : icône usine -->
+  <g transform="translate(470,248)">
+   <circle cx="0" cy="0" r="12" fill="#f7f1e3" stroke="#13263a" stroke-width="1.6"/>
+   <path d="M-7,5 V-1 L-3,2 V-1 L1,2 V-6 H5 V5 Z" fill="#4f3e34" stroke="#13263a" stroke-width="1"/>
+  </g>
+  <text x="470" y="272" text-anchor="middle" class="mapCity">Bréval</text>
+
+  <!-- Port-Azurine : ancre dorée -->
+  <g transform="translate(692,494)">
+   <circle cx="0" cy="0" r="12" fill="#b89143" stroke="#13263a" stroke-width="1.6"/>
+   <path d="M0,-5 V5 M-4,-2 H4 M-5,2 Q0,7 5,2" fill="none" stroke="#13263a" stroke-width="1.7" stroke-linecap="round"/>
+  </g>
+  <text x="692" y="519" text-anchor="middle" class="mapCityLight">Port-Azurine</text>
+
+  <!-- Rose des vents dorée dans la Mer d'Azurine -->
+  <g transform="translate(274,568)">
+   <circle cx="0" cy="0" r="36" fill="#1e3c56cc" stroke="#b89143" stroke-width="1.5"/>
+   <circle cx="0" cy="0" r="28" fill="none" stroke="#e8c384" stroke-opacity=".5" stroke-width=".9"/>
+   <path d="M0,-34 L7,-7 L34,0 L7,7 L0,34 L-7,7 L-34,0 L-7,-7 Z" fill="#b89143" stroke="#13263a" stroke-width="1"/>
+   <path d="M0,-34 L7,-7 L0,0 Z M34,0 L7,7 L0,0 Z M0,34 L-7,7 L0,0 Z M-34,0 L-7,-7 L0,0 Z" fill="#f4d898"/>
+   <path d="M-19,-19 L-4,-7 L0,0 Z M19,-19 L7,-4 L0,0 Z M19,19 L4,7 L0,0 Z M-19,19 L-7,4 L0,0 Z" fill="#e8c384" opacity=".8"/>
+   <circle cx="0" cy="0" r="4.5" fill="#13263a" stroke="#e8c384" stroke-width="1.2"/>
+   <text x="0" y="-40" text-anchor="middle" fill="#f4d898" font-size="11" font-weight="700" font-family="Lora,Georgia,serif">N</text>
+  </g>
  </g>`
 
  return `<div class="atlasFrame">
@@ -191,36 +299,98 @@ function mapView(){
    ${btn('atlasZoom out','−','atlasBtn')}
    ${btn('atlasZoom reset','⟲','atlasBtn')}
   </div>
-  <svg id="atlasSvg" viewBox="0 0 880 620" class="map richMap atlasSvg" role="img" aria-label="Atlas géopolitique interactif d’Astrée et de ses quatre voisins">
+  <div id="atlasTip" class="atlasTip" hidden></div>
+  <svg id="atlasSvg" viewBox="0 0 1200 675" class="map richMap atlasSvg" role="img" aria-label="Atlas géopolitique interactif d’Astrée et de ses quatre voisins">
    ${defs}
    <g id="atlasViewport" transform="${atlasTransform()}">
-    ${sea}${neighborsSvg}
-    <g transform="translate(120,76)">${shapes}${topo}</g>
+    ${sea}${neighborsSvg}${shapes}${geoFeatures}
    </g>
-   ${overlay}
+   ${atlasCheckeredFrame()}
   </svg>
-  <div class="atlasHint">Zoom (${Math.round(atlasZoom*100)} %) · Glisser pour déplacer · Cliquer sur une région ou un pays voisin</div>
+  <div class="atlasHint">Zoom ${Math.round(atlasZoom*100)}\u00a0% · Molette ou pincement · Cliquer sur une région d’Astrée ou un pays voisin</div>
  </div>`
+}
+
+// Mini-Atlas interactif pour la colonne droite du Bureau (cliquable par région ou voisin)
+function miniAtlasSvg(s){
+ const source=s.poll,snap=s.parties
+ const regs=ATLAS_REGIONS.map(ar=>{
+  const j=ar.id,scores=source.regional[j]||[],lead=by(scores.map((_,k)=>k),k=>scores[k]||0)[0]??0
+  const lp=snap[lead]||{color:ar.pastel},alert=s.terr?.regions?.[j]?.alert||s.v4?.frondes?.find(f=>f.region===j&&!f.resolved)
+  const [cx,cy]=ar.capital
+  return `<g class="mapReg" data-a="jumpRegion ${j}" tabindex="0" role="button" aria-label="Ouvrir ${esc(REGION_DATA[j].name)} dans l’Atlas">
+   <path d="${ar.path}" fill="color-mix(in srgb, ${lp.color} 46%, ${ar.pastel})" stroke="#1b2d3e" stroke-width="2.6"/>
+   ${alert?`<circle cx="${cx}" cy="${cy}" r="18" fill="#b23b3b" stroke="#fffdf7" stroke-width="3.5" class="crisisPulse"/>`:''}
+  </g>`
+ }).join('')
+ const nbs=NEIGHBORS.map(nb=>{
+  const g=NEIGHBOR_GEO[nb.id],dip=neighborDiplo(s,nb.id),dm=DIPLO_META[dip.status]||DIPLO_META.neutre
+  const [lx,ly]=g.labelPos
+  return `<g class="mapNeighbor" data-a="pickNeighbor ${nb.id}" tabindex="0" role="button" aria-label="Ouvrir ${esc(nb.name)} (${esc(dm.label)})">
+   <path d="${g.path}" fill="${g.fill}" stroke="#8a7e6b" stroke-width="2" stroke-dasharray="8 6"/>
+   ${dip.status==='crise'||dip.status==='tendue'?`<path d="${g.borderPath}" fill="none" stroke="${dm.bg}" stroke-width="10" stroke-dasharray="8 6"/>`:''}
+   <circle cx="${lx}" cy="${ly-18}" r="16" fill="${dm.bg}" stroke="#fffdf7" stroke-width="3"/>
+   <text x="${lx}" y="${ly+16}" text-anchor="middle" fill="#13263a" font-size="24" font-weight="700" font-family="Lora,Georgia,serif">${esc(nb.name.replace(/^(République du |Confédération de |Royaume de |Union de )/,'').toUpperCase())}</text>
+  </g>`
+ }).join('')
+ return `<svg viewBox="0 0 1200 675" class="miniAtlasSvg" role="img" aria-label="Mini-atlas cliquable d’Astrée et de ses quatre voisins">
+  <rect width="1200" height="675" fill="#f2ead9"/>
+  <path d="M0,450 C140,500 220,425 270,422 C360,440 440,560 510,565 C600,560 660,502 720,505 C800,520 820,595 810,675 L0,675 Z" fill="#2c506f"/>
+  ${nbs}${regs}
+  <circle cx="600" cy="294" r="16" fill="#13263a" stroke="#e8c384" stroke-width="3.5"/>
+  <rect x="8" y="8" width="1184" height="659" fill="none" stroke="#b89143" stroke-width="4"/>
+ </svg>`
+}
+
+// Mini-carte des bastions régionaux d'un parti (Création Étape 2 · Dossier de Campagne)
+function strongholdMiniMap(partyIdx){
+ const p=profiles[partyIdx]||profiles[0]
+ const regs=ATLAS_REGIONS.map(ar=>{
+  const rg=REGION_DATA[ar.id],isStrong=rg.stronghold.includes(partyIdx)
+  return `<path d="${ar.path}" fill="${isStrong?p.color:ar.pastel}" fill-opacity="${isStrong?.82:.32}" stroke="#1b2d3e" stroke-width="2.4"/>`
+ }).join('')
+ return `<svg viewBox="220 95 750 535" class="strongholdSvg" role="img" aria-label="Bastions régionaux de ${esc(p.name)}">
+  <rect x="220" y="95" width="750" height="535" rx="14" fill="#efe8da"/>
+  <path d="M220,455 C320,425 430,562 510,566 C600,562 660,502 720,505 C795,520 818,592 810,630 L220,630 Z" fill="#3a6382" opacity=".45"/>
+  ${regs}
+  <circle cx="600" cy="294" r="12" fill="#13263a" stroke="#e8c384" stroke-width="2.5"/>
+ </svg>`
 }
 
 function neighborInspectorHtml(nbId){
  const nb=NEIGHBORS.find(x=>x.id===nbId)||NEIGHBORS[0]
- const geo=NEIGHBOR_GEO[nb.id]
+ const geo=NEIGHBOR_GEO[nb.id],dip=neighborDiplo(s,nb.id),dm=DIPLO_META[dip.status]||DIPLO_META.neutre
  const ev=s.terr?.neighborEvent?.neighbor===nb.id?s.terr.neighborEvent:null
+ const actUsed=(dip.lastAct??-10)>=s.t,a=s.phase==='action'
  const relatedLaws=nb.id==='lydor'?['douanes','interco','reserve']:nb.id==='valmont'?['hopital','rail','visas_etudes']:nb.id==='marea'?['ports','douanes','reserve']:['controle_frontieres','instruction_asile','repartition_accueil']
  return panel(nb.name,`
-  <div class="nbBadgeRow">${chip(nb.status,nb.status==='coopération'?'yes':nb.status==='prudent'?'no':'')}${chip(nb.orientation)}</div>
+  <div class="partyHero">
+   <svg width="54" height="54" viewBox="-22 -22 44 44" aria-hidden="true"><circle cx="0" cy="0" r="20" fill="#efe8da" stroke="${dm.bg}" stroke-width="2.6"/>${geo?.crest||''}</svg>
+   <div>
+    <div class="nbBadgeRow" style="margin:0 0 4px"><span class="semPill" style="background:${dm.bg};color:${dm.txt}">${esc(dm.label)} · ${dip.score}/100</span>${chip(nb.orientation)}</div>
+    <b>${esc(geo?.leader||nb.party)}</b>
+    <small>${esc(nb.party)}</small>
+   </div>
+  </div>
   <p>${esc(nb.relation)}</p>
   <p class="muted">${esc(geo?.borderNote||'')}</p>
+  ${dip.status==='crise'?note('<b>Tension frontalière active :</b> '+esc(dip.crisisText||'Mesures de rétorsion commerciale/frontalière en cours, impactant croissance, prix ou accueil en Astrée.'),true):''}
   ${ev?note('<b>Actualité frontalière ('+date(ev.t)+') :</b> '+esc(ev.title)+' — '+esc(ev.text)):''}
   <div class="kpiGrid smallKpi">
-   <div class="kpiTile"><span>Population</span><strong>${fmt(nb.pop)} M</strong></div>
-   <div class="kpiTile"><span>PIB estimé</span><strong>${fmt(nb.gdp,0)} Md</strong></div>
-   <div class="kpiTile"><span>Parti au pouvoir</span><strong style="font-size:.88rem">${esc(nb.party)}</strong></div>
-   <div class="kpiTile"><span>Statut</span><strong style="font-size:.88rem">${esc(nb.status)}</strong></div>
+   <div class="kpiTile"><span>Population</span><strong>${fmt(nb.pop)}\u00a0M</strong></div>
+   <div class="kpiTile"><span>PIB estimé</span><strong>${fmt(nb.gdp,0)}\u00a0Md</strong></div>
+   <div class="kpiTile"><span>Relations</span><strong>${dip.score}/100</strong></div>
+   <div class="kpiTile"><span>Statut</span><strong style="font-size:.86rem">${esc(dm.label)}</strong></div>
   </div>
+  ${a?`<div class="eyebrow" style="margin-top:12px">Actions diplomatiques directes</div>
+   ${actUsed?note('Mission déjà conduite avec '+esc(nb.name)+' ce trimestre.'):`
+   ${impactPreview({ap:1,up:['Relations +14','Apaise les frontières / échanges'],risk:dip.status==='crise'?'Lève l’embargo actif':''})}
+   ${actionsBar(
+    pa('diploAct '+nb.id+' negotiate','Ouvrir négociation · 1\u00a0PA',1,'primary'),
+    pa('diploAct '+nb.id+' retaliate','Riposte / protection · 1\u00a0PA',1,'soft')
+   )}`}`:''}
   <h3>Mesures d’Astrée liées à cette frontière</h3>
   <div class="btns">${relatedLaws.filter(id=>policies[id]).map(id=>btn('law '+id,esc(policies[id].title),'soft')).join('')}</div>
-  ${btn('region '+activeGroup,'Revenir à la région '+REGION_DATA[activeGroup].short,'primary wide')}
- `,'Pays voisin · Relations extérieures','','neighbors')
+  ${btn('region '+activeGroup,'Inspecter la région '+REGION_DATA[activeGroup].short,'text wide')}
+ `,'Tiroir diplomatique · Pays voisin','','neighbors')
 }

@@ -5,7 +5,7 @@ function deadlinesTimeline(s){
  const p=you(),g=s.gov
  const items=[]
  if(s.phase==='formation'){
-  items.push({when:date(s.t),tag:'En cours',urgent:true,title:'Investiture du gouvernement',sub:'51 voix requises · 3 offres max',help:'coalition',action:'deal',cta:'Négocier'})
+  items.push({when:date(s.t),tag:'En cours',urgent:true,title:'Investiture du gouvernement',sub:'51\u00a0voix requises · 3 offres max',help:'coalition',action:'deal',cta:'Négocier'})
  }
  if(g&&(s.provisional||s.budgetYear<Math.floor(s.t/4))){
   items.push({when:date(s.t),tag:g.pm===s.me?'Obligatoire':'Session',urgent:g.pm===s.me&&!s.budget,title:'Budget annuel '+(2027+Math.floor(s.t/4)),sub:s.budget?'Proposé : '+frames[s.budget.frame]:'Orientation à arbitrer avant clôture',help:'deadline_budget',action:'page gov 1',cta:'Budget'})
@@ -13,20 +13,23 @@ function deadlinesTimeline(s){
  const nextPledge=g?.pledges?.find(q=>q.status==='ouvert')
  if(nextPledge){
   const rem=nextPledge.due-s.t
-  items.push({when:date(nextPledge.due),tag:rem<=0?'Dernier délai':'Dans '+rem+' trim.',urgent:rem<=1,title:'Engagement : '+policies[nextPledge.id].title,sub:'Accord de coalition (−13 confiance si rompu)',help:'coalition',action:'law '+nextPledge.id,cta:'Préparer'})
+  items.push({when:date(nextPledge.due),tag:rem<=0?'Dernier délai':'Dans '+rem+'\u00a0trim.',urgent:rem<=1,title:'Engagement : '+policies[nextPledge.id].title,sub:'Accord de coalition (−13 confiance si rompu)',help:'coalition',action:'law '+nextPledge.id,cta:'Préparer'})
  }
  if(s.terr?.breval?.stage>=1&&!s.terr.breval.resolved){
   const rem=Math.max(0,s.terr.breval.resolveAt-s.t)
-  items.push({when:date(s.terr.breval.resolveAt),tag:'Dans '+rem+' trim.',urgent:rem<=1,title:'Décision FerroNord (Bréval)',sub:'1 450 emplois · clause emploi & rail',help:'dossier',action:'openBreval',cta:'Dossier'})
+  items.push({when:date(s.terr.breval.resolveAt),tag:'Dans '+rem+'\u00a0trim.',urgent:rem<=1,title:'Décision FerroNord (Bréval)',sub:'1 450 emplois · clause emploi & rail',help:'dossier',action:'openBreval',cta:'Dossier'})
  }
  const legRem=Math.max(0,s.leg-s.t),presRem=Math.max(0,s.pres-s.t)
- items.push({when:date(s.pres-1),tag:'Dans '+presRem+' trim.',urgent:presRem<=2,title:'Présidentielle',sub:'Mandat 20 trim. · duel si < 50 %',help:'deadline_pres',action:'page party 1',cta:'Préparer'})
- items.push({when:date(s.leg-1),tag:'Dans '+legRem+' trim.',urgent:legRem<=2,title:'Législatives (100 sièges)',sub:p.seats===0?'Objectif seuil 4 %':'Proportionnelle · D’Hondt',help:'deadline_leg',action:'page party 1',cta:'Campagne'})
+ items.push({when:date(s.pres-1),tag:'Dans '+presRem+'\u00a0trim.',urgent:presRem<=2,title:'Présidentielle',sub:'Mandat 20\u00a0trim. · duel si <\u00a050\u00a0%',help:'deadline_pres',action:'page carriere 1',cta:'Préparer'})
+ items.push({when:date(s.leg-1),tag:'Dans '+legRem+'\u00a0trim.',urgent:legRem<=2,title:'Législatives (100\u00a0sièges)',sub:p.seats===0?'Objectif seuil 4\u00a0%':'Proportionnelle · D’Hondt',help:'deadline_leg',action:'page carriere 1',cta:'Campagne'})
 
+ const shown=items.slice(0,3)
+ const pctTime=Math.round(limit(((s.t-s.start)/Math.max(1,s.leg-s.start))*100,6,100))
  return `<section class="panel frisePanel">
   <div class="panelHelp">${infoBtn('deadline_leg','Comprendre les échéances')}</div>
   ${small('Frise chronologique · Échéances structurantes')}
-  <div class="friseRail">${items.map(it=>`<div class="friseNode ${it.urgent?'isUrgent':''}">
+  <div class="friseProgress"><span>${date(s.start)}</span><div class="friseBar"><i style="width:${pctTime}%"></i></div><span>${date(s.leg-1)}</span></div>
+  <div class="friseGrid">${shown.map(it=>`<div class="friseNode ${it.urgent?'isUrgent':''}">
    <div class="friseTop"><span class="friseDate">${esc(it.when)}</span>${chip(esc(it.tag),it.urgent?'no':'')}${infoBtn(it.help,'Détail · '+it.title)}</div>
    <b>${esc(it.title)}</b>
    <small>${esc(it.sub)}</small>
@@ -55,13 +58,28 @@ function programWorkshopView(){
  const orig=ORIGINS.find(o=>o.id===s.profile.originId)||ORIGINS[0]
  const env=computeEnvergure(s)
  const imgGap=p.image?round(distance(p.x,p.image)):0
+ const alignPct=Math.round(limit(100-imgGap*26,20,100))
+ const alignCls=alignPct>=80?'is-good':alignPct>=55?'is-warn':'is-bad'
+ const goalCardsHtml=`<div class="goalGrid">${p.goals.map(g=>{
+  const won=p.wins?.includes(g)
+  const queued=s.queue.some(b=>b.actor===s.me&&policies[b.id]?.area===g)
+  const prog=won?100:queued?55:10
+  return `<div class="goalCard ${won?'done':''}">
+   <span class="goalIcon">${ic(won?'check':'star',18)}</span>
+   <div style="flex:1;min-width:0">
+    <div class="line" style="border:0;padding:0"><b>${esc(areas[g])}</b><span class="semPill ${won?'is-good':queued?'is-warn':'is-muted'}">${won?'Loi adoptée':queued?'Texte en file':'Priorité ouverte'}</span></div>
+    <small>${won?'Objectif de mandat validé (+crédibilité & envergure).':'Faites voter une loi dans ce domaine pour valider ce pilier.'}</small>
+    <div class="microTrack" style="margin:5px 0 0"><i style="width:${prog}%;background:${won?'var(--sem-good)':queued?'var(--sem-warn)':'var(--navy)'}"></i></div>
+   </div>
+  </div>`
+ }).join('')}</div>`
 
  return pairs(
   stack(
    panel('Atelier du programme & cap politique',`
     <div class="atelierSlogan">
      ${input('sloganEdit','Votre slogan / cap public (modifiable librement)',s.profile.slogan,90)}
-     ${btn('saveSlogan','Enregistrer le cap (0 PA)','primary')}
+     ${btn('saveSlogan','Enregistrer (0\u00a0PA)','primary')}
     </div>
     <div class="eyebrow" style="margin-top:14px">Vos 3 piliers phares</div>
     <div class="pillarGrid">${s.profile.pillars.map((pid,idx)=>{
@@ -70,43 +88,48 @@ function programWorkshopView(){
       <div class="pillarTop"><small>Pilier #${idx+1}</small>${pol?infoBtn('pol-'+pol.id,'Fiche · '+pol.title):''}</div>
       <b>${pol?esc(pol.title):'—'}</b>
       <small>${pol?esc(areas[pol.area])+' · '+measureCostLabel(pol):''}</small>
-      ${btn('pickPillar '+idx,'Changer ce pilier','soft')}
+      ${btn('pickPillar '+idx,'Changer','soft')}
      </div>`
     }).join('')}</div>
     <div class="diagBox">
      <div class="eyebrow">Diagnostic en direct du programme</div>
      <div class="kpiGrid smallKpi">
       <div class="kpiTile"><span>Cohérence axes</span><strong class="${diag.coherence>=70?'good':diag.coherence<45?'bad':''}">${diag.coherence}/100</strong></div>
-      <div class="kpiTile"><span>Impact budg.</span><strong>${signed(diag.totalCost,1)} Md/an</strong></div>
-      <div class="kpiTile"><span>Portée carte</span><strong>${diag.coveredZones}/6 rég.</strong></div>
-      <div class="kpiTile"><span>Alliés naturels</span><strong style="font-size:.86rem">${diag.partnerFit.length?diag.partnerFit.slice(0,3).join(', '):'Ciblé'}</strong></div>
+      <div class="kpiTile"><span>Impact budg.</span><strong>${signed(diag.totalCost,1)}\u00a0Md/an</strong></div>
+      <div class="kpiTile"><span>Portée carte</span><strong>${diag.coveredZones}/6\u00a0rég.</strong></div>
+      <div class="kpiTile"><span>Alliés naturels</span><strong style="font-size:.84rem">${diag.partnerFit.length?diag.partnerFit.slice(0,3).join(', '):'Ciblé'}</strong></div>
      </div>
-     <small class="muted">${diag.coherence>=70?'Vos trois piliers sont solidement alignés avec votre ligne officielle : vos interventions médias gagnent en crédibilité.':'Écart notable entre vos piliers et vos cinq axes : ajustez un pilier ou tenez un Congrès pour réaligner votre ligne.'}</small>
+     <small class="muted">${diag.coherence>=70?'Vos trois piliers sont solidement alignés avec votre ligne officielle : vos interventions médias gagnent en crédibilité.':'Écart notable entre vos piliers et vos cinq axes : ajustez un pilier ou tenez un Congrès.'}</small>
     </div>
     ${impactPreview({ap:1,up:['Réaligne ligne & image'],risk:'Coût crédibilité proportionnel au revirement'})}
     ${a?pa('congress','Tenir un congrès (réviser les 5 axes)',1,'soft wide'):''}
    `,'Atelier du programme','','axes')+
-   panel('Programme officiel et image perçue',positions(p,true)+(imgGap>=.8?note('Écart programme / image perçue ('+fmt(imgGap)+') : vos sorties médiatiques déplacent la perception publique.'):''),'7 niveaux par axe · ⓘ → En savoir plus','','axes')
+   panel('Ligne officielle vs Image perçue',`
+    <div class="bipolarLegend"><span><i class="legSolid"></i>Ligne officielle</span><span><i class="legRing"></i>Image perçue</span><span class="semPill ${alignCls}">${alignPct}\u00a0% d’alignement</span></div>
+    <div class="bipolarList">${p.x.map((v,i)=>bipolarBar(i,v,p.image?p.image[i]:v,p.color,true)).join('')}</div>
+    ${imgGap>=.8?note('Écart programme / image perçue ('+fmt(imgGap)+') : vos sorties médiatiques déplacent la perception publique. Un Congrès permet de réaligner la ligne.'):''}
+   `,'5 jauges bipolaires −3 à +3 · ⓘ → En savoir plus','','axes')
   ),
   stack(
    panel('Personnalité, origine & traits dynamiques',`
-    <div class="partyHero">${partyPortrait(s,s.me,72)}<div>
+    <div class="dossierHero partyTint" style="--party-color:${esc(p.color)}">${partyPortrait(s,s.me,76)}<div>
      <div class="eyebrow">Envergure niveau ${env.level}/5 · ${esc(env.title)}</div>
-     <b>${esc(p.leader)}</b>
-     <small>Surnom de presse : <b>« ${esc(tn.nickname)} »</b></small>
-     <small>Origine : <b>${esc(orig.name)}</b> (${esc(orig.tag)})</small>
+     <h3>${esc(p.leader)}</h3>
+     <small>Surnom : <b>« ${esc(tn.nickname)} »</b> · Origine : <b>${esc(orig.name)}</b></small>
     </div></div>
     <p class="muted">${esc(orig.desc)} <i>${esc(orig.bonus)}</i></p>
     <div class="traitList">${tn.traits.map(tr=>`<div class="traitRow">
      <div class="line"><span><b>${esc(tr.label)}</b> <small>${esc(tr.desc)}</small></span><strong>${tr.value}/100</strong></div>
-     <div class="track"><i style="width:${tr.value}%;--c:${tr.value>=65?'#146653':tr.value>=45?'#2965a4':'#a86814'}"></i></div>
+     <div class="track"><i style="width:${tr.value}%;--c:${tr.value>=65?'var(--sem-good)':tr.value>=45?'var(--navy)':'var(--sem-warn)'}"></i></div>
     </div>`).join('')}</div>
     ${actionsBar(a?pa('rally','Réunir les adhérents',1,'soft'):'',a?btn('openFoundation','Fonder / scission','soft'):'',btn('openShare',ic('share')+'Carte de bilan','primary'))}
    `,'Identité vivante · évolue selon vos actes','','press')+
-   panel('Trésorerie & objectifs de mandat',`
-    ${row('Solde partisan',fmt(p.money,2)+' M C')}
-    ${row('Prochain versement',fmt(grants(p),2)+' M C')}
-    ${goalSummary()}
+   panel('Objectifs de mandat & Trésorerie',`
+    ${goalCardsHtml}
+    <div class="kpiGrid twoByThree" style="margin-top:10px">
+     <div class="kpiTile"><span>Solde partisan</span><strong>${fmt(p.money,2)}\u00a0M\u00a0C</strong></div>
+     <div class="kpiTile"><span>Prochain versement</span><strong>+${fmt(grants(p),2)}\u00a0M\u00a0C</strong></div>
+    </div>
    `)
   )
  )
