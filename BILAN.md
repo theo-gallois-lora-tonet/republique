@@ -1,10 +1,10 @@
-# Bilan de vérification · République V2
+# Bilan de vérification · République V2.1
 
 Ce bilan distingue explicitement les **tests du moteur**, les **vérifications de rendu**, les **simulations d’équilibre** et les **parcours réellement joués dans Chrome**.
 
-## 1. Tests du moteur (`node tests/check-v2.mjs`)
+## 1. Tests du moteur et finitions web (`node tests/check-v2.mjs`)
 
-- **22 groupes de tests moteur V2 passés** (couvrant l’ensemble des règles historiques V1 et toutes les nouveautés V2) :
+- **23 groupes de tests moteur V2.1 passés** (couvrant l’ensemble des règles historiques V1, les systèmes V2 et les ajouts V2.1) :
   - 9 partis (6 historiques + couleurs conservées + 3 nouveaux), 100 sièges, distinction parti / groupe parlementaire (≥ 5 sièges), interdiction de dépôt/vote à 0 siège.
   - 5 axes × 7 niveaux (`-3..+3`), 35 aides, effet réel des extrêmes sous contrôle constitutionnel.
   - 54 politiques (48 historiques + 6 migratoires), recherche insensible aux accents et synonymes (`hopital`, `redistribution`, `écologie`, `migration`, `Bréval`), exécution de l’ensemble des 54 mesures et clause emploi (+12 %).
@@ -16,7 +16,8 @@ Ce bilan distingue explicitement les **tests du moteur**, les **vérifications d
   - Démographie consolidée (résidents / actifs / corps électoral), 4 voisins, archivage réel du scrutin régional.
   - **Migration et compatibilité des 6 sauvegardes JSON V1** (`01` à `06` de `passation/reference-v1/cas/`) : exactitude de la dette, de la date, de la phase et des sièges, exécution de la commande suivante, passage `diff: 2 → expert`, ré-export V2 (`version: 3`), rechargement identique et rejet de la double commande ; refus strict des imports invalides sans mutation de la partie active.
   - Combinaisons des 4 difficultés × 5 formats (dont `Percée` et `Situation aléatoire` par défaut).
-- **Autonomie HTML** : `dist/index.html` vérifié sans aucune URL distante ni `<script src=`.
+  - **Carte de bilan partageable & finitions web V2.1** : calcul des archétypes réels (`Percée historique`, `Bâtisseur de coalition`, `Gardien des comptes`, `Réformateur contesté`, etc.), résumé texte partageable avec graine reproductible, balises SEO/OG/Twitter, favicons SVG/PNG, `apple-touch-icon`, `og-image.png` et `manifest.webmanifest` dans `dist/`.
+- **Autonomie applicative** : `dist/index.html` vérifié sans aucun `<script src=` ni dépendance CDN tierce (les balises SEO/OG pointent uniquement vers `SITE_URL` configuré dans `build.mjs`).
 
 ## 2. Vérifications de rendu HTML (`node tests/views-v2.mjs`)
 
@@ -57,17 +58,20 @@ Exécution de **100 graines sur 80 trimestres** (8 000 trimestres, **500 électi
 
 **Viabilité hors Assemblée (mode Percée, 12 graines)** : 12/12 entrées à l’Assemblée en jouant activement (recrutement, meetings, pétitions, L’Agora) contre **0/12 en restant passif** (aucun siège gratuit).
 
-## 4. Parcours réellement joués dans Chrome (1440 × 900 et 390 × 844 émulé)
+## 4. Parcours réellement joués dans Chrome (1440 × 900, 390 × 844 et 375 × 667 émulés)
 
 Exécutés dans Google Chrome (mode headless CDP avec inspection visuelle des captures d’écran) :
 
-1. **Création & mandat complet (1440 × 900)** : création en 3 étapes, tirage aléatoire par défaut, questionnaire d’arbitrages, 7 niveaux d’axes, ouverture/fermeture clavier (`Escape`) des aides `ⓘ`, négociation et investiture de coalition avec jauges 0–100, recherche instantanée (`hopital` → 7 résultats exacts après correction d’un résidu DOM dans `#modal` fermé), dépôt de loi, amendement en séance, présidentielle, législatives, consultation de la **carte électorale archivée** (motifs accessibles + sélection clavier `Enter` sur une région SVG), couches thématiques, population/migration, 4 voisins, relations détaillées, L’Agora et poursuite en carrière.
+1. **Création & mandat complet (1440 × 900)** : création en 3 étapes, tirage aléatoire par défaut, questionnaire d’arbitrages, 7 niveaux d’axes, ouverture/fermeture clavier (`Escape`) des aides `ⓘ`, négociation et investiture de coalition avec jauges 0–100, recherche instantanée (`hopital` → 7 résultats exacts), dépôt de loi, amendement en séance, présidentielle, législatives, consultation de la **carte électorale archivée** (motifs accessibles + sélection clavier `Enter` sur une région SVG), couches thématiques, population/migration, 4 voisins, relations détaillées, L’Agora et poursuite en carrière.
 2. **Parcours Opposition, Extrêmes & Fondation** : difficulté `Difficile`, extrême `Participation extrême (−3)` + aide `ⓘ`, passage en opposition, ouverture du projet de fondation → **tentative échouée documentée** → préparation locale sur deux trimestres → **fondation réussie** avec maintien autonome de l’ancien parti.
 3. **Parcours Bréval, Presse & Percée (0 siège)** : mode Percée à 0 siège, arbitrage du dossier de Bréval (FerroNord), ouverture de l’interview presse, esquive déclenchant la **relance immédiate du journaliste**, réponse finale.
-4. **Contrôle mobile émulé (390 × 844)** : Bureau (ruban compact 2 × 2), Carte & Régions, Catalogue & recherche vérifiés avec **0 px de débordement horizontal** (`scrollWidth === 390`).
+4. **Audit complet V2.1 mobile (`375 × 667` iPhone SE & `390 × 844` iPhone 14) et carte de bilan PNG** :
+   - **17 écrans audités** (Accueil, Création étapes 1–3, Bureau T1, Parlement, Catalogue 54 mesures, Carte vectorielle + sélection tactile directe de `Côte d’Azurine` sur SVG, Liste des 6 régions, Gouvernement, Mon parti, Relations, L’Agora, Fondation/Scission, Journal, Bilan et Modale de partage) : **0 px de débordement horizontal** (`scrollWidth === innerWidth`) et **0 zone tactile < 44 × 44 px**.
+   - **Verrouillage de scroll & fermeture en un geste** vérifiés sur les fiches `ⓘ` (`#helpBackdrop`) et sur les modales (`dialog#modal`).
+   - **Partie Express complète jouée jusqu’aux Législatives** puis ouverture de la modale de partage, génération réelle de la **carte de bilan PNG (`1200 × 630`)** côté client sur `<canvas>` et inspection visuelle de l’image rendue.
 
 ## 5. Limites restantes (documentées avec transparence)
 
-- Le format mobile (390 × 844) a été vérifié dans Chrome en émulation tactile/viewport, et non sur un téléphone iOS/Android physique.
+- Les formats mobiles (`375 × 667` et `390 × 844`) ont été vérifiés dans Chrome en émulation tactile/viewport, et non sur un téléphone iOS/Android physique.
 - Les sauvegardes locales restent propres à chaque navigateur et appareil (export/import JSON pour transférer une partie). Aucune synchronisation en ligne.
 - La référence `passation/reference-v1/` a été conservée strictement intacte ; le script historique `passation/verifier-v1.mjs` continue naturellement de cibler la V1 d’origine. Utiliser `node tests/check-v2.mjs`, `node tests/views-v2.mjs` et `node tests/simulate-v2.mjs` pour la V2.

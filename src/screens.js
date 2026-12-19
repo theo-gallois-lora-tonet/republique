@@ -31,12 +31,13 @@ function procedure(){
   return panel(esc(s.parties[s.president].leader)+' remporte la présidence',bars(r.pct)+row('Participation',pct(r.turnout))+note('Mandat de vingt trimestres. La présidence peut demander une nouvelle lecture et saisir la Cour. Le budget reste au gouvernement.')+btn('next','Poursuivre','primary'),a.final?'Second tour':'Majorité absolue au premier tour')
  }
  if(s.phase==='bilan'){
-  const r=s.result,i=s.me,m=s.m
+  const r=s.result,i=s.me,m=s.m,arch=computeBilanArchetype(s)
   const avgPartnerTrust=s.parties.length>1?sum(s.parties.filter(q=>q.id!==i).map(q=>q.trust[i]??50))/(s.parties.length-1):50
   const bestReg=by(REGION_IDS,j=>r.regional[j][i]||0)[0]
-  return stack(`<div class="banner"><div>${small('Résultats définitifs · Scrutin archivé sur la carte')}<h2>${esc(s.parties[r.winner].name)} en tête</h2><p>${esc(p.name)} recueille ${pct(r.pct[i])} des voix et obtient <b>${p.seats} sièges</b> (${signed(p.seats-r.previous[i],0)}). ${p.seats>=51?'Vous détenez la majorité absolue.':p.seats>=5?'Vous formez un groupe parlementaire ; une coalition reste nécessaire pour gouverner.':p.seats>0?'Vous obtenez des élus non-inscrits (< 5 sièges).':'Sous le seuil national de 4 %, vous poursuivez l’action hors Assemblée.'}</p>${actionsBar(btn('next','Continuer en carrière','primary'),btn('home','Menu principal','paper'))}</div></div>`+
+  return stack(`<div class="banner"><div>${small('Résultats définitifs · « '+esc(arch.title)+' »')}<h2>${esc(s.parties[r.winner].name)} en tête</h2><p>${esc(p.name)} recueille ${pct(r.pct[i])} des voix et obtient <b>${p.seats} sièges</b> (${signed(p.seats-r.previous[i],0)}). ${p.seats>=51?'Vous détenez la majorité absolue.':p.seats>=5?'Vous formez un groupe parlementaire ; une coalition reste nécessaire pour gouverner.':p.seats>0?'Vous obtenez des élus non-inscrits (< 5 sièges).':'Sous le seuil national de 4 %, vous poursuivez l’action hors Assemblée.'}</p>${actionsBar(btn('next','Continuer en carrière','primary'),btn('openShare',ic('share')+'Carte de bilan & partage','paper'),btn('home','Menu principal','soft'))}</div></div>`+
   pairs(panel('Assemblée renouvelée',bars(r.pct,r.seats)+row('Participation (corps électoral)',pct(r.turnout))+regionTable(r)+note('Proportionnelle nationale. Seuil inclusif de 4 % des suffrages exprimés, attribution par D’Hondt. Les voix régionales sont agrégées en suffrages nationaux.'),'','','hemicycle'),
-  panel('Bilan distinguant faits certains et interprétations',`
+  panel('Bilan · « '+esc(arch.title)+' »',`
+   <p class="muted">${esc(arch.sub)}</p>
    ${small('Faits mesurés sur la période')}
    ${row('Lois portées et adoptées',p.passed)}
    ${row('Engagements de campagne',p.promises.length?p.promises.filter(y=>y.done).length+' / '+p.promises.length:'Aucun annoncé')}
@@ -47,10 +48,11 @@ function procedure(){
    ${row('Confiance moyenne des autres partis',fmt(avgPartnerTrust,0)+' / 100')}
    ${small('Interprétations (facteurs multiples)')}
    <p>Votre meilleur territoire est <b>${REGION_DATA[bestReg].name}</b> (${pct(r.regional[bestReg][i]||0)}). Le dernier sondage vous créditait de ${pct(s.poll.pct[i])} : l’écart combine marge d’erreur (± ${fmt(diffSpec(s).pollErr)} pt), participation différentielle, usure gouvernementale et mobilisation locale.</p>
+   ${btn('openShare',ic('download')+'Générer ma carte de bilan (PNG)','primary wide')}
   `,'','','indicators')))
  }
  const r=s.last.rec
- return stack(pairs(panel('Les faits marquants',s.summary.map(t=>'<p class="fact">'+esc(t)+'</p>').join('')+btn('next','Ouvrir le '+date(s.t+1),'primary wide'),date(s.t)),
+ return stack(pairs(panel('Les faits marquants',s.summary.map(t=>'<p class="fact">'+esc(t)+'</p>').join('')+actionsBar(btn('next','Ouvrir le '+date(s.t+1),'primary wide'),btn('openShare',ic('share')+'Carte de bilan','soft wide')),date(s.t)),
  panel('Comptes du trimestre',accounts(r)+row('Écart au plan d’ouverture',signed(r.deficit-r.plan,2)+' Md C')+`<p class="muted">${esc(r.explain)}</p>`,'','','budget'))+
  pairs(
   panel('Effets certains (comptes & textes)',(r.certain||[]).map(t=>'<p class="fact">'+esc(t)+'</p>').join('')+execution(r)+r.notes.map(t=>'<p class="muted">'+esc(t)+'</p>').join(''),'Vérifiés dans les comptes et le journal officiel'),
@@ -205,9 +207,9 @@ function mapView(){
    ${pat!=='solid'?`<path d="${MAP_PATHS[j]}" fill="url(#pat-${pat})" pointer-events="none"/>`:''}
    ${r.cities.map((c,ci)=>`<circle cx="${c.x}" cy="${c.y}" r="${ci===0?4.2:2.8}" fill="#fff" stroke="#10283f" stroke-width="1.6" pointer-events="none"/><text x="${c.x+7}" y="${c.y+3}" class="mapCity" pointer-events="none">${esc(c.name)}</text>`).join('')}
    <g pointer-events="none">
-    <rect x="${lx-48}" y="${ly-14}" width="96" height="31" rx="6" fill="#10283fd9"/>
+    <rect x="${lx-52}" y="${ly-16}" width="104" height="35" rx="7" fill="#10283fe6" stroke="${isSel?'#e8c384':'#ffffff33'}" stroke-width="${isSel?2:1}"/>
     <text x="${lx}" y="${ly-2}" text-anchor="middle" class="mapTitle">${esc(r.short)}</text>
-    <text x="${lx}" y="${ly+12}" text-anchor="middle" class="mapVal">${esc(subTxt)}</text>
+    <text x="${lx}" y="${ly+13}" text-anchor="middle" class="mapVal">${esc(subTxt)}</text>
    </g>
    ${alert?`<g class="mapAlert" pointer-events="none"><circle cx="${r.cities[0].x-10}" cy="${r.cities[0].y-12}" r="8" fill="#b84055" stroke="#fff" stroke-width="2"/><text x="${r.cities[0].x-10}" y="${r.cities[0].y-8}" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">!</text></g>`:''}
   </g>`
@@ -287,27 +289,30 @@ function country(){
  const viewSnap=useElec?s.lastElection.partySnap:s.parties
  const br=s.terr?.breval
  const hlPolicy=mapHighlightLaw?policies[mapHighlightLaw]:null
+ const regionListHtml=`<div class="regList">${REGION_DATA.map((rg,idx)=>{
+  const rs=regionStats(s,idx),sc=viewData.regional[idx]||[],top=by(sc.map((_,k)=>k),k=>sc[k]||0)[0]??0
+  const tp=viewSnap[top]
+  return btn('region '+idx,`<span><b>${esc(rg.name)}</b> <small>${esc(rg.cities[0].name)} · Chôm. ${pct(rs.unemployment)} · Soins ${rs.care}/100</small></span><strong>${tp?esc(tp.tag)+' '+fmt(sc[top]||0)+' %':''}</strong>`,'pick '+(idx===activeGroup?'chosen':''))
+ }).join('')}</div>`
+
  return t+pairs(
   stack(
    panel('Carte d’Astrée',`
     <div class="mapToolbar">
-     <div class="btns">
-      ${btn('mapMode poll','Intentions actuelles ('+date(s.t)+')',mapMode==='poll'?'primary':'soft')}
-      ${btn('mapMode election',s.lastElection?'Dernières élections ('+s.lastElection.date+')':'Dernières élections (non archivées)',mapMode==='election'?'primary':'soft')}
+     <div class="segSwitch" role="group" aria-label="Affichage carte ou liste">
+      ${btn('mapDisplay map',ic('map',16)+'Carte',mapDisplayMode==='map'?'primary':'soft')}
+      ${btn('mapDisplay list',ic('list',16)+'Liste des 6 régions',mapDisplayMode==='list'?'primary':'soft')}
+     </div>
+     <div class="btns mapDates">
+      ${btn('mapMode poll','Intentions ('+date(s.t)+')',mapMode==='poll'?'primary':'soft')}
+      ${btn('mapMode election',s.lastElection?'Élections ('+s.lastElection.date+')':'Élections (non archivées)',mapMode==='election'?'primary':'soft')}
      </div>
      ${mapMode==='election'&&!s.lastElection?note('Aucun scrutin régional n’est encore archivé : les sièges de départ sont hérités au niveau national. Les résultats régionaux seront archivés dès les prochaines législatives ('+date(s.leg-1)+').'):''}
      ${hlPolicy?`<div class="hlBanner"><span>Zones d’effet : <b>${esc(hlPolicy.title)}</b> (${hlPolicy.zones.map(z=>REGION_DATA[z].short).join(', ')})</span>${btn('clearZones','Effacer','text')}</div>`:''}
     </div>
-    <div class="chipRow">${MAP_LAYERS.map(l=>btn('mapLayer '+l.id,l.label,'chipBtn '+(mapLayer===l.id?'on':''))).join('')}</div>
-    <p class="muted">Couche active : <b>${MAP_LAYERS.find(l=>l.id===mapLayer)?.label}</b> (${MAP_LAYERS.find(l=>l.id===mapLayer)?.unit}) · ${useElec?'Scrutin du '+s.lastElection.date:'Sondage · '+date(s.t)} · Ligne bleue = fleuve Valois · pointillés = rail Nord-Capitale-Port.</p>
-    ${mapView()}
-    <details open><summary>Liste accessible des six régions (même contenu sans carte)</summary>
-     <div class="regList">${REGION_DATA.map((rg,idx)=>{
-      const rs=regionStats(s,idx),sc=viewData.regional[idx]||[],top=by(sc.map((_,k)=>k),k=>sc[k]||0)[0]??0
-      const tp=viewSnap[top]
-      return btn('region '+idx,`<span><b>${esc(rg.name)}</b> <small>${esc(rg.cities[0].name)} · Chôm. ${pct(rs.unemployment)} · Soins ${rs.care}/100</small></span><strong>${tp?esc(tp.tag)+' '+fmt(sc[top]||0)+' %':''}</strong>`,'pick '+(idx===activeGroup?'chosen':''))
-     }).join('')}</div>
-    </details>
+    <div class="chipRow chipRail">${MAP_LAYERS.map(l=>btn('mapLayer '+l.id,l.label,'chipBtn '+(mapLayer===l.id?'on':''))).join('')}</div>
+    <p class="muted mapLegendNote">Couche : <b>${MAP_LAYERS.find(l=>l.id===mapLayer)?.label}</b> (${MAP_LAYERS.find(l=>l.id===mapLayer)?.unit}) · ${useElec?'Scrutin '+s.lastElection.date:'Sondage '+date(s.t)}</p>
+    ${mapDisplayMode==='list'?regionListHtml:mapView()+`<details class="deskRegList"><summary>Liste accessible des six régions</summary>${regionListHtml}</details>`}
    `,'Carte vectorielle pilotée par les données','','map')
   ),
   stack(
@@ -433,7 +438,7 @@ function partyView(){
     ${row('Écart programme / image perçue',imgGap<.35?'Aligné ('+fmt(imgGap)+')':imgGap<1?'Léger décalage ('+fmt(imgGap)+')':'Divergence marquée ('+fmt(imgGap)+')')}
     ${imgGap>=.8?note('Vos prises de parole déplacent votre image perçue par rapport au programme officiel. Un congrès permet de réaligner la ligne.'):''}
     <p class="muted">${esc(p.wings)}</p>
-    ${a?actionsBar(pa('rally','Réunir les adhérents'),pa('congress','Tenir un congrès',1,'soft'),btn('openFoundation','Fonder un mouvement / scission','soft')):''}`,'Direction','','press')+
+    ${actionsBar(a?pa('rally','Réunir les adhérents'):'',a?pa('congress','Tenir un congrès',1,'soft'):'',a?btn('openFoundation','Fonder un mouvement / scission','soft'):'',btn('openShare',ic('share')+'Carte de bilan & partage','soft'))}`,'Direction','','press')+
    panel('Trésorerie',row('Solde',fmt(p.money,2)+' M C')+row('Prochain versement',fmt(grants(p),2)+' M C')+note('À chaque clôture : 0,35 M C de socle, +0,028 M C par siège et +0,005 M C par point de cohésion (plus cotisations d’adhérents à 0 siège).'))
   ),
   stack(

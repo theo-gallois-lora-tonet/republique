@@ -1,0 +1,31 @@
+{
+  "name": "République · Stratégie politique",
+  "short_name": "République",
+  "description": "Dirigez un parti ou fondez votre mouvement en Astrée : négociez des coalitions, votez 54 lois, gérez 6 territoires vivants, affrontez la presse et gagnez les élections.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f3ee",
+  "theme_color": "#10283f",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

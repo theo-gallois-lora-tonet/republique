@@ -54,16 +54,19 @@ function compactMetrics(){
 }
 
 function inboxBlock(){
- const items=(s.press?.inbox||[]).filter(x=>x.status==='open'||x.status==='relance')
- const count=items.length
+ const all=(s.press?.inbox||[]).filter(x=>x.status==='open'||x.status==='relance')
+ const calmFirstTurn=s.t===s.start&&(s.mode===0||s.diff==='decouverte')
+ const items=calmFirstTurn?all.slice(0,1):all
+ const count=all.length
  return `<section class="panel inboxPanel"><div class="panelHelp">${infoBtn('inbox','Boîte de réception politique')}</div>
   ${small('Sollicitations facultatives · 0 PA')}
   <div class="inboxHead"><h2>Boîte de réception</h2>${chip(count?count+' en attente':'Trimestre calme',count?'':'yes')}</div>
-  ${count?items.map(it=>`<div class="inboxItem ${it.status==='relance'?'urgent':''}">
+  ${items.length?items.map(it=>`<div class="inboxItem ${it.status==='relance'?'urgent':''}">
    <div><div class="inboxMeta">${chip(it.status==='relance'?'Relance immédiate':it.kind==='interview'?'Interview':it.kind==='question'?'Question surprise':it.kind==='conference'?'Conférence':'Invitation',it.status==='relance'?'no':'')} <small>${esc(it.media)}</small></div>
    <b>${esc(it.title)}</b><small>${esc(it.context)}</small></div>
    ${btn('openPress '+it.id,it.status==='relance'?'Répondre à la relance':'Ouvrir','soft')}
   </div>`).join(''):'<p class="muted">Aucune interpellation presse en attente. Vous pouvez publier une prise de position sur L’Agora ou travailler vos dossiers.</p>'}
+  ${calmFirstTurn&&count>1?`<small class="muted">+ ${count-1} autre(s) sollicitation(s) dans Mon parti → Presse & L’Agora.</small>`:''}
   ${actionsBar(btn('page party 3',ic('mic')+'Presse & L’Agora','soft'))}
  </section>`
 }
@@ -175,6 +178,21 @@ function roleQuickActions(){
  return `<div class="roleActions"><div class="eyebrow">Actions adaptées à votre rôle (${s.gov?.pm===s.me?'Premier ministre':inPower(s)?'Ministre':p.seats>0?partyStatus(p):'Fondateur · 0 siège'})</div><div class="btns">${items.join('')}</div></div>`
 }
 
+function turnPaceStrip(){
+ // Rythme progressif sur les 3 premiers trimestres (surtout Initiation / Découverte)
+ if(s.t>=s.start+3)return ''
+ if(s.t>s.start&&s.mode!==0&&s.diff!=='decouverte')return ''
+ const p=you()
+ const step1Done=s.phase!=='formation'&&(!s.crisis||s.crisis.answer!==null)
+ const step2Done=p.ap<3||s.queue.some(b=>b.actor===s.me)
+ const curStep=!step1Done?1:!step2Done?2:3
+ return `<div class="paceStrip" aria-label="Rythme du trimestre">
+  <span class="paceItem ${curStep===1?'now':step1Done?'done':''}"><i>1</i>${s.phase==='formation'?'Choisir majorité ou opposition':'Arbitrer le dossier prioritaire'}</span>
+  <span class="paceItem ${curStep===2?'now':step2Done?'done':''}"><i>2</i>${p.seats>0?'Déposer un texte ou agir (PA)':'Recruter ou parler sur L’Agora'}</span>
+  <span class="paceItem ${curStep===3?'now':''}"><i>3</i>Clore le trimestre & voir l’effet</span>
+ </div>`
+}
+
 function desk(){
  const g=s.gov,p=you(),pm=g?.pm,need=Math.max(0,51-p.seats)
  const activeAlert=s.terr?.regions?.find(r=>r.alert)
@@ -219,13 +237,10 @@ function desk(){
   ${actionsBar(btn('page country 2',ic('map')+'Carte d’Astrée','soft'),btn('page journal',ic('journal')+'Le Courrier','soft'))}
  </section>`
 
- return stack(
-  ribbon+
-  `<div class="deskLayout">
+ return `<div class="deskStack">${ribbon}${turnPaceStrip()}<div class="deskLayout">
    <div class="deskMain">${dossierBrief()}${roleQuickActions()}${inboxBlock()}</div>
    <div class="deskSide">${timeline}${compactMetrics()}${mapJournalCard}</div>
-  </div>`
- )
+  </div></div>`
 }
 
 // --- Sélecteur unifié de mesures (Catalogue, Accords de coalition, Contre-offres, Programme électoral) ---
@@ -254,15 +269,15 @@ function measurePicker(ctx){
   }).join('')}</div>
  </div>`:''
 
- return `<div class="pickerWrap">
+ return `<div class="pickerWrap ${mode==='catalog'?'isCatalog':''}">
   ${selectedBar}
   <div class="pickerBar">
    <label class="searchField">${ic('search',17)}<input type="search" data-k="msearch" value="${esc(mSearch)}" placeholder="Rechercher : hopital, écologie, redistribution, migration, Bréval…" aria-label="Rechercher une mesure"></label>
    ${mode!=='catalog'?infoBtn('picker','Aide sur la recherche'):''}
   </div>
-  <div class="chipRow">${quickTags.map(([k,lbl])=>btn('mtag '+k,lbl,'chipBtn '+(mTag===k?'on':''))).join('')}</div>
-  <div class="chipRow areasRow">${btn('marea -1','Tous les domaines ('+Object.keys(policies).length+')','chipBtn '+(mArea===-1?'on':''))}${areas.map((a,i)=>btn('marea '+i,a,'chipBtn '+(mArea===i?'on':''))).join('')}</div>
-  <div class="pickerCount">${list.length} mesure${list.length>1?'s':''} trouvée${list.length>1?'s':''} ${mSearch||mArea>=0||mTag?btn('mclear','Effacer les filtres','text'):''}</div>
+  <div class="chipRow chipRail">${quickTags.map(([k,lbl])=>btn('mtag '+k,lbl,'chipBtn '+(mTag===k?'on':''))).join('')}</div>
+  <div class="chipRow chipRail areasRow">${btn('marea -1','Tous ('+Object.keys(policies).length+')','chipBtn '+(mArea===-1?'on':''))}${areas.map((a,i)=>btn('marea '+i,a,'chipBtn '+(mArea===i?'on':''))).join('')}</div>
+  <div class="pickerCount"><span>${list.length} mesure${list.length>1?'s':''}</span>${mSearch||mArea>=0||mTag?btn('mclear','Effacer','text'):''}</div>
   <div class="measureList">${list.map(p=>{
    const inLaw=s.laws.some(l=>l.id===p.id),inPending=s.pending.some(l=>l.id===p.id)
    const isSel=sel.includes(p.id)

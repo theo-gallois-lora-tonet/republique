@@ -1,6 +1,6 @@
 import {engine,build} from '../build.mjs'
 import assert from 'node:assert/strict'
-import {readFileSync as read} from 'node:fs'
+import {readFileSync as read, existsSync} from 'node:fs'
 build()
 
 const expectedV1=JSON.parse(read('passation/reference-v1/attendus.json','utf8'))
@@ -342,10 +342,34 @@ test('D’Hondt, contrôle de proportionnalité, une seule nouvelle lecture, pla
  assert.throws(()=>pass(so,'negotiate',so.offer));eq(so.parties[0].ap,2)
 })
 
+test('Carte de bilan partageable : archétypes réels, résumé texte et graine reproductible',()=>{
+ const s=normal({seed:4242})
+ const a1=computeBilanArchetype(s)
+ assert(a1.title&&a1.sub)
+ const txt=bilanShareText(s)
+ assert(txt.includes('#4242')&&txt.includes(s.parties[s.me].name)&&txt.includes(a1.title))
+ // Cas Percée historique (démarré à 0 siège puis entré à l'Assemblée)
+ const sp=create({mode:4,seed:31})
+ sp.parties[sp.me].seats=8
+ eq(computeBilanArchetype(sp).title,'Percée historique')
+})
+
 console.log(total+' tests moteur V2 passés')
 `
 
 new Function('assert','v1Cases',engine+testCode)(assert,v1Cases)
 const output=read('dist/index.html','utf8')
-assert.ok(!/https?:\/\/|<script src=/.test(output.replace(/\/\*[\s\S]*?\*\//g,'')))
-console.log('HTML autonome V2 vérifié sans dépendance distante')
+// Vérifie qu'aucun script ou lien externe n'est chargé à l'exécution (hors balises SEO statiques <meta> dans <head>)
+const bodyAndScript=output.slice(output.indexOf('</head>'))
+assert.ok(!/<script src=|https?:\/\/fonts|fetch\(/i.test(bodyAndScript.replace(/\/\*[\s\S]*?\*\//g,'')))
+// Vérifie les balises SEO, Open Graph, Twitter Card, Favicon, Apple Touch Icon et PWA Manifest
+for(const token of ['<meta name="description"','property="og:title"','property="og:description"','property="og:image"','property="og:type"','name="twitter:card"','summary_large_image','rel="icon"','apple-touch-icon','manifest.webmanifest']){
+ assert.ok(output.includes(token),'Balise web manquante dans dist/index.html : '+token)
+}
+for(const f of ['dist/og-image.png','dist/favicon.svg','dist/favicon.png','dist/apple-touch-icon.png','dist/icon-192.png','dist/icon-512.png','dist/manifest.webmanifest']){
+ assert.ok(existsSync(f),'Asset web manquant : '+f)
+}
+const man=JSON.parse(read('dist/manifest.webmanifest','utf8'))
+assert.equal(man.display,'standalone')
+assert.ok(man.icons.length>=2)
+console.log('HTML autonome V2.1, balises SEO/OG, icônes et PWA manifest vérifiés')

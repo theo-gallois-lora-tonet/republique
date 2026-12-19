@@ -22,6 +22,8 @@ function sound(){
 function closeInfo(){
  if(!helpPop)return
  helpPop.hidden=true;helpPop.innerHTML=''
+ if(helpBackdrop)helpBackdrop.hidden=true
+ document.body.classList.remove('helpOpen')
  if(lastInfoTrigger&&document.contains(lastInfoTrigger))lastInfoTrigger.focus({preventScroll:true})
  lastInfoTrigger=null
 }
@@ -33,6 +35,8 @@ function openInfo(helpKey,trigger=null){
   <p>${esc(h.short)}</p>
   ${h.example?`<p class="hpEx">${esc(h.example)}</p>`:''}
   ${h.detail?`<details><summary>En savoir plus</summary><p>${h.detail}</p></details>`:''}`
+ if(helpBackdrop)helpBackdrop.hidden=false
+ document.body.classList.add('helpOpen')
  helpPop.hidden=false
  helpPop.querySelector('button')?.focus({preventScroll:true})
 }
@@ -54,9 +58,64 @@ function show(title,html,wide=false){
  if(!modal.open)modal.showModal()
  modal.scrollTop=prev
 }
+function shareModal(){
+ if(!s)return
+ popup='share'
+ const d=bilanSummaryData(s)
+ const text=bilanShareText(s)
+ show('Carte de bilan · « '+esc(d.arch.title)+' »',`
+  <p class="muted">${esc(d.arch.sub)}</p>
+  <div class="shareCardWrap"><canvas id="bilanCanvas" class="bilanCanvas" width="1200" height="630" role="img" aria-label="Carte de bilan de ${esc(d.party)}"></canvas></div>
+  ${actionsBar(
+   btn('downloadCard',ic('download')+'Télécharger l’image (PNG)','primary'),
+   btn('shareSummary',ic('share')+'Partager / Copier le résumé','paper')
+  )}
+  <details><summary>Voir le résumé texte et la graine (#${d.seed})</summary><pre class="sharePre">${esc(text)}</pre></details>
+ `,true)
+ const canvas=$('#bilanCanvas')
+ if(canvas)renderBilanCanvas(s,canvas)
+}
+async function doShareSummary(){
+ const text=bilanShareText(s)
+ const canvas=$('#bilanCanvas')
+ if(navigator.share){
+  try{
+   if(canvas&&navigator.canShare){
+    const blob=await new Promise(res=>canvas.toBlob(res,'image/png'))
+    if(blob){
+     const file=new File([blob],'Republique-Bilan-'+you().tag+'.png',{type:'image/png'})
+     if(navigator.canShare({files:[file]})){
+      await navigator.share({title:'République · '+computeBilanArchetype(s).title,text,files:[file]})
+      notify('Bilan partagé !');return
+     }
+    }
+   }
+   await navigator.share({title:'République · '+computeBilanArchetype(s).title,text})
+   notify('Résumé partagé !');return
+  }catch(err){if(err?.name==='AbortError')return}
+ }
+ try{
+  await navigator.clipboard.writeText(text)
+  notify('Résumé copié dans le presse-papiers !')
+ }catch{
+  const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0'
+  document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()
+  notify('Résumé copié dans le presse-papiers !')
+ }
+}
+function doDownloadCard(){
+ const canvas=$('#bilanCanvas')
+ if(!canvas)return
+ const url=canvas.toDataURL('image/png')
+ const link=document.createElement('a')
+ link.href=url
+ link.download='Republique-Bilan-'+you().tag+'-T'+(s.t%4+1)+'-'+(2027+Math.floor(s.t/4))+'.png'
+ link.click()
+ notify('Carte de bilan PNG téléchargée !')
+}
 function savesScreen(){
  const v1Slots=['auto','a','b','c'].map((k,j)=>{const a=load(k,legacyKey);return a?{k,j,a}:null}).filter(Boolean)
- show('Sauvegardes (V2 · reprise V1 prise en charge)',`<p>Les sauvegardes locales dépendent du navigateur et de l’appareil. Exportez un fichier JSON pour transférer une partie.</p>
+ show('Sauvegardes',`<p>Le jeu fonctionne 100 % dans votre navigateur (sans compte requis). Les sauvegardes locales dépendent de cet appareil ; exportez un fichier JSON pour transférer une partie.</p>
  ${s?input('saveName','Nom de la sauvegarde',you().tag+' · '+date(s.t)):''}
  ${slots.map((k,j)=>{
   const a=load(k)
@@ -75,6 +134,7 @@ function dispatch(type,d=null,stay=false){
  const n=reduce(s,command(s,type,d))
  s=n;save();guide=0;close()
  if(!stay||!stage()){page='bureau';sub=0}
+ feedbackPage=page
  render(!stay)
  sound()
  const messages={campaign:'Réunion organisée.',recruit:'Recrutement local effectué.',petition:'Campagne citoyenne lancée.',rally:'Adhérents réunis. Cohésion renforcée.',mediate:'Médiation terminée.',budget:'Orientation enregistrée.',inspect:s.news[0]?.body,debate:s.news[0]?.body,answer:'Réponse enregistrée.',bill:'Texte déposé au Parlement.',pact:'Accord enregistré.',motion:'Motion déposée.',withdrawBill:'Texte retiré.',breval:'Position sur Bréval enregistrée.',localChoice:'Arbitrage territorial enregistré.',agora:'Publication envoyée sur L’Agora.',prepFound:'Comité de soutien renforcé.'}
@@ -300,6 +360,10 @@ function click(a,trigger=null){
  case 'closeInfo':closeInfo();break
  case 'info':openInfo(v,trigger);break
  case 'home':goto('home');break
+ case 'quickStart':{
+  const fresh=create({...defaults,seed:seed(),mode:2,scenario:-1,diff:'standard',me:0,custom:clone(profiles[0])})
+  if(s&&!save('prev','Partie précédente')&&!confirm('Stockage indisponible. Remplacer la partie en mémoire ?'))return
+  s=fresh;save();picking=0;guide=0;mSearch='';mArea=-1;mTag='';mapMode='poll';mapLayer='party';mapDisplayMode='map';mapHighlightLaw='';foundDraft=null;feedbackPage='bureau';goto('bureau');sound();break}
  case 'setup':startSettings();break
  case 'tutorial':startSettings(true);break
  case 'setupStep':setupStep=j;render(true);break
@@ -400,9 +464,13 @@ function click(a,trigger=null){
  case 'motion':popup='motion';motionView(s.me);break
  case 'censure':dispatch('motion',edit);break
  case 'region':activeGroup=j;render(false);break
- case 'jumpRegion':activeGroup=j;goto('country',2);break
+ case 'jumpRegion':activeGroup=j;mapDisplayMode='map';goto('country',2);break
  case 'mapMode':mapMode=v;render(false);break
  case 'mapLayer':mapLayer=v;render(false);break
+ case 'mapDisplay':mapDisplayMode=v;render(false);break
+ case 'openShare':shareModal();break
+ case 'downloadCard':doDownloadCard();break
+ case 'shareSummary':doShareSummary();break
  case 'congress':popup='congress';edit=clone(you());congress();break
  case 'position':dispatch('congress',edit.x,true);break
  case 'program':edit=you().goals.map(v=>Object.values(policies).find(p=>p.area===v)?.id||'aide');pickerTarget=0;programModal();break
@@ -456,6 +524,8 @@ document.addEventListener('input',e=>{
  }
 })
 modal.addEventListener('cancel',()=>{popup='';pickerTarget=null})
+modal.addEventListener('click',e=>{if(e.target===modal)close()})
+if(helpBackdrop)helpBackdrop.addEventListener('click',()=>closeInfo())
 document.addEventListener('change',async e=>{
  const el=e.target,k=el.dataset.k,val=el.value,n=+val
  try{

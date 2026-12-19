@@ -1,12 +1,19 @@
-# République · V2
+# République · V2.1
 
-**Jeu de stratégie politique solo en français, 100 % local et hors ligne.** Direction d’un parti ou fondation d’un mouvement, négociations parlementaires, territoires vivants, presse et élections dans la République d’Astrée.
+**Jeu web de stratégie politique dans la République d’Astrée.** Direction d’un parti ou fondation d’un mouvement, négociations parlementaires, 54 lois, 6 territoires vivants, presse, L’Agora, élections et carte de bilan partageable, jouable sur ordinateur comme sur mobile (PWA légère installable sur écran d’accueil).
 
 ## Lancer le jeu
 
-Ouvrir **[dist/index.html](dist/index.html)** dans un navigateur moderne (Chrome, Safari, Firefox, Edge). Le fichier HTML autonome intègre ses polices (DM Sans, Lora), son illustration d’Astrée, le moteur complet et la compatibilité de reprise des sauvegardes V1. Aucun compte, aucun serveur, aucune installation et aucun appel d’IA en partie.
+Déployé statiquement depuis le dossier **[dist/](dist/)** (ou en ouvrant **[dist/index.html](dist/index.html)** dans un navigateur moderne). Les polices (DM Sans, Lora), l’illustration d’Astrée, le moteur complet et la reprise des sauvegardes V1 sont embarqués sans dépendance externe. Pour configurer un nom de domaine personnalisé pour les aperçus Open Graph et la carte de bilan, définir la variable d’environnement `SITE_URL` avant `node build.mjs` (ou éditer `SITE_URL` en tête de `build.mjs`).
 
 Pour lancer la V1 originale intacte, ouvrir `passation/reference-v1/Republique.html`.
+
+## Nouveautés V2.1 (UX Mobile, Rythme & Finitions Web)
+
+- **Ergonomie mobile au pouce (`≥ 44×44 px`, 0 débordement)** : barre d’action collante (PA + bouton de tour), navigation basse fixe à 6 onglets (masquée pendant la saisie ou les modales), bascule `Carte` / `Liste des 6 régions` et rails horizontaux tactiles pour les couches cartographiques et les filtres de lois.
+- **Lancement fluide & rythme des premiers tours** : démarrage en 1 clic (`Jouer maintenant` / `Partie rapide`), Dossier prioritaire affiché au-dessus de la ligne de flottaison sur mobile, fil conducteur en 3 étapes lors des premiers trimestres et bandeau post-décision contextuel.
+- **Carte de bilan partageable (`<canvas>` HD `1200×630`)** : accessible en fin de scrutin ou depuis `Mon parti`, génère une image PNG téléchargeable avec archétype de bilan réel, indicateurs clés, barre des 100 sièges et graine reproductible, plus partage natif / copie du résumé.
+- **Finitions Web & PWA** : balises SEO/Open Graph/Twitter Card, aperçu `dist/og-image.png`, favicons SVG + PNG, `apple-touch-icon.png` et `dist/manifest.webmanifest`.
 
 ## Nouveautés principales de la V2
 

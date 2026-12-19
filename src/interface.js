@@ -1,7 +1,7 @@
-const $=q=>document.querySelector(q),root=$('#root'),modal=$('#modal'),helpPop=$('#helpPop')
+const $=q=>document.querySelector(q),root=$('#root'),modal=$('#modal'),helpPop=$('#helpPop'),helpBackdrop=$('#helpBackdrop')
 const esc=x=>String(x??'').replace(/[<>"'&]/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]))
 let s=null,page='home',sub=0,edit=null,options=null,setupStep=1,quizAnswers=[1,1,1,1,1,0],settings={volume:25,sound:false,size:1,reduced:false,fast:false,tips:true}
-let picking=0,guide=0,activeGroup=0,localError='',mapMode='poll',mapLayer='party',mapHighlightLaw='',mSearch='',mArea=-1,mTag='',pickerTarget=null,foundDraft=null
+let picking=0,guide=0,activeGroup=0,localError='',mapMode='poll',mapLayer='party',mapDisplayMode='map',mapHighlightLaw='',mSearch='',mArea=-1,mTag='',pickerTarget=null,foundDraft=null,feedbackPage='bureau'
 
 let seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]||1
 const icons={
@@ -26,7 +26,10 @@ const icons={
  search:'M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16zM21 21l-4.3-4.3',
  mail:'M4 6h16v12H4z M4 7l8 6 8-6',
  mic:'M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z M19 10a7 7 0 0 1-14 0 M12 17v4m-4 0h8',
- map:'M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7z M12 9h.01'
+ map:'M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7z M12 9h.01',
+ share:'M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8 M16 6l-4-4-4 4 M12 2v13',
+ download:'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5 M12 15V3',
+ list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'
 }
 function ic(k,n=20){return `<svg aria-hidden="true" width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[k]||icons.file}"/></svg>`}
 function crest(w=42){
@@ -35,7 +38,7 @@ function crest(w=42){
 }
 const btn=(a,label,cls='soft',disabled='')=>`<button type="button" class="${cls}" data-a="${esc(a)}" ${disabled?'disabled title="'+esc(disabled)+'"':''}>${label}</button>`
 const iconBtn=(a,k,title)=>`<button type="button" class="icon" data-a="${a}" aria-label="${title}" title="${title}">${ic(k)}</button>`
-const infoBtn=(key,label='Aide contextuelle')=>`<button type="button" class="ibtn" data-a="info ${esc(key)}" aria-label="${esc(label)}" title="${esc(label)}">ⓘ</button>`
+const infoBtn=(key,label='Aide contextuelle')=>`<button type="button" class="ibtn" data-a="info ${esc(key)}" aria-label="${esc(label)}" title="${esc(label)}"><span>ⓘ</span></button>`
 const field=(key,label,values,current,keys=null)=>`<label>${label}<select data-k="${key}">${values.map((v,i)=>`<option value="${esc(keys?keys[i]:i)}" ${(keys?keys[i]:i)==current?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`
 const input=(k,name,v,len=35,type='text',ph='')=>`<label>${name}<input type="${type}" data-k="${k}" value="${esc(v)}" maxlength="${len}" ${ph?'placeholder="'+esc(ph)+'"':''}></label>`
 const note=(body,danger=false)=>`<div class="note ${danger?'danger':''}">${body}</div>`
@@ -59,10 +62,9 @@ const pa=(a,l,n=1,cls='primary',err='')=>{
  const why=err||(!stage()&&a!=='amend'?'Attendez la phase d’action.':you().ap<n?'Points d’action insuffisants.':'')
  return btn(a,l+(n?' · '+n+' PA':''),cls,why)+(why?'<small class="block">'+esc(why)+'</small>':'')
 }
-const nav=[['bureau','Bureau'],['parliament','Parlement'],['gov','Gouvernement'],['country','Pays'],['party','Mon parti'],['journal','Journal']]
+const nav=[['bureau','Bureau','Bureau'],['parliament','Parlement','Parlem.'],['gov','Gouvernement','Gouv.'],['country','Pays','Pays'],['party','Mon parti','Parti'],['journal','Journal','Journal']]
 
 function dynamicHelpContent(key){
- // Gère les aides d'axes "axis-0-3" (axe 0, niveau index 3 => valeur 0) et le glossaire HELP
  if(key.startsWith('axis-')){
   const [,ai,li]=key.split('-').map(Number)
   const h=axisHelp[ai]?.[li]
@@ -91,12 +93,13 @@ function homeScreen(){
  return `<div class="home"><div class="homeTop">${toolsUI(true)}</div><div class="titleblock">
  <div class="seal"><span></span>${crest(83)}<span></span></div>
  <h1>République</h1>
- <div class="motto">Stratégie politique · Édition V2</div>
- <div class="menu">${s?btn('resume',ic('play')+'Reprendre la partie','primary large')+'<div class="resumeMeta">'+esc(you().name)+' ('+esc(you().orientation||'')+') · '+date(s.t)+'</div>':''}
- ${btn('setup',ic('plus')+'Nouvelle partie',(s?'paper':'primary')+' large')}
- ${btn('saves',ic('folder')+'Charger une partie','paper large')}
- ${btn('tutorial',ic('book')+'Apprendre à jouer','text large')}
- </div></div><div class="stamp">Astrée &nbsp; ◆ &nbsp; V2 · Solo hors ligne</div></div>`
+ <div class="motto">Stratégie politique</div>
+ <div class="menu">${s
+  ?btn('resume',ic('play')+'Reprendre la partie','primary large')+'<div class="resumeMeta">'+esc(you().name)+' · '+date(s.t)+'</div>'+btn('quickStart',ic('star')+'Partie rapide','paper large')+btn('setup',ic('plus')+'Configurer une partie','paper large')
+  :btn('quickStart',ic('play')+'Jouer maintenant','primary large')+btn('setup',ic('plus')+'Configurer ma partie','paper large')}
+ ${btn('tutorial',ic('book')+'Initiation guidée','paper large')}
+ ${btn('saves',ic('folder')+'Charger une sauvegarde','text large')}
+ </div></div><div class="stamp">Astrée &nbsp; ◆ &nbsp; Simulation politique</div></div>`
 }
 
 function startSettings(tutorial=false){
@@ -220,7 +223,6 @@ function setupScreen(){
    ),'setupgrid'
   )
  }else{
-  // Étape 3 : Identité et programme VISIBLE (jamais cachée dans un details) + Questionnaire d'arbitrages + 7 niveaux
   body=pairs(
    stack(
     panel('Identité et programme',`
@@ -234,7 +236,7 @@ function setupScreen(){
      ${field('personal','Objectif personnel',['Aucun objectif fixe','Diriger le gouvernement','Remporter la présidence','Faire adopter deux textes','Obtenir mes premiers sièges (≥ 4 %)'],o.personal)}
      ${isFounder?field('homeRegion','Région d’ancrage',REGION_DATA.map(r=>r.name),o.homeRegion):''}
      <div class="form three">${c.goals.map((v,i)=>field('g'+i,'Priorité '+(i+1),areas,v)).join('')}</div>
-     <div class="eyebrow" style="margin-top:14px">Positions sur les 5 axes (7 niveaux) ${infoBtn('axes','Comprendre les sept niveaux')}</div>
+     <div class="eyebrow" style="margin-top:14px">Positions sur les 5 axes (7 niveaux)</div>
      <div class="axisStack">${axisInputs(c,'x',true)}</div>
      ${!isFounder?note(rupture>0?`<b>Coût de rupture politique : ${fmt(rupture)}</b> · S’écarter de la ligne héritée réduit la cohésion initiale et recalcule la confiance des partenaires.`:'<b>Aucune rupture politique (0,0)</b> · Vous restez fidèle à la ligne héritée du parti.',rupture>=1.8):note('Orientation estimée de votre mouvement : <b>'+esc(inferOrientation(c.x))+'</b>.')}
      ${actionsBar(btn('begin',ic('play')+'Commencer la partie','primary wide large'),!isFounder?btn('resetLine','Garder la ligne du parti','soft wide'):'',btn('setupStep 2','← Changer de parti','text wide'))}
@@ -262,20 +264,36 @@ function setupScreen(){
  ${stepper}${body}</div></div>`
 }
 
-function header(){
- return `<header class="gamebar"><div class="inside">${btn('home',crest(36)+'République','brand')}<nav aria-label="Navigation principale">${nav.map(([key,n])=>btn('page '+key,ic(key,18)+n,'navbtn '+(page===key?'on':''))).join('')}</nav>${toolsUI()}</div></header>`
+function turnButton(compact=false){
+ const labels=compact
+  ?{formation:'Former',action:'Clore',vote:you().seats?'Voter':'Séance',résultat:'Résultat',signature:'Signer',duel:'Duel',présidence:'Résultat',bilan:'Bilan',rapport:'Bilan'}
+  :{formation:'Former un gouvernement',action:'Clore le trimestre',vote:you().seats?'Rejoindre le vote':'Observer la séance',résultat:'Voir le résultat',signature:'Promulgation',duel:'Second tour',présidence:'Présidentielle',bilan:'Bilan électoral',rapport:'Bilan trimestriel'}
+ return btn(s.phase==='formation'?'deal':s.phase==='action'?'closeTurn':'page bureau',ic(s.phase==='action'?'time':'vote',compact?16:18)+labels[s.phase],compact?'primary compactTurn':'primary')
 }
 
-function turnButton(){
- const text=({formation:'Former un gouvernement',action:'Clore le trimestre',vote:you().seats?'Rejoindre le vote':'Observer la séance',résultat:'Voir le résultat',signature:'Promulgation',duel:'Second tour',présidence:'Présidentielle',bilan:'Bilan électoral',rapport:'Bilan trimestriel'})[s.phase]
- return btn(s.phase==='formation'?'deal':s.phase==='action'?'closeTurn':'page bureau',ic(s.phase==='action'?'time':'vote')+text,'primary')
+function header(){
+ const p=you()
+ return `<header class="gamebar"><div class="inside">
+  ${btn('home',crest(34)+'<span class="brandTxt">République</span>','brand')}
+  <nav class="deskNav" aria-label="Navigation principale">${nav.map(([key,n])=>btn('page '+key,ic(key,18)+n,'navbtn '+(page===key?'on':''))).join('')}</nav>
+  <div class="mobQuick">${stage()?`<span class="mobAp" aria-label="${p.ap} points d’action">${p.ap} PA</span>`:''}${stage()||page!=='bureau'?turnButton(true):''}</div>
+  ${toolsUI()}
+ </div></header>`
+}
+
+function mobileDock(){
+ return `<nav class="mobileDock" aria-label="Navigation mobile">${nav.map(([key,full,short])=>`<button type="button" class="dockBtn ${page===key?'on':''}" data-a="page ${key}" aria-label="${full}">${ic(key,19)}<span>${short}</span></button>`).join('')}</nav>`
 }
 
 function feedbackStrip(){
  const f=s.feedback
  if(!f||f.t!==s.t)return ''
+ const samePage=feedbackPage===page
+ if(!samePage){
+  return `<div class="feedbackMini" role="status"><span><b>${esc(f.title)}</b> · ${esc(f.immediate)}</span>${btn('dismissFeedback','×','icon smallIcon')}</div>`
+ }
  return `<div class="feedbackStrip" role="status">
-  <div class="fbHead"><strong>${esc(f.title)}</strong>${btn('dismissFeedback','×','icon smallIcon')}</div>
+  <div class="fbHead"><strong>${ic('check',18)}<span>${esc(f.title)}</span></strong>${btn('dismissFeedback','×','icon smallIcon')}</div>
   <div class="fbGrid">
    <div><span class="fbTag now">Immédiat</span><p>${esc(f.immediate)}</p></div>
    <div><span class="fbTag wait">À suivre</span><p>${esc(f.pending)}</p></div>
@@ -288,12 +306,12 @@ function layout(){
  const title=page==='bureau'&&!stage()?({duel:'Présidentielle',présidence:'Résultats présidentiels',bilan:'Législatives',rapport:'Fin du trimestre',vote:you().seats?'Séance publique':'Séance (observateur)',signature:'Présidence',résultat:'Résultat du vote'})[s.phase]:nav.find(a=>a[0]===page)[1]
  const p=you()
  const roleLabel=s.phase==='formation'?(p.seats>0?'Consultations':'Hors Assemblée'):s.gov?.pm===s.me?'Premier ministre':inPower(s)?'Ministre':p.seats>0?'Opposition':'Hors Assemblée'
- return header()+`<div class="wrap"><div class="heading"><div><div class="meta">${date(s.t)}<i></i>${modes[s.mode]} (${esc(DIFFS[diffKey(s.diff)].name)})<i></i>${partyName(s.me,true)} · ${p.seats} siège${p.seats>1?'s':''} · <b>${roleLabel}</b></div><h1>${title}</h1></div><div class="right">${stage()?`<span class="actioncount" title="Points d’action restants ce trimestre"><span>${[0,1,2].map(j=>'<i class="'+(p.ap>j?'full':'')+'"></i>').join('')}</span>${p.ap} PA</span>`:''}${stage()||page!=='bureau'?turnButton():''}</div></div>
+ return header()+`<div class="wrap viewEnter"><div class="heading"><div><div class="meta">${date(s.t)}<i></i>${modes[s.mode]} (${esc(DIFFS[diffKey(s.diff)].name)})<i></i>${partyName(s.me,true)} · ${p.seats} siège${p.seats>1?'s':''} · <b>${roleLabel}</b></div><h1>${title}</h1></div><div class="right deskRight">${stage()?`<span class="actioncount" title="Points d’action restants ce trimestre"><span>${[0,1,2].map(j=>'<i class="'+(p.ap>j?'full':'')+'"></i>').join('')}</span>${p.ap} PA</span>`:''}${stage()||page!=='bureau'?turnButton():''}</div></div>
  ${localError?note(localError,true):''}
  ${s.learn?lesson():''}
  ${feedbackStrip()}
  ${page==='bureau'?(stage()?desk():procedure()):page==='parliament'?parliamentView():page==='gov'?cabinet():page==='country'?country():page==='party'?partyView():journal()}
- <footer><span>Astrée · ${fmt((s.demo?.residents||32000000)/1e6,2)} M résidents (${fmt((s.demo?.voters||29800000)/1e6,2)} M électeurs)</span><span>${localError?'Enregistrement indisponible':'Sauvegarde locale V2 · hors ligne'}</span></footer></div>`
+ <footer><span>Astrée · ${fmt((s.demo?.residents||32000000)/1e6,2)} M résidents (${fmt((s.demo?.voters||29800000)/1e6,2)} M électeurs)</span><span>République · Graine #${s.config.seed}</span></footer></div>${mobileDock()}`
 }
 
 function lesson(){
@@ -316,5 +334,5 @@ function lesson(){
   text='Quand vos arbitrages sont prêts, cliquez sur « Clore le trimestre » : les autres partis jouent à leur tour, puis les textes viennent au vote.'
   cta=btn('closeTurn','Clore le trimestre')
  }
- return `<div class="lesson"><div><b>Initiation adaptative</b> · ${text}</div>${actionsBar(cta,btn('skip','Quitter le guide','text'))}</div>`
+ return `<div class="lesson"><div><b>Initiation guidée</b> · ${text}</div>${actionsBar(cta,btn('skip','Quitter le guide','text'))}</div>`
 }
