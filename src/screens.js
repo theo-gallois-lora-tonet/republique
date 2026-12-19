@@ -283,10 +283,14 @@ function country(){
    ${st.activeProjects.length?`<h3>Projets actifs dans la région</h3>${st.activeProjects.map(b=>row(policies[b.id].title,b.work<policies[b.id].lag?'Travaux':'En service')).join('')}`:''}
    ${regMem?.history?.length?`<details><summary>Mémoire du territoire (${regMem.history.length})</summary>${regMem.history.map(h=>row(date(h.t),esc(h.text))).join('')}</details>`:''}
    ${s.phase==='action'?actionsBar(
-    pa('regionCredit '+j,'Visite & crédits locaux · 1\u00a0M\u00a0C',1,'primary',campaignError(1)),
-    pa('campaign '+j,'Meeting · 1,8\u00a0M\u00a0C',1,'soft',campaignError(1.8)),
-    pa('recruit '+j,'Recruter · 0,6\u00a0M\u00a0C',1,'soft',campaignError(.6))
-   ):''}
+    pa('regionCredit '+j,'Financer projet local · 1\u00a0M\u00a0C',1,'primary',campaignError(1)),
+    btn('speechRegion '+j,ic('mic',15)+'Discours régional','soft'),
+    baronSpec?btn('openFigure '+baronSpec.id,'Entretien '+baronSpec.name.split(' ')[0],'soft'):'',
+    btn('jumpRegionLaws '+j,'Lois '+r.short+' →','soft')
+   ):actionsBar(
+    btn('speechRegion '+j,ic('mic',15)+'Discours régional','soft'),
+    btn('jumpRegionLaws '+j,'Lois '+r.short+' →','soft')
+   )}
   `,'Tiroir d’inspection · '+r.weight+'\u00a0% de la population')
 
   return t+`<div class="atlasLayout">

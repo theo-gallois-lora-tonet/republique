@@ -347,6 +347,9 @@ button.partyTint:hover{transform:translateY(-1px)}
 .mapTitle{fill:#fffdf7;font-size:12px;font-weight:700;font-family:DM,sans-serif}.mapVal{fill:#f3d89c;font-size:11px;font-weight:700;font-family:DM,sans-serif}
 .mapCity{fill:#13263a;font-size:12px;font-weight:700;paint-order:stroke;stroke:#f4eee2e8;stroke-width:3.5px;stroke-linejoin:round}
 .mapCityLight{fill:#fffdf7;font-size:12px;font-weight:700;paint-order:stroke;stroke:#13263ae0;stroke-width:3.5px;stroke-linejoin:round}
+.atlasLod{opacity:0;pointer-events:none;transition:opacity .22s ease}.atlasLod.visible{opacity:1;pointer-events:auto}
+.poiNode{cursor:pointer}.poiNode:hover circle{stroke:#e8c384;stroke-width:2.8}
+.poiLabel{fill:#13263a;font-size:9.5px;font-weight:700;paint-order:stroke;stroke:#fffdf8e8;stroke-width:3px;stroke-linejoin:round}
 .mapLegendNote{margin:6px 0 4px}.regList{display:grid;gap:8px;margin-top:8px}
 .companyCard,.brevalBox{background:var(--surface-context);border:1px solid #d9cfb9;border-radius:9px;padding:11px 13px;margin:9px 0}
 .brevalBox{border-left:4px solid var(--sem-bad);background:#fdf3f2}

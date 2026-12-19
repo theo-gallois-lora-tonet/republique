@@ -37,17 +37,31 @@ const ATLAS_REGIONS=[
   mountains:'M862,482 L878,464 L894,482 M832,528 L850,506 L868,528 M856,544 L874,522 L892,544'}
 ]
 
-// Couches cartographiques principales (table cartographique V4) + couches détaillées conservées
+// Points d'intérêt secondaires révélés au zoom > 1,3x (LOD progressif — tous cliquables)
+const ATLAS_POIS=[
+ {id:'poi_sainteclaire',reg:0,x:542,y:246,kind:'chu',name:'CHU & Campus Sainte-Claire',desc:'Pôle hospitalo-universitaire et recherche biomédicale de Grand-Val.',law:'hopital'},
+ {id:'poi_valois_hub',reg:0,x:632,y:268,kind:'rail',name:'Nœud ferroviaire Valois',desc:'Plaque tournante des liaisons Nord–Capitale–Azurine.',law:'rail'},
+ {id:'poi_charlerive',reg:1,x:388,y:176,kind:'indus',name:'Zone chimie & fret Charlerive',desc:'Logistique fluviale et chimie industrielle du Bassin du Nord.',law:'former'},
+ {id:'poi_terminal',reg:2,x:648,y:524,kind:'port',name:'Terminal méthanier d’Azurine',desc:'Interface maritime stratégique pour diversifier les importations de gaz.',law:'diversifier'},
+ {id:'poi_sabledor',reg:2,x:556,y:514,kind:'city',name:'Sable-d’Or (Littoral)',desc:'Station côtière à forte activité saisonnière et tension locative.',law:'temps'},
+ {id:'poi_montclair',reg:3,x:346,y:372,kind:'agri',name:'Montclair · Bassin céréalier',desc:'Plateforme agroalimentaire et gestion des canaux d’irrigation.',law:'recoltes'},
+ {id:'poi_rochefort',reg:4,x:768,y:244,kind:'chu',name:'Hôpital de Rochefort-Haut',desc:'Établissement pivot des Hautes-Terres face aux déserts médicaux.',law:'soins'},
+ {id:'poi_belval',reg:4,x:844,y:308,kind:'city',name:'Forêts & vallée de Belval',desc:'Territoire rural demandeur de fibre, transports et soins de proximité.',law:'fibre'},
+ {id:'poi_fontaine',reg:5,x:828,y:418,kind:'indus',name:'Fontaine-les-Arts · Labo batteries',desc:'Campus d’innovation énergétique et stockage électrique du Val des Sources.',law:'labo'},
+ {id:'poi_sources_port',reg:5,x:878,y:532,kind:'port',name:'Avant-port des Sources',desc:'Point de passage maritime vers Maréa et la frontière sud-est.',law:'missions'}
+]
+
+// Couches cartographiques principales (table cartographique V5)
 const MAP_LAYERS=[
- {id:'party',label:'Politique',unit:'% voix'},
- {id:'unemp',label:'Économie',unit:'% chômage'},
- {id:'mob',label:'Tension',unit:'/ 100'},
- {id:'income',label:'Migration',unit:'C / mois'},
- {id:'projects',label:'Projets',unit:'chantiers'},
- {id:'diplomacy',label:'Diplomatie',unit:'statut'},
- {id:'care',label:'Soins',unit:'/ 100'},
- {id:'housing',label:'Logement',unit:'/ 100'},
- {id:'env',label:'Environnement',unit:'/ 100'}
+ {id:'party',label:'Politique',unit:'marge %',legend:'Pastel serré → profond bastion'},
+ {id:'diplomacy',label:'Diplomatie',unit:'flux',legend:'Flux commerciaux & frontières (vert / ambre / carmin)'},
+ {id:'migration',label:'Migration',unit:'% accueil',legend:'Flèches frontières & capacité régionale'},
+ {id:'unemp',label:'Économie',unit:'% chômage',legend:'Vert < 6 % · Ambre 6–10 % · Carmin > 10 %'},
+ {id:'mob',label:'Tension',unit:'/ 100',legend:'Vert calme · Ambre vigilance · Carmin mobilisation'},
+ {id:'projects',label:'Projets',unit:'chantiers',legend:'Nombre de lois & chantiers actifs'},
+ {id:'care',label:'Soins',unit:'/ 100',legend:'Accès aux soins (0–100)'},
+ {id:'housing',label:'Logement',unit:'/ 100',legend:'Tension locative (vert faible → carmin forte)'},
+ {id:'env',label:'Environnement',unit:'/ 100',legend:'Score écologique régional (0–100)'}
 ]
 
 // 4 pays voisins exactement positionnés comme la maquette (Lydor O, Valmont N, Maréa E, Sévérie SE)
@@ -108,6 +122,7 @@ function layerFill(layerId,st,regIdx){
   return '#4b8a74'
  }
  switch(layerId){
+  case 'migration':{const sp=s?.demo?.receptionSpread?.[regIdx]??15;return {fill:scale(st.housingTension,40,86,false),txt:fmt(sp,0)+'\u00a0% acc.'}}
   case 'income':return {fill:scale(st.income,1700,3200,true),txt:fmt(st.income,0)+'\u00a0C'}
   case 'poverty':return {fill:scale(st.poverty,9,25,false),txt:pct(st.poverty)}
   case 'unemp':return {fill:scale(st.unemployment,4,13,false),txt:pct(st.unemployment)}
@@ -214,10 +229,12 @@ function mapView(){
   const leadParty=snap[lead]||{tag:'?',color:'#7f95a8',pattern:'solid'}
   const isSel=!atlasNeighbor&&j===activeGroup,isHl=hlZones.includes(j)
 
-  // En couche Politique : pastel éditorial fidèle à la maquette + nuance subtile du parti en tête et pastille couleur sur l'étiquette
+  // En couche Politique : intensité graduée selon la marge d'avance (serré = pastel doux, bastion = profond)
   let fill=ar.pastel,pat='solid',subTxt=tie?'Égalité':leadParty.tag+' '+fmt(scores[lead]||0)+'\u00a0%'
   if(mapLayer==='party'){
-   fill=mapMode==='election'&&s.lastElection?`color-mix(in srgb, ${leadParty.color} 56%, ${ar.pastel})`:`color-mix(in srgb, ${leadParty.color} 20%, ${ar.pastel})`
+   const margin=second!==undefined?Math.max(0,(scores[lead]||0)-(scores[second]||0)):10
+   const mixPct=Math.round(limit(16+margin*4.2,16,58))
+   fill=mapMode==='election'&&s.lastElection?`color-mix(in srgb, ${leadParty.color} ${Math.min(68,mixPct+14)}%, ${ar.pastel})`:`color-mix(in srgb, ${leadParty.color} ${mixPct}%, ${ar.pastel})`
    pat=leadParty.pattern||'solid'
   }else if(mapLayer==='diplomacy'){
    fill=ar.pastel;subTxt=r.short
@@ -293,17 +310,65 @@ function mapView(){
   </g>
  </g>`
 
+ // 4b. Couches spéciales vivantes : Arcs de flux Diplomatie + Flèches & cercles Migration
+ let specialLayer=''
+ if(mapLayer==='diplomacy'){
+  const arcs=[
+   {nb:'lydor',d:'M195,248 Q335,195 462,244',lbl:'Gaz & Industrie',lx:328,ly:198},
+   {nb:'valmont',d:'M696,120 Q665,198 608,284',lbl:'Rail & Santé',lx:684,ly:184},
+   {nb:'marea',d:'M1018,286 Q908,325 836,412',lbl:'Port & Fret',lx:934,ly:328},
+   {nb:'severie',d:'M996,554 Q885,548 708,498',lbl:'Frontière Est',lx:864,ly:552}
+  ]
+  specialLayer='<g class="flowLayer" pointer-events="none">'+arcs.map(a=>{
+   const dip=neighborDiplo(s,a.nb),dm=DIPLO_META[dip.status]||DIPLO_META.neutre
+   const dash=dip.status==='crise'?'8 5':dip.status==='tendue'?'10 4':'none'
+   return `<path d="${a.d}" fill="none" stroke="${dm.bg}" stroke-width="${dip.status==='crise'?5.5:4}" stroke-dasharray="${dash}" stroke-linecap="round" opacity=".88" class="${dip.status==='crise'?'crisisBorder':''}"/>
+    <rect x="${a.lx-52}" y="${a.ly-11}" width="104" height="20" rx="10" fill="${dm.bg}" stroke="#fffdf7" stroke-width="1.2"/>
+    <text x="${a.lx}" y="${a.ly+3}" text-anchor="middle" fill="${dm.txt}" font-size="10" font-weight="700" font-family="DM,sans-serif">${esc(a.lbl)}</text>`
+  }).join('')+'</g>'
+ }else if(mapLayer==='migration'||mapLayer==='income'){
+  const spread=s.demo?.receptionSpread||[31,14,22,11,10,12]
+  const arrows=[
+   'M1030,565 Q910,540 725,492',
+   'M1040,305 Q890,340 720,455',
+   'M680,105 Q640,175 604,264'
+  ]
+  specialLayer='<g class="flowLayer" pointer-events="none">'+
+   arrows.map(d=>`<path d="${d}" fill="none" stroke="#1b4d6e" stroke-width="3.6" stroke-dasharray="9 6" stroke-linecap="round" opacity=".82"/>`).join('')+
+   ATLAS_REGIONS.map(ar=>{
+    const pctAcc=spread[ar.id]||12,rCirc=Math.round(13+pctAcc*.55),[cx,cy]=ar.capital
+    return `<circle cx="${cx}" cy="${cy}" r="${rCirc}" fill="#2c648f38" stroke="#13263a" stroke-width="1.8" stroke-dasharray="3 2"/>`
+   }).join('')+'</g>'
+ }
+
+ // 4c. LOD progressif (révélé quand zoom > 1,3x) : villes secondaires, ports, CHU, sites industriels & chantiers actifs cliquables
+ const activeWorks=s.laws.filter(b=>b.work<policies[b.id].lag).slice(0,4).map((b,idx)=>{
+  const z=policies[b.id].zones[0]??0,ar=ATLAS_REGIONS[z]
+  return {id:'work_'+b.id,reg:z,x:ar.city2[0]+idx*14,y:ar.city2[1]-12,kind:'work',name:'Chantier : '+policies[b.id].title,desc:'Travaux en cours ('+b.work+'/'+policies[b.id].lag+' trim.)',law:b.id}
+ })
+ const poiNodes=[...ATLAS_POIS,...activeWorks].map(pt=>{
+  const glyph=pt.kind==='chu'?'+':pt.kind==='port'?'⚓':pt.kind==='rail'?'═':pt.kind==='work'?'⚒':pt.kind==='agri'?'✿':'●'
+  const fill=pt.kind==='chu'?'#2d7a57':pt.kind==='work'?'#b8761c':pt.kind==='port'?'#1f5478':'#13263a'
+  return `<g class="poiNode" data-a="openPoi ${esc(pt.id)}" data-tip="${esc(pt.name+' · '+pt.desc)}" tabindex="0" role="button" aria-label="${esc(pt.name)}">
+   <circle cx="${pt.x}" cy="${pt.y}" r="9.5" fill="${fill}" stroke="#fffdf7" stroke-width="1.8"/>
+   <text x="${pt.x}" y="${pt.y+3.5}" text-anchor="middle" fill="#fffdf7" font-size="10" font-weight="700" pointer-events="none">${glyph}</text>
+   <text x="${pt.x}" y="${pt.y+21}" text-anchor="middle" class="poiLabel" pointer-events="none">${esc(pt.name.split(' · ')[0].slice(0,22))}</text>
+  </g>`
+ }).join('')
+ const lodLayer=`<g id="atlasLod" class="atlasLod ${atlasZoom>1.3?'visible':''}">${poiNodes}</g>`
+ const curLayerSpec=MAP_LAYERS.find(l=>l.id===mapLayer)||MAP_LAYERS[0]
+
  return `<div class="atlasFrame">
   <div id="atlasTip" class="atlasTip" hidden></div>
   <svg id="atlasSvg" viewBox="0 0 1200 675" class="map richMap atlasSvg" role="img" aria-label="Atlas géopolitique interactif d’Astrée et de ses quatre voisins">
    ${defs}
    <g id="atlasViewport" transform="${atlasTransform()}">
-    ${sea}${neighborsSvg}${shapes}${geoFeatures}
+    ${sea}${neighborsSvg}${shapes}${geoFeatures}${specialLayer}${lodLayer}
    </g>
    ${atlasCheckeredFrame()}
   </svg>
   <div class="atlasFootBar">
-   <span class="atlasHint">Zoom ${Math.round(atlasZoom*100)}\u00a0% · Molette / pincement · Cliquer région ou voisin</span>
+   <span class="atlasHint">Zoom ${Math.round(atlasZoom*100)}\u00a0% · <b>${esc(curLayerSpec.label)}</b> : ${esc(curLayerSpec.legend||'')} ${atlasZoom<=1.3?'· Zoomez >\u00a0130\u00a0% pour révéler villes & chantiers':''}</span>
    <div class="atlasControls" role="group" aria-label="Contrôles de zoom de l’atlas">
     ${btn('atlasZoom out','−','atlasBtn')}
     ${btn('atlasZoom reset','↺','atlasBtn')}

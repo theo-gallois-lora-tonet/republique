@@ -639,12 +639,30 @@ function click(a,trigger=null){
   tvDebateState=null;break
  case 'resetDebate':startTvDebate(s);render(false);break
  case 'replayElectionNight':if(typeof openElectionNight==='function')openElectionNight(s);break
+ case 'openPoi':{
+  const pt=ATLAS_POIS.find(x=>x.id===v)
+  const workLaw=v?.startsWith('work_')?policies[v.slice(5)]:null
+  if(workLaw){editLaw(workLaw.id);break}
+  if(!pt)break
+  const rg=REGION_DATA[pt.reg],pol=policies[pt.law]
+  show(esc(pt.name),`
+   ${small(esc(rg.name)+' · Point d’intérêt territorial')}
+   <p>${esc(pt.desc)}</p>
+   ${pol?`<div class="briefing"><b>Mesure directement liée :</b> ${esc(pol.title)}<br><small>${esc(pol.desc)}</small></div>`:''}
+   ${actionsBar(pol?btn('law '+pol.id,'Simuler « '+esc(pol.title)+' »','primary'):'',btn('region '+pt.reg,'Inspecter '+esc(rg.name),'soft'))}
+  `)
+  break}
+ case 'speechRegion':studioFormat='terrain';studioRegion=j;goto('medias',0);break
+ case 'jumpRegionLaws':mSearch=REGION_DATA[j]?.short||'';mArea=-1;mTag='territoire';goto('pouvoir',1);break
  case 'atlasZoom':{
   if(v==='in')atlasZoom=limit(round(atlasZoom*1.25),.85,2.6)
   else if(v==='out')atlasZoom=limit(round(atlasZoom/1.25),.85,2.6)
   else{atlasZoom=1;atlasPan={x:0,y:0}}
-  const vp=$('#atlasViewport');if(vp){vp.setAttribute('transform',atlasTransform());const h=$('.atlasHint');if(h)h.textContent='Zoom ('+Math.round(atlasZoom*100)+' %) · Glisser pour déplacer · Cliquer sur une région ou un pays voisin'}
-  else render(false)
+  const vp=$('#atlasViewport');if(vp){
+   vp.setAttribute('transform',atlasTransform())
+   const lod=$('#atlasLod');if(lod)lod.classList.toggle('visible',atlasZoom>1.3)
+   const h=$('.atlasHint');if(h){const sp=MAP_LAYERS.find(l=>l.id===mapLayer)||MAP_LAYERS[0];h.innerHTML='Zoom '+Math.round(atlasZoom*100)+'\u00a0% · <b>'+esc(sp.label)+'</b> : '+esc(sp.legend||'')+(atlasZoom<=1.3?' · Zoomez >\u00a0130\u00a0% pour révéler villes & chantiers':'')}
+  }else render(false)
   break}
  case 'mapMode':mapMode=v;render(false);break
  case 'mapLayer':mapLayer=v;render(false);break
@@ -684,7 +702,8 @@ document.addEventListener('wheel',e=>{
  e.preventDefault()
  atlasZoom=limit(round(atlasZoom*(e.deltaY<0?1.14:0.88)),.85,2.6)
  const vp=$('#atlasViewport');if(vp)vp.setAttribute('transform',atlasTransform())
- const h=$('.atlasHint');if(h)h.textContent='Zoom ('+Math.round(atlasZoom*100)+' %) · Glisser pour déplacer · Cliquer sur une région ou un pays voisin'
+ const lod=$('#atlasLod');if(lod)lod.classList.toggle('visible',atlasZoom>1.3)
+ const h=$('.atlasHint');if(h){const sp=MAP_LAYERS.find(l=>l.id===mapLayer)||MAP_LAYERS[0];h.innerHTML='Zoom '+Math.round(atlasZoom*100)+'\u00a0% · <b>'+esc(sp.label)+'</b> : '+esc(sp.legend||'')}
 },{passive:false})
 document.addEventListener('pointerdown',e=>{
  const svg=e.target.closest?.('#atlasSvg')
