@@ -1,6 +1,42 @@
-# République V4 · Journal d’avancement
+# République V5 · Journal d’avancement
 
-## Statut : République V4 livrée, vérifiée et poussée sur `main` (déploiement continu Vercel `https://republique-kappa.vercel.app`)
+## Statut : République V5 livrée, vérifiée et prête sur `main` (déploiement continu Vercel `https://republique-kappa.vercel.app`)
+
+### Mission Maître V5 (6 Jalons · Zéro défaut en ligne, Pédagogie `ⓘ` 2.0, Atlas LOD, Réalisme gouvernemental, 110 mesures & 14 arcs, Recherche `⌘K` & Défis `?seed=`)
+- [x] **Jalon 1 · Chirurgie des défauts en ligne & Contrats transverses** :
+  - **Formateur français unique** (`fmt`, `signed`, `fmtInt`, `fmtBudgetImpact` dans `src/data.js`) appliqué partout : espaces insécables des milliers (`2 631 C`, `8 500`, `18 000`, `1 560 C`), unités insécables (`50\u00a0%`, `6,3\u00a0Md\u00a0C`, `3\u00a0PA`) et signes explicites (`−` / `+`).
+  - **Source de vérité unique du rôle (`getPlayerRoleKey`, `getPlayerTitle`)** : corrige définitivement le libellé `CHEF DE L’ÉTAT` sur un chef de parti à 10–13 sièges en Consultations (*Chef de file parlementaire* / *Chef de l’opposition* / *Premier ministre* / *Président de la République* / *Hors Assemblée*).
+  - **Médias & L’Agora rétablis en 2 colonnes** : correction du bug `stack(...v)` dans `src/interface.js`, activation du Studio Médias & L’Agora dès les Consultations, sollicitation presse déterministe garantie au Tour 1 (0 consommation RNG), aperçu en direct de la couverture attendue, jauge d’exposition/usure et raisons explicites sous tout bouton désactivé.
+  - **Atlas recadré en 1 barre d’outils compacte + pied de carte** : carte entière (`SÉVÉRIE` + rose des vents inclus) visible sans scroller en `1440×900` (`bottom: 815 px`), boutons `+ / − / ↺` sortis de `MARÉA`, badges régionaux rendus au-dessus des rails/fleuves (zéro collision), badge `Stable` de `Grand-Val` non coupé, Mini-Atlas du Bureau recadré.
+  - **Population & Migration & Économie** : répartition territoriale des 6 régions ouverte avec barres comparatives et liens Atlas, revenus par statut en barres comparatives `▲/▼`, pastilles sémantiques Intégration/Frontières, 8 mini-cartes d’action migratoires, repères `▲/▼/=` et boutons `leviers →` sur chaque indicateur de `Conditions de vie`, barres régionales ouvertes dans `Carrière > Sondages`.
+  - **Pouvoir compacté en 5 pôles** (`Hémicycle & Votes · Lois & Mesures · Gouvernement & Budget · Personnalités (22) · Coulisses`), étiquettes `51` et `67` directement sur le simulateur, micro-puces d’impact sur les projets recommandés, guide `Que faire de vos PA ce tour ?` (3 pistes) sur le Bureau, et `Coulisses` équilibré sur 2 colonnes symétriques.
+  - **Carrière > Mon parti & Programme** : distinction explicite `Coût brut / an` vs `Effet déficit / an`, distinction `Cohérence piliers / axes` vs `Alignement officiel / image perçue` avec point concentrique doré (`.bipolarMerged`) quand officiel = perçu, 4 traits sémantiques + `ⓘ` + bonus/progression, objectifs de mandat à `0 %` tant qu’aucune loi n’est votée + lien `Voir les lois <Domaine> →`, et détection `Profil atypique` reprise par la presse.
+- [x] **Jalon 2 · Refonte pédagogique `ⓘ` 2.0 (« Vrai Conseiller » dans `src/info-sheets.js`)** :
+  - Chaque fiche `ⓘ` (Niveau 1 + Niveau 2 « En savoir plus ») répond désormais en **4 blocs actionnables** (`1. Où en suis-je ?` avec valeur live et seuil, `2. Comment agir dessus ?` avec boutons de saut direct, `3. Effets en chaîne & délai`, `4. Qui réagit ?`) + POUR/CONTRE & Conseil tactique.
+  - Couverture 100 % des zones oubliées (`tresorerie`, `studio_format`, `studio_ecart`, `traites`, `amendement`, `remaniement`, `corps_intermediaires`, `opposition`, `envergure`, 4 traits, `guide_gagner`) + **Encyclopédie cherchable** dans la modale `?`.
+- [x] **Jalon 3 · Atlas gravé niveau supérieur (`src/atlas.js`)** :
+  - **LOD progressif au zoom `> 1,3×`** : 10 sites secondaires nommés et chantiers actifs cliquables (`openPoi`) avec libellés courts nets.
+  - Couche `Politique` graduée selon la marge d’avance, arcs courbes `Diplomatie` et flèches/cercles `Migration`, tiroirs régionaux et voisins ultra-actionnables.
+- [x] **Jalon 4 · Réalisme gouvernemental profond (`src/governance.js`, `src/legacy-v1.js` intact)** :
+  - **Conseil des 7 ministres** (portraits SVG, compétence, loyauté, synchro instantanée avec la coalition investie, remaniement), **atelier d’amendement rapide** (3 variantes `50 % / 100 % / 150 %` avec impact live en voix et coût + table de vote colorée), **cycle des décrets & évaluation ex-post**, **simulateur budgétaire PLF (7 enveloppes)** agissant sur le taux directeur, **5 Corps intermédiaires vivants** (concertation & mobilisations), **4 Traités bilatéraux** avec Lydor/Valmont/Maréa/Sévérie, et **gameplay d’Opposition actif** (Cabinet fantôme, Contre-budget, Commission d’enquête parlementaire).
+- [x] **Jalon 5 · Doublement du contenu (`src/content-v5.js`, `src/press.js`, `src/figures.js`)** :
+  - **110 mesures en 13 domaines** (+56 nouvelles lois V5 couvrant agriculture, nucléaire/eau, défense, numérique, culture, santé, travail, logement, justice, institutions, fiscalité, immigration) avec **bandeau 5 recommandations**.
+  - **62 événements / 14 arcs nationaux multi-étapes** (+8 nouveaux arcs réalistes en 3 étapes : eau/sécheresse, cyberattaque CHU, pénurie médicaments, choc énergétique Sévérie, grève du rail, blocus agricole, mouvement étudiant, rapport retraites).
+  - **12 sujets médias dynamiques × 3 angles**, **4 tons** (dont `Direct / Terrain`) et **interpellation d’un rival** optionnelle.
+- [x] **Jalon 6 · Produit culte (`src/browser.js`, `src/interface.js`, `src/screens.js`, `src/style.css`)** :
+  - **Recherche globale rapide (`⌘K` / `Ctrl+K` / loupe)** indexant les 110 lois, 6 régions, 10 sites, 4 voisins, 7 ministres, 22 personnalités, 5 corps intermédiaires et 12 thèmes médias.
+  - **Calendrier saisonnier** (`Session d’hiver / printemps / rentrée / budgétaire`), **liens de défi sans serveur (`?seed=&party=&mode=&diff=`)** avec bandeau `Défi partagé détecté`, **3 emplacements de sauvegarde enrichis** (portrait, parti, date) + export/import JSON, et **archives feuilletables des Unes du Courrier d’Astrée**.
+- [x] **Validation complète V5** :
+  - `node build.mjs` → `dist/index.html` autonome (**1 793 Ko**), URLs absolues `https://republique-kappa.vercel.app` vérifiées.
+  - `node tests/check-v2.mjs` → **30/30 tests moteur V1–V5 passés**.
+  - `node tests/views-v2.mjs` → **827 rendus V5 contrôlés** (zéro `NaN`/`undefined`/XSS, 100 % `data-a` vérifiés).
+  - `node tests/simulate-v2.mjs 60` → **60 graines × 80 trimestres (4 800 trimestres, 300 élections, 0 blocage)**, **62/62 événements rencontrés**, **9/9 partis vainqueurs**, Percée `12/12` actif vs `0/12` passif.
+  - Intégrité SHA-256 de `passation/reference-v1/` (10/10 fichiers) : **OK**, `src/legacy-v1.js` strictement inchangé.
+  - Inspection visuelle Chrome réelle (`1440×900`, `390×844`, `375×667`) sur **28 captures** (tous onglets et sous-onglets, modales `ⓘ` 2.0, `⌘K`, amendements, Grand Débat TV, mobiles 390 & 375) : **0 px de débordement**, **0 cible mobile < 44 px**, **0 icône d’en-tête rognée**, **0 erreur console**.
+
+---
+
+## Historique V4 (socle conservé)
 
 ### Chantiers V4 livrés (Refonte tactile « anti-tableur », Atlas éditorial, Grands Soirs, Scandales/Coulisses & Livre d’Histoire)
 - [x] **Design système tactile & Règle 0 (« Anti-IA Excel »)** :

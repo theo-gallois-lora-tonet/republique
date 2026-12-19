@@ -1,6 +1,6 @@
 const $=q=>document.querySelector(q),root=$('#root'),modal=$('#modal'),helpPop=$('#helpPop'),helpBackdrop=$('#helpBackdrop')
 let s=null,page='home',sub=0,edit=null,options=null,setupStep=1,quizAnswers=[1,1,1,1,1,0],settings={volume:25,sound:false,size:1,reduced:false,fast:false,tips:true}
-let picking=0,guide=0,activeGroup=0,localError='',mapMode='poll',mapLayer='party',mapDisplayMode='map',mapHighlightLaw='',mSearch='',mArea=-1,mTag='',pickerTarget=null,foundDraft=null,feedbackPage='bureau',portraitFilter='all',figureFilter='all',figureView='grid',pressTone='pedagogique',studioFormat='conference',studioTheme=0,studioAngle=0,studioRegion=0,studioRival=-1,simSelected=[],journalCat=0,govSub=0,journalArchiveIdx=0
+let picking=0,guide=0,activeGroup=0,localError='',mapMode='poll',mapLayer='party',mapDisplayMode='map',mapHighlightLaw='',mSearch='',mArea=-1,mTag='',pickerTarget=null,foundDraft=null,feedbackPage='bureau',portraitFilter='all',figureFilter='all',figureView='grid',pressTone='pedagogique',studioFormat='conference',studioTheme=0,studioAngle=0,studioRegion=0,studioRival=-1,simSelected=[],journalCat=0,govSub=0,journalArchiveIdx=0,pendingChallenge=null,quickSearchQuery=''
 
 let seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]||1
 const icons={
@@ -113,12 +113,18 @@ function dynamicHelpContent(key){
  return {...h,example}
 }
 
-function toolsUI(home=false){return `<div class="tools">${btn('toggleSound',ic(settings.sound?'volOn':'volOff'),'icon '+(settings.sound?'soundOn':''))}${home?'':iconBtn('saves','save','Sauvegardes')}${iconBtn('help','help','Aide de jeu')}${iconBtn('settings','settings','Réglages')}</div>`}
+function toolsUI(home=false){return `<div class="tools">${home?'':iconBtn('openSearch','search','Recherche rapide (⌘K)')}${btn('toggleSound',ic(settings.sound?'volOn':'volOff'),'icon '+(settings.sound?'soundOn ':'')+(home?'':'hideMobTool'))}${home?'':iconBtn('saves','save','Sauvegardes')}${iconBtn('help','help','Encyclopédie & Conseiller')}${iconBtn('settings','settings','Réglages')}</div>`}
 function homeScreen(){
+ const chalBox=pendingChallenge?`<div class="challengeBanner">
+  <div class="eyebrow">Défi partagé détecté · Graine #${pendingChallenge.seed}</div>
+  <p><b>${esc(profiles[pendingChallenge.party]?.name||'Parti')}</b> · Format ${esc(modes[pendingChallenge.mode]||'Mandat')} (${esc(DIFFS[diffKey(pendingChallenge.diff)].name)})</p>
+  ${actionsBar(btn('acceptChallenge',ic('play')+'Relever ce défi','primary'),btn('dismissChallenge','Ignorer','soft'))}
+ </div>`:''
  return `<div class="home"><div class="homeTop">${toolsUI(true)}</div><div class="titleblock">
  <div class="seal"><span></span>${crest(83)}<span></span></div>
  <h1>République</h1>
  <div class="motto">Stratégie politique</div>
+ ${chalBox}
  <div class="menu">${s
   ?btn('resume',ic('play')+'Reprendre la partie','primary large')+'<div class="resumeMeta">'+esc(you().name)+' · '+date(s.t)+'</div>'+btn('quickStart',ic('star')+'Partie rapide','paper large')+btn('setup',ic('plus')+'Configurer une partie','paper large')
   :btn('quickStart',ic('play')+'Jouer maintenant','primary large')+btn('setup',ic('plus')+'Configurer ma partie','paper large')}

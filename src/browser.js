@@ -6,7 +6,12 @@ function storeLocal(k,obj){
  try{localStorage.setItem(key+k,JSON.stringify(obj));return true}
  catch{localError='Stockage local indisponible ou plein. Exportez votre partie dans Sauvegardes.';return false}
 }
-function save(k='auto',name='Automatique'){return s&&storeLocal(k,{name,party:you().name,t:s.t,phase:s.phase,data:pack(s)})}
+function save(k='auto',name='Automatique'){
+ if(!s)return false
+ const p=you()
+ const savedAt=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})
+ return storeLocal(k,{name,party:p.name,tag:p.tag,color:p.color,portraitId:partyPortraitId(s,s.me),t:s.t,phase:s.phase,savedAt,data:pack(s)})
+}
 function notify(text){
  const t=$('#toast');if(!t)return;t.textContent=text;t.classList.add('show');clearTimeout(notifyTimer);notifyTimer=setTimeout(()=>t.classList.remove('show'),3800)
 }
@@ -95,7 +100,8 @@ function shareModal(){
   <div class="shareCardWrap"><canvas id="bilanCanvas" class="bilanCanvas" width="1200" height="630" role="img" aria-label="Carte de bilan de ${esc(d.party)}"></canvas></div>
   ${actionsBar(
    btn('downloadCard',ic('download')+'Télécharger l’image (PNG)','primary'),
-   btn('shareSummary',ic('share')+'Partager / Copier le résumé','paper')
+   btn('shareSummary',ic('share')+'Partager / Copier le résumé','paper'),
+   btn('copyChallengeLink',ic('star')+'Copier le lien du défi (?seed=)','soft')
   )}
   <details><summary>Voir le résumé texte et la graine (#${d.seed})</summary><pre class="sharePre">${esc(text)}</pre></details>
  `,true)
@@ -142,15 +148,47 @@ function doDownloadCard(){
 }
 function savesScreen(){
  const v1Slots=['auto','a','b','c'].map((k,j)=>{const a=load(k,legacyKey);return a?{k,j,a}:null}).filter(Boolean)
- show('Sauvegardes',`<p>Le jeu fonctionne 100 % dans votre navigateur (sans compte requis). Les sauvegardes locales dépendent de cet appareil ; exportez un fichier JSON pour transférer une partie.</p>
+ show('Sauvegardes & Défi entre amis',`<p>Vos parties restent stockées localement dans votre navigateur (sans compte requis). Exportez un fichier JSON pour transférer une partie, ou copiez un lien de défi sur la même graine.</p>
+ ${s?actionsBar(btn('copyChallengeLink',ic('star')+'Copier le lien du défi (#'+s.config.seed+')','paper wide')):''}
  ${s?input('saveName','Nom de la sauvegarde',you().tag+' · '+date(s.t)):''}
  ${slots.map((k,j)=>{
   const a=load(k)
-  return `<div class="item"><div><b>${['Automatique','Emplacement I','Emplacement II','Emplacement III','Partie précédente'][j]} · ${esc(a?.name||'Libre')}</b>${a?`<small>${esc(a.party)} · ${date(a.t)} · ${esc(a.phase)}</small>`:''}</div>${actionsBar(a?btn('load '+k,'Charger'):'',s&&j>0&&j<4?btn('save '+k,a?'Remplacer':'Enregistrer','primary'):'')}</div>`
+  return `<div class="item"><div class="partyHero" style="margin:0">${a?.portraitId?portraitSvg(a.portraitId,{size:38,accent:a.color||'#13263a',label:a.party}):''}<div><b>${['Automatique','Emplacement I','Emplacement II','Emplacement III','Partie précédente'][j]} · ${esc(a?.name||'Libre')}</b>${a?`<small>${esc(a.party)} · ${date(a.t)} · ${esc(a.phase)}${a.savedAt?' · '+esc(a.savedAt):''}</small>`:''}</div></div>${actionsBar(a?btn('load '+k,'Charger'):'',s&&j>0&&j<4?btn('save '+k,a?'Remplacer':'Enregistrer','primary'):'')}</div>`
  }).join('')}
- ${v1Slots.length?`<details><summary>Anciennes sauvegardes V1 détectées (${v1Slots.length}) · migration sans écrasement</summary>${v1Slots.map(({k,a})=>`<div class="item"><div><b>V1 · ${esc(a.name||k)}</b><small>${esc(a.party)} · ${date(a.t)} · ${esc(a.phase)}</small></div>${btn('loadV1 '+k,'Migrer vers V2','soft')}</div>`).join('')}</details>`:''}
- ${actionsBar(s?btn('export','Exporter en JSON','primary'):'',btn('import','Importer un fichier JSON (V1 ou V2)'))}<input type="file" id="importer" hidden accept=".json,application/json">
- ${localError?note(localError,true):''}`)
+ ${v1Slots.length?`<details><summary>Anciennes sauvegardes V1 détectées (${v1Slots.length}) · migration sans écrasement</summary>${v1Slots.map(({k,a})=>`<div class="item"><div><b>V1 · ${esc(a.name||k)}</b><small>${esc(a.party)} · ${date(a.t)} · ${esc(a.phase)}</small></div>${btn('loadV1 '+k,'Migrer vers V5','soft')}</div>`).join('')}</details>`:''}
+ ${actionsBar(s?btn('export','Exporter en JSON','primary'):'',btn('import','Importer un fichier JSON (V1–V5)'))}<input type="file" id="importer" hidden accept=".json,application/json">
+ ${localError?note(localError,true):''}`,true)
+}
+async function doCopyChallengeLink(){
+ if(!s)return
+ const base=(typeof window!=='undefined'&&window.__REPUBLIQUE_URL__)||'https://republique-kappa.vercel.app'
+ const url=`${base}/?seed=${s.config.seed}&party=${s.me}&mode=${s.mode}&diff=${diffKey(s.diff)}`
+ try{await navigator.clipboard.writeText(url);notify('Lien du défi copié ! Partagez-le à vos amis.')}
+ catch{const ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();notify('Lien du défi copié !')}
+}
+function quickSearchModal(){
+ if(!s)return
+ popup='quickSearch'
+ const q=normText(quickSearchQuery)
+ const items=[]
+ // 110 mesures
+ for(const p of Object.values(policies))items.push({cat:'Loi',title:p.title,sub:areas[p.area]+' · '+fmtBudgetImpact(p.cost),hay:p.title+' '+p.desc+' '+areas[p.area]+' '+p.tags.join(' '),act:'law '+p.id})
+ // 6 régions + 10 villes/POI + 4 voisins
+ REGION_DATA.forEach((r,j)=>items.push({cat:'Région',title:r.name,sub:r.summary,hay:r.name+' '+r.summary+' '+r.cities.map(c=>c.name).join(' '),act:'jumpRegion '+j}))
+ ATLAS_POIS.forEach(pt=>items.push({cat:'Site',title:pt.name,sub:pt.desc,hay:pt.name+' '+pt.desc,act:'openPoi '+pt.id}))
+ NEIGHBORS.forEach(nb=>items.push({cat:'Voisin',title:nb.name,sub:nb.relation,hay:nb.name+' '+nb.party+' '+nb.relation,act:'pickNeighbor '+nb.id}))
+ // 7 ministres + 22 personnalités + 5 corps intermédiaires + 12 sujets médias
+ ensureV5(s)
+ s.v5.ministers.forEach(m=>items.push({cat:'Ministre',title:m.name+' · '+m.holder,sub:s.parties[m.partyId]?.name||'',hay:m.name+' '+m.holder,act:'page pouvoir 2'}))
+ allFigures(s).forEach(f=>items.push({cat:'Personnalité',title:f.name,sub:f.role,hay:f.name+' '+f.role+' '+f.bio,act:f.isParty?'relDetails '+f.partyId:'openFigure '+f.id}))
+ SOCIAL_GROUPS_V5.forEach(sg=>items.push({cat:'Société civile',title:sg.name,sub:sg.leader+' · '+sg.desc,hay:sg.name+' '+sg.leader+' '+sg.desc,act:'page pouvoir 4'}))
+ AGORA_THEMES.forEach((th,ti)=>items.push({cat:'Médias',title:th.label,sub:'Studio Médias & L’Agora',hay:th.label+' '+th.angles.map(a=>a.label).join(' '),act:'jumpMediaTheme '+ti}))
+
+ const hits=q?items.filter(it=>normText(it.hay).includes(q)).slice(0,22):items.filter(it=>['Région','Voisin','Ministre','Société civile'].includes(it.cat)).slice(0,14)
+ show('Recherche globale rapide (⌘K)',`
+  <label class="searchField" style="margin-bottom:10px">${ic('search',17)}<input type="search" data-k="quickSearch" value="${esc(quickSearchQuery)}" placeholder="Chercher une loi, région, ville, voisin, ministre, personnalité, syndicat, thème média…" aria-label="Recherche globale"></label>
+  <div class="encyList">${hits.map(it=>`<button type="button" class="pick" style="min-height:48px;margin-bottom:6px" data-a="quickJump ${esc(it.act)}"><span><span class="chip">${esc(it.cat)}</span> <b>${esc(it.title)}</b><small>${esc(it.sub)}</small></span><strong>→</strong></button>`).join('')||'<p class="muted">Aucun résultat pour « '+esc(quickSearchQuery)+' ».</p>'}</div>
+ `,true)
 }
 function restore(source){
  const fresh=unpack(source)
@@ -684,6 +722,18 @@ function click(a,trigger=null){
  case 'mapLayer':mapLayer=v;render(false);break
  case 'mapDisplay':mapDisplayMode=v;render(false);break
  case 'openShare':shareModal();break
+ case 'copyChallengeLink':doCopyChallengeLink();break
+ case 'openSearch':quickSearchQuery='';quickSearchModal();$('#modal [data-k="quickSearch"]')?.focus({preventScroll:true});break
+ case 'quickJump':{const rest=a.slice('quickJump '.length);close();click(rest);break}
+ case 'jumpMediaTheme':studioTheme=j;studioAngle=0;goto('medias',0);break
+ case 'journalArchive':journalArchiveIdx=j;render(false);break
+ case 'acceptChallenge':{
+  if(!pendingChallenge)break
+  const ch=pendingChallenge;pendingChallenge=null
+  const fresh=create({...defaults,seed:ch.seed,scenario:-1,mode:ch.mode,diff:ch.diff,me:ch.party,custom:clone(profiles[ch.party]||profiles[0])})
+  if(s)save('prev','Partie précédente')
+  s=fresh;save();goto('bureau');notify('Défi #'+ch.seed+' lancé !');break}
+ case 'dismissChallenge':pendingChallenge=null;render(false);break
  case 'downloadCard':doDownloadCard();break
  case 'shareSummary':doShareSummary();break
  case 'toggleAdvisor':dispatch('toggleAdvisor',null,true);break
@@ -762,6 +812,7 @@ document.addEventListener('mouseout',e=>{
  if(e.target.closest?.('[data-tip]')){const box=$('#atlasTip');if(box)box.hidden=true}
 })
 document.addEventListener('keydown',e=>{
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&s){e.preventDefault();quickSearchQuery='';quickSearchModal();$('#modal [data-k="quickSearch"]')?.focus({preventScroll:true});return}
  if(e.key==='Escape'&&helpPop&&!helpPop.hidden){e.preventDefault();closeInfo();return}
  if((e.key==='Enter'||e.key===' ')&&e.target?.matches?.('.mapReg[data-a], .mapNeighbor[data-a], .ringNode[data-a], .chamber circle[data-a]')){
   e.preventDefault();try{click(e.target.dataset.a,e.target)}catch(err){reportError(err)}
@@ -783,6 +834,14 @@ document.addEventListener('input',e=>{
   const pos=el.selectionStart
   help()
   const inp=document.querySelector('#modal [data-k="helpSearch"]')
+  if(inp){inp.focus({preventScroll:true});try{inp.setSelectionRange(pos,pos)}catch{}}
+  return
+ }
+ if(k==='quickSearch'){
+  quickSearchQuery=el.value
+  const pos=el.selectionStart
+  quickSearchModal()
+  const inp=document.querySelector('#modal [data-k="quickSearch"]')
   if(inp){inp.focus({preventScroll:true});try{inp.setSelectionRange(pos,pos)}catch{}}
   return
  }
@@ -843,5 +902,13 @@ document.addEventListener('change',async e=>{
  }catch(err){reportError(err)}
 })
 settings={...settings,...load('settings')}
+try{
+ const params=typeof location!=='undefined'?new URLSearchParams(location.search):null
+ const sd=params?Number(params.get('seed')):0
+ if(int(sd,1,4294967295)){
+  const pt=Number(params.get('party')??0),md=Number(params.get('mode')??2),df=params.get('diff')||'standard'
+  pendingChallenge={seed:sd,party:int(pt,0,profiles.length-1)?pt:0,mode:int(md,0,4)?md:2,diff:diffKey(df)}
+ }
+}catch{}
 try{const current=load('auto');if(current)s=unpack(current.data)}catch{localError='La sauvegarde automatique est incompatible. Les autres emplacements restent disponibles.'}
 render()

@@ -78,7 +78,7 @@ for(const cfg of [
  }
  assert(s.phase==='bilan')
 }
-console.log(screens+' rendus V4 contrôlés avec données dynamiques, Règle 0 et vérification des commandes')
+console.log(screens+' rendus V5 contrôlés avec données dynamiques, Règle 0 et vérification des commandes')
 `
 
 new Function('assert','document','actionSources',engine+'\n'+views+'\n'+check)(assert,{querySelector(){return null}},actionSources)

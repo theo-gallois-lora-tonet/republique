@@ -74,6 +74,7 @@ function ensureV5(s){
  if(!s)return s
  if(!s.v5)s.v5=initV5(s)
  if(!s.v5.ministers||s.v5.ministers.length!==7)s.v5.ministers=buildMinisters(s)
+ if(s.gov&&s.gov.members?.length&&s.v5.ministers.some(m=>!s.gov.members.includes(m.partyId)))syncCabinetMinisters(s,true)
  if(!s.v5.plfEnvelopes||s.v5.plfEnvelopes.length!==7)s.v5.plfEnvelopes=MINISTRIES_V5.map(()=>0)
  if(!s.v5.socialGroups)s.v5.socialGroups=initV5(s).socialGroups
  if(!s.v5.treaties)s.v5.treaties=initV5(s).treaties
@@ -82,9 +83,9 @@ function ensureV5(s){
  return s
 }
 
-function syncCabinetMinisters(s){
- ensureV5(s)
- if(!s.gov)return
+function syncCabinetMinisters(s,skipEnsure=false){
+ if(!skipEnsure)ensureV5(s)
+ if(!s.gov||!s.gov.members?.length)return
  const members=s.gov.members
  s.v5.ministers.forEach((m,idx)=>{
   if(!members.includes(m.partyId)){

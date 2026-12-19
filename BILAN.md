@@ -1,8 +1,18 @@
-# Bilan de vérification · République V4
+# Bilan de vérification · République V5
 
 Ce bilan distingue explicitement les **tests du moteur**, les **vérifications de rendu**, les **simulations d’équilibre** et les **parcours réellement joués et inspectés dans Chrome**.
 
-## 0. Synthèse des preuves V4 (2026)
+## 0. Synthèse des preuves V5 (2026)
+
+- **Moteur (`node tests/check-v2.mjs`)** : **30/30 tests passés** (V1–V5), couvrant le formateur français unique, `getPlayerTitle()` (jamais `CHEF DE L’ÉTAT` à 10–13 sièges en Consultations), la synchronisation immédiate des 7 ministres de coalition, le simulateur PLF, le remaniement, les 5 corps intermédiaires, les 4 traités bilatéraux, le gameplay d’opposition (Cabinet fantôme, Contre-budget, Enquête parlementaire), les **110 mesures**, les **62 événements / 14 arcs multi-étapes**, les **12 sujets médias × 4 tons**, toutes les nouvelles fiches `ⓘ` 2.0 et les URLs absolues `https://republique-kappa.vercel.app` dans `dist/index.html` (**1 793 Ko**).
+- **Rendus & Règle 0 (`node tests/views-v2.mjs`)** : **827 rendus V5 contrôlés** sur les 5 pôles unifiés (`Bureau · Atlas · Pouvoir · Médias · Carrière`), zéro `NaN`/`undefined`/XSS, 100 % des commandes `data-a` câblées.
+- **Équilibre multi-graines (`node tests/simulate-v2.mjs 60`)** : **60 graines × 80 trimestres** (4 800 trimestres, 300 élections, **0 blocage**, **62/62 événements vus**, **9/9 partis vainqueurs**, dette/PIB moy. 77,42 %, chômage moy. 4,33 %, inflation moy. 3,90 %, Percée `12/12` actif vs `0/12` passif).
+- **Intégrité V1** : `passation/reference-v1/` (10/10 fichiers SHA-256) strictement intact et `src/legacy-v1.js` inchangé.
+- **Inspection visuelle Chrome (`1440×900`, `390×844` et `375×667`)** : **28 captures inspectées visuellement** (Accueil avec lien défi `?seed=4242`, Création `Profil atypique`, Bureau T1 UC sans bug titre + Mini-Atlas entier + guide PA, Médias 2 colonnes + L’Agora + revue de presse, Le Courrier d’Astrée, Grand Débat TV, Atlas complet above-the-fold `bottom: 815 px` sans collision + zoom LOD 156 % Diplomatie + tiroir Grand-Val `Stable`, Économie sémantique, Population & Migration remplie, Pouvoir 5 pôles : Hémicycle + `51`/`67`, 110 Lois, Atelier d’amendement, Conseil des 7 ministres synchro coalition + Frise, PLF 7 enveloppes, 22 Personnalités, Coulisses 2 colonnes équilibrées, Carrière : Mon parti, Campagne, Sondages avec 6 barres régionales, Ascension & 15 médailles, Livre d’Histoire, modale `ⓘ` 2.0, Recherche `⌘K`, et vues mobiles `390×844` & `375×667`) → **0 px de débordement**, **0 cible mobile `< 44 px`**, **0 icône d’en-tête rognée**, **0 erreur console**.
+
+---
+
+## 0 bis. Synthèse des preuves V4 (conservée)
 
 - **Moteur (`node tests/check-v2.mjs`)** : **29/29 tests passés**, incluant toutes les nouvelles mécaniques V4 (`diploAct` Sévérie/Lydor, `regionCredit` & fronde de baron pesant dans `utility`, `secretPact` `+10` utilité + fuite différée `leakAct`, `scandalAct`, `ruptureAct`, `tvDebate`, roundtrip JSON déterministe et URLs absolues `https://republique-kappa.vercel.app` dans `dist/index.html`).
 - **Rendus & Règle 0 (`node tests/views-v2.mjs`)** : **683 rendus V4 contrôlés** sur les 5 pôles unifiés (`Bureau · Atlas · Pouvoir · Médias · Carrière`), zéro `NaN`/`undefined`/XSS, zéro `Réf.`, zéro répétition `Première vague de la législature`, 100 % des commandes `data-a` câblées.

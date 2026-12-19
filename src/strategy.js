@@ -490,7 +490,10 @@ function effectWords(p,b){
 
 function supportTable(v){
  return `<div class="totals"><b>${v.yes} pour</b><b>${v.no} contre</b><b>${v.abstain} abst.</b></div>
- ${s.parties.filter(p=>p.seats>0).map(p=>`<details class="voteRow"><summary>${partyName(p.id,true)} · ${p.seats} <span>${choices[v.ballots[p.id]]}</span></summary><p>${esc(v.reasons[p.id]||'Vote du groupe')}${v.rebels?.[p.id]?' · '+v.rebels[p.id]+' dissidents s’abstiennent.':''}</p>${p.id!==s.me?trustGauge(p.id,true):''}</details>`).join('')}`
+ ${s.parties.filter(p=>p.seats>0).map(p=>{
+  const ch=v.ballots[p.id],pillCls=ch===0?'is-good':ch===1?'is-bad':'is-muted'
+  return `<details class="voteRow"><summary><span>${partyName(p.id,true)} · ${p.seats}\u00a0sièges</span><span class="semPill ${pillCls}">${choices[ch]}</span></summary><p>${esc(v.reasons[p.id]||'Vote du groupe')}${v.rebels?.[p.id]?' · '+v.rebels[p.id]+' dissidents s’abstiennent.':''}</p>${p.id!==s.me?trustGauge(p.id,true):''}</details>`
+ }).join('')}`
 }
 
 function tabs(list){

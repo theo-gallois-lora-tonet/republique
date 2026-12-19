@@ -394,6 +394,8 @@ button.partyTint:hover{transform:translateY(-1px)}
 .amendQuickBox{background:var(--gold-wash);border:1px solid #dbc496;border-radius:10px;padding:10px 12px;margin-bottom:10px}
 .recStrip{background:var(--gold-wash);border:1px solid #dbc496;border-radius:10px;padding:10px 12px;margin:4px 0 6px}
 .recStrip .eyebrow{margin-bottom:6px;color:#78531b}
+.challengeBanner{background:var(--gold-wash);border:1.5px solid var(--gold);border-radius:11px;padding:11px 14px;margin:12px 0 6px;text-align:left}
+.challengeBanner p{margin:4px 0 8px;font-size:.9rem;color:var(--navy)}
 .simFill{height:100%;border-radius:99px;transition:width .25s ease}
 .simMark51,.simMark67{position:absolute;top:0;bottom:0;width:2px;background:var(--navy)}.simMark51{left:51%}.simMark67{left:67%;background:var(--sem-bad)}
 .simGrid{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
@@ -533,7 +535,7 @@ button.partyTint:hover{transform:translateY(-1px)}
 .dealcount{padding:13px;background:var(--gold-wash);border-radius:8px}.dealcount b{font:700 1.5rem var(--serif)}
 .response,.project,article{padding:11px 0;border-bottom:1px solid var(--border)}.project small{margin:4px 0 8px}
 .totals{display:flex;flex-wrap:wrap;justify-content:space-between;background:var(--surface-context);padding:9px 12px;margin:10px 0;border-radius:8px;gap:6px}.totals b:first-child{color:var(--sem-good)}.totals b:nth-child(2){color:var(--sem-bad)}
-.voteRow summary span{float:right;font-weight:400}.voteRow p{margin:0 0 8px;font-size:.89rem}
+.voteRow summary{justify-content:space-between;gap:10px}.voteRow summary>span:first-child{display:inline-flex;align-items:center;gap:6px}.voteRow p{margin:0 0 8px;font-size:.89rem}
 .gazette{max-width:940px;margin:auto;background:var(--surface-decision);padding:4.5%}.gazette h1{font-size:clamp(1.6rem,4vw,2.7rem);text-align:center;padding:0 0 18px;border-bottom:4px double var(--navy)}.gazette article{padding:18px 0}.gazette article h3{font-size:1.32rem}
 footer{display:flex;gap:14px;justify-content:space-between;flex-wrap:wrap;font-size:.82rem;color:var(--ink-muted);border-top:1px solid var(--border);margin-top:28px;padding-top:14px}
 label{display:block;font-size:.84rem;font-weight:700;margin-bottom:9px;color:#3d5063}
@@ -562,9 +564,10 @@ dialog.big{width:980px}dialog::backdrop{background:rgba(13,27,42,.74);backdrop-f
 
 /* Mobile 390x844 & 375x667 — Dock 5 pôles respirants, 0 débordement, >= 44px partout */
 @media(max-width:760px){
- .inside{min-height:56px;padding:4px 10px;flex-wrap:nowrap;gap:5px}
+ .inside{min-height:56px;padding:4px 8px;flex-wrap:nowrap;gap:4px}
  .brandTxt{display:none}.deskNav,.deskRight{display:none}
- .mobQuick{display:flex;margin-left:auto}.tools{gap:0}.gamebar .icon{min-width:44px;min-height:44px;padding:9px}
+ .mobQuick{display:flex;margin-left:auto;gap:4px}.tools{gap:0}.gamebar .icon{min-width:44px;min-height:44px;padding:9px}.hideMobTool{display:none!important}
+ .studioFmtRow{flex-wrap:wrap}
  .mobileDock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;bottom:0;left:0;right:0;z-index:35;background:var(--navy);border-top:1px solid rgba(232,195,132,.25);box-shadow:0 -4px 18px rgba(13,27,42,.26);padding:5px 4px max(10px,env(safe-area-inset-bottom))}
  .dockBtn{flex-direction:column;gap:3px;min-height:50px;min-width:44px;padding:5px 3px;border-radius:8px;color:#c9d7e3;font-size:.73rem;font-weight:600;line-height:1.1}
  .dockBtn.on{color:var(--gold2);background:#ffffff14}.dockBtn:hover{background:#ffffff10;color:#fff}

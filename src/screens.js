@@ -76,7 +76,15 @@ function bars(values,seatsArr=null,snap=null){
  }).join('')+'</div>'
 }
 function regionTable(r){
- return '<details><summary>Votre score par région</summary>'+REGION_DATA.map((reg,i)=>row(reg.name,pct(r.regional[i][s.me]||0))).join('')+'</details>'
+ const p=you()
+ const maxV=Math.max(25,...REGION_DATA.map((_,i)=>r.regional[i]?.[s.me]||0))
+ return `<div class="eyebrow" style="margin:10px 0 6px">Votre score par région (cliquez pour ouvrir l’Atlas)</div>`+REGION_DATA.map((reg,i)=>{
+  const val=r.regional[i]?.[s.me]||0
+  return `<div class="semBarRow" style="margin:5px 0">
+   <div class="semBarHead"><span><b>${esc(reg.name)}</b></span><span style="display:inline-flex;align-items:center;gap:8px"><strong>${pct(val)}</strong>${btn('jumpRegion '+i,'Atlas →','text tinyLink')}</span></div>
+   <div class="semTrack"><i style="width:${Math.round(limit(val/maxV*100,8,100))}%;background:${esc(p.color)}"></i></div>
+  </div>`
+ }).join('')
 }
 function spark(key,quietFirst=false){
  const vs=s.history.map(t=>key==='pct'?(t.pct[s.me]??0):t[key])
@@ -247,7 +255,9 @@ function coulissesView(){
    panel('Corps intermédiaires & Société civile (5)',`
     <p style="margin-top:0">Consultez les 5 organisations avant une réforme sensible pour prévenir les mobilisations et grèves (1\u00a0PA → humeur +16, tension apaisée).</p>
     <div class="legend">${socialHtml}</div>
-   `,'Syndicats, patronat, maires, hôpitaux & agriculture','','corps_intermediaires'),
+   `,'Syndicats, patronat, maires, hôpitaux & agriculture','','corps_intermediaires')
+  ),
+  stack(
    panel('Accords de coulisses (Pactes secrets)',`
     <p style="margin-top:0">Négociez discrètement un soutien parlementaire contre une concession locale ciblée (<b>+10 utilité</b> sur votre prochain scrutin · <b>1\u00a0PA · 0,6\u00a0M\u00a0C</b>).</p>
     ${note('<b>Risque de fuite réel :</b> tout pacte secret peut être révélé par <i>Le Courrier d’Astrée</i> dans <b>1 à 3 trimestres</b>, déclenchant une crise médiatique jouable.',true)}
@@ -258,9 +268,7 @@ function coulissesView(){
       ${hasActive?chip('Pacte discret actif pour le prochain vote','yes'):a?pa('makeSecretPact '+q.id,'Sceller un pacte discret · 0,6\u00a0M\u00a0C',1,'soft wide',campaignError(.6)):note('Disponible en phase d’action.')}
      </div>`
     }).join('')||'<p class="muted">Aucun autre groupe siégeant.</p>'}</div>
-   `,'Diplomatie parlementaire confidentielle','','trust')
-  ),
-  stack(
+   `,'Diplomatie parlementaire confidentielle','','trust'),
    panel('Pactes conclus ('+pacts.length+')',pacts.length?pacts.map(pk=>`<div class="item"><div><b>${esc(pk.partyName)} (${esc(pk.partyTag)})</b><small>${date(pk.t)} · ${esc(pk.concession)}</small></div>${pk.leaked?chip('Révélé !','no'):pk.used?chip('Consommé','yes'):chip('Actif · secret','warn')}</div>`).join(''):'<p class="muted">Aucun accord de coulisses conclu pour le moment.</p>','Suivi & fuites potentielles'),
    panel('Affaires & scandales ('+scHist.length+')',scHist.length?scHist.map(sc=>`<div class="item"><div><b>${esc(sc.title)}</b><small>${date(sc.t)} · ${esc(sc.role)}</small></div>${sc.leaked?chip('Éclaté au grand jour','no'):sc.covered?chip('Couvert · risque actif','warn'):chip('Sanctionné','yes')}</div>`).join(''):'<p class="muted">Aucune affaire sensible enregistrée jusqu’ici.</p>','Mémoire médiatique et intégrité')
   )
@@ -692,26 +700,37 @@ function newsList(items){
  return items.map(n=>`<article>${small(date(n.t)+' · '+n.type)}<h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></article>`).join('')||'Aucune publication.'
 }
 function journal(){
+ ensureV5(s)
  const ls=[['Tout',''],['Accords','accord'],['Textes','loi'],['Votes','vote'],['Élections','élection'],['Société','société'],['Partis','parti'],['Pays','pays']]
  const catKey=ls[journalCat]?.[1]||''
- const fp=frontPageHeadline(s)
+ const archives=s.v5.frontPages||[]
+ const curFp=frontPageHeadline(s)
+ const shownFp=journalArchiveIdx>0&&archives[journalArchiveIdx]?{...archives[journalArchiveIdx],subNews:curFp.subNews}:curFp
+ const shownT=journalArchiveIdx>0&&archives[journalArchiveIdx]?archives[journalArchiveIdx].t:s.t
+ const archiveBar=archives.length>1?`<div class="chipRow chipRail" style="margin-bottom:10px"><span class="eyebrow" style="align-self:center;margin-right:4px">Archives des Unes :</span>${archives.slice(0,8).map((ed,idx)=>btn('journalArchive '+idx,(idx===0?'Actuelle · ':'')+date(ed.t),'chipBtn '+(journalArchiveIdx===idx?'on':''))).join('')}</div>`:''
+ const activeTreaties=TREATIES_V5.filter(tr=>s.v5.treaties?.[tr.id]?.active).map(tr=>tr.title)
+ const recentDecrees=(s.v5.decrees||[]).slice(0,2).map(d=>d.title+' ('+(d.status==='evaluee'?'évaluée':d.status==='montee'?'en cours':'décrets')+')')
  const frontPage=!journalCat?`<div class="frontPage">
-  <div class="fpMasthead"><span>RÉPUBLIQUE D’ASTRÉE · ÉDITION DU ${date(s.t).toUpperCase()}</span><span>N° ${s.t+101}</span></div>
+  <div class="fpMasthead"><span>RÉPUBLIQUE D’ASTRÉE · ÉDITION DU ${date(shownT).toUpperCase()}</span><span>N° ${shownT+101}</span></div>
   <div class="fpGrid">
    <div class="fpMain">
-    ${small(fp.kicker)}
-    <h2>${esc(fp.title)}</h2>
-    <p class="fpLead">${esc(fp.lead)}</p>
+    ${small(shownFp.kicker)}
+    <h2>${esc(shownFp.title)}</h2>
+    <p class="fpLead">${esc(shownFp.lead)}</p>
     <div class="fpByline">${portraitSvg('fig_courrier',{size:38,accent:'#b89143',label:'Élodie Chassagne'})}<span><b>Élodie Chassagne</b> · Rédactrice en chef</span></div>
    </div>
    <div class="fpSide">
-    ${themeVignetteSvg(fp.theme,220,136)}
-    <div class="fpBriefs"><div class="eyebrow">En bref ce trimestre</div>${fp.subNews.map(n=>`<p><b>${esc(n.title)}</b> — ${esc(n.body.slice(0,95))}${n.body.length>95?'…':''}</p>`).join('')}</div>
+    ${themeVignetteSvg(shownFp.theme,220,136)}
+    <div class="fpBriefs"><div class="eyebrow">Journal officiel & Traités</div>
+     ${recentDecrees.length?`<p><b>Décrets :</b> ${esc(recentDecrees.join(' · '))}</p>`:''}
+     ${activeTreaties.length?`<p><b>Traités actifs :</b> ${esc(activeTreaties.slice(0,2).join(' · '))}</p>`:''}
+     ${(shownFp.subNews||[]).slice(0,2).map(n=>`<p><b>${esc(n.title)}</b> — ${esc(n.body.slice(0,88))}${n.body.length>88?'…':''}</p>`).join('')}
+    </div>
    </div>
   </div>
  </div>`:''
  const catBar=`<div class="chipRow chipRail" style="margin-bottom:12px">${ls.map(([lbl],idx)=>btn('journalCat '+idx,lbl,'chipBtn '+(journalCat===idx?'on':''))).join('')}</div>`
- return `<section class="gazette"><h1>Le Courrier d’Astrée</h1>${catBar}${frontPage}${newsList(s.news.filter(n=>!catKey||n.type===catKey))}</section>`
+ return `<section class="gazette"><h1>Le Courrier d’Astrée</h1>${archiveBar}${catBar}${frontPage}${newsList(s.news.filter(n=>!catKey||n.type===catKey))}</section>`
 }
 function climateDisplay(){
  return '<p>La conjoncture et les débats de société déplacent les attentes des électeurs. Chaque groupe conserve aussi ses préférences.</p>'+s.climate.map((v,j)=>row(axes[j].join(' / '),Math.abs(v)<.45?'Partagé':(Math.abs(v)>1.65?'Fort · ':'')+axes[j][v>0?1:0])).join('')

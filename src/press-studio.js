@@ -141,12 +141,13 @@ function programWorkshopView(){
     <p class="muted">${esc(orig.desc)} <i>${esc(orig.bonus)}</i></p>
     ${atyp?note('<b>Regard de la presse :</b> '+esc(atyp.text)):''}
     <div class="traitList">${tn.traits.map(tr=>{
-     const tTone=tr.value>=65?'good':tr.value>=45?'warn':'bad'
+     const tTone=tr.value>=55?'good':tr.value>=42?'warn':'bad'
+     const tLbl=tr.value>=70?'Fort':tr.value>=55?'Solide':tr.value>=42?'Moyen':'À bâtir'
      const tg=TRAIT_GUIDE[tr.id]||{bonus:tr.desc,how:''}
      return `<div class="traitRow">
       <div class="line" style="border:0;padding:4px 0">
        <span style="display:inline-flex;align-items:center;gap:4px"><b>${esc(tr.label)}</b> ${infoBtn('trait_'+tr.id,'Conseil · '+tr.label)}</span>
-       <span style="display:inline-flex;align-items:center;gap:7px"><span class="semPill is-${tTone}">${tr.value>=65?'Fort':tr.value>=45?'Moyen':'À bâtir'}</span><strong>${tr.value}/100</strong></span>
+       <span style="display:inline-flex;align-items:center;gap:7px"><span class="semPill is-${tTone}">${tLbl}</span><strong>${tr.value}/100</strong></span>
       </div>
       <div class="track"><i style="width:${tr.value}%;--c:var(--sem-${tTone})"></i></div>
       <small class="muted" style="margin-top:3px"><b>Bonus :</b> ${esc(tg.bonus)} <i>Pour progresser : ${esc(tg.how)}</i></small>
@@ -220,7 +221,7 @@ function pressStudioView(){
      <p style="margin:0">Choisissez un <b>format</b>, un <b>sujet</b> et un <b>ton</b> pour peser sur l’opinion. Les 3 rédactions publient une revue de presse à chaud juste après.</p>
     </div></div>
     <div class="eyebrow" style="margin-top:10px">1. Format d’intervention ${infoBtn('studio_format','Comparer les 4 formats')}</div>
-    <div class="chipRow chipRail">${STUDIO_FORMATS.map(f=>btn('studioFmt '+f.id,f.label+(f.ap?' · 1\u00a0PA':' · 0\u00a0PA'),'chipBtn '+(studioFormat===f.id?'on':''))).join('')}</div>
+    <div class="chipRow studioFmtRow">${STUDIO_FORMATS.map(f=>btn('studioFmt '+f.id,f.label+(f.ap?' · 1\u00a0PA':' · 0\u00a0PA'),'chipBtn '+(studioFormat===f.id?'on':''))).join('')}</div>
     <small class="muted" style="margin:4px 0 10px">${esc(curFmt.desc)}</small>
     <div class="eyebrow">2. Sujet d’actualité & angle (fond)</div>
     <div class="chipRow chipRail">${themesList.map((th,ti)=>btn('studioTheme '+ti,th.label,'chipBtn '+(studioTheme===ti?'on':''))).join('')}</div>

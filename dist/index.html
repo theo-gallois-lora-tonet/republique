@@ -394,6 +394,8 @@ button.partyTint:hover{transform:translateY(-1px)}
 .amendQuickBox{background:var(--gold-wash);border:1px solid #dbc496;border-radius:10px;padding:10px 12px;margin-bottom:10px}
 .recStrip{background:var(--gold-wash);border:1px solid #dbc496;border-radius:10px;padding:10px 12px;margin:4px 0 6px}
 .recStrip .eyebrow{margin-bottom:6px;color:#78531b}
+.challengeBanner{background:var(--gold-wash);border:1.5px solid var(--gold);border-radius:11px;padding:11px 14px;margin:12px 0 6px;text-align:left}
+.challengeBanner p{margin:4px 0 8px;font-size:.9rem;color:var(--navy)}
 .simFill{height:100%;border-radius:99px;transition:width .25s ease}
 .simMark51,.simMark67{position:absolute;top:0;bottom:0;width:2px;background:var(--navy)}.simMark51{left:51%}.simMark67{left:67%;background:var(--sem-bad)}
 .simGrid{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
@@ -533,7 +535,7 @@ button.partyTint:hover{transform:translateY(-1px)}
 .dealcount{padding:13px;background:var(--gold-wash);border-radius:8px}.dealcount b{font:700 1.5rem var(--serif)}
 .response,.project,article{padding:11px 0;border-bottom:1px solid var(--border)}.project small{margin:4px 0 8px}
 .totals{display:flex;flex-wrap:wrap;justify-content:space-between;background:var(--surface-context);padding:9px 12px;margin:10px 0;border-radius:8px;gap:6px}.totals b:first-child{color:var(--sem-good)}.totals b:nth-child(2){color:var(--sem-bad)}
-.voteRow summary span{float:right;font-weight:400}.voteRow p{margin:0 0 8px;font-size:.89rem}
+.voteRow summary{justify-content:space-between;gap:10px}.voteRow summary>span:first-child{display:inline-flex;align-items:center;gap:6px}.voteRow p{margin:0 0 8px;font-size:.89rem}
 .gazette{max-width:940px;margin:auto;background:var(--surface-decision);padding:4.5%}.gazette h1{font-size:clamp(1.6rem,4vw,2.7rem);text-align:center;padding:0 0 18px;border-bottom:4px double var(--navy)}.gazette article{padding:18px 0}.gazette article h3{font-size:1.32rem}
 footer{display:flex;gap:14px;justify-content:space-between;flex-wrap:wrap;font-size:.82rem;color:var(--ink-muted);border-top:1px solid var(--border);margin-top:28px;padding-top:14px}
 label{display:block;font-size:.84rem;font-weight:700;margin-bottom:9px;color:#3d5063}
@@ -562,9 +564,10 @@ dialog.big{width:980px}dialog::backdrop{background:rgba(13,27,42,.74);backdrop-f
 
 /* Mobile 390x844 & 375x667 — Dock 5 pôles respirants, 0 débordement, >= 44px partout */
 @media(max-width:760px){
- .inside{min-height:56px;padding:4px 10px;flex-wrap:nowrap;gap:5px}
+ .inside{min-height:56px;padding:4px 8px;flex-wrap:nowrap;gap:4px}
  .brandTxt{display:none}.deskNav,.deskRight{display:none}
- .mobQuick{display:flex;margin-left:auto}.tools{gap:0}.gamebar .icon{min-width:44px;min-height:44px;padding:9px}
+ .mobQuick{display:flex;margin-left:auto;gap:4px}.tools{gap:0}.gamebar .icon{min-width:44px;min-height:44px;padding:9px}.hideMobTool{display:none!important}
+ .studioFmtRow{flex-wrap:wrap}
  .mobileDock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;bottom:0;left:0;right:0;z-index:35;background:var(--navy);border-top:1px solid rgba(232,195,132,.25);box-shadow:0 -4px 18px rgba(13,27,42,.26);padding:5px 4px max(10px,env(safe-area-inset-bottom))}
  .dockBtn{flex-direction:column;gap:3px;min-height:50px;min-width:44px;padding:5px 3px;border-radius:8px;color:#c9d7e3;font-size:.73rem;font-weight:600;line-height:1.1}
  .dockBtn.on{color:var(--gold2);background:#ffffff14}.dockBtn:hover{background:#ffffff10;color:#fff}
@@ -5457,7 +5460,7 @@ function pressStudioCmd(s,payload){
  ]
  s.press.lastReview={t:s.t,format:fmtSpec.label,tone:tone.label,theme:theme.label,quote,credGain,popGain,wear:wear>=2,items:review}
  log(s,fmtSpec.label+' · '+me.tag,quote+(wear>=2?' (Usure thématique constatée.)':''),'parti')
- setFeedback(s,fmtSpec.label+' ('+tone.label+')','Immédiat : crédibilité '+signed(credGain)+', popularité '+signed(popGain)+(formatId==='terrain'?', ancrage '+REGION_DATA[reg].short+' +2,4':'')+'.','À suivre : consultez la revue de presse à chaud et les réactions des partis sur L’Agora.','Mon parti → Studio Médias & L’Agora')
+ setFeedback(s,fmtSpec.label+' ('+tone.label+')','Immédiat : crédibilité '+signed(credGain)+', popularité '+signed(popGain)+(formatId==='terrain'?', ancrage '+REGION_DATA[reg].short+' +2,4':'')+'.','À suivre : consultez la revue de presse à chaud et les réactions des partis sur L’Agora.','Médias → Studio Médias & L’Agora')
 }
 
 // La Une du Courrier d'Astrée — synthèse éditoriale du trimestre avec vignette SVG thématique
@@ -5514,7 +5517,7 @@ function advisorAdvice(s){
   return {step:'Priorité du trimestre',text:'Ouvrez le dossier « '+events.find(e=>e.id===s.crisis.id)?.title+' » : la fiche détaille votre compétence réelle et le risque en cas d’inaction.'}
  }
  if(p.ap>=2&&p.seats>0&&!s.queue.some(b=>b.actor===s.me)){
-  return {step:'Initiative législative',text:'Il vous reste '+p.ap+' PA : explorez les 54 mesures au Parlement (gratuit) et déposez un texte aligné avec vos trois piliers.'}
+  return {step:'Initiative législative',text:'Il vous reste '+p.ap+' PA : explorez les 110 mesures dans Pouvoir → Lois & Mesures (gratuit) et déposez un texte aligné avec vos trois piliers.'}
  }
  if(p.ap===0){
   return {step:'Prêt pour la clôture',text:'Tous vos PA sont engagés. Vous pouvez encore répondre gratuitement à une sollicitation presse ou clore le trimestre pour passer aux votes.'}
@@ -6416,6 +6419,7 @@ function ensureV5(s){
  if(!s)return s
  if(!s.v5)s.v5=initV5(s)
  if(!s.v5.ministers||s.v5.ministers.length!==7)s.v5.ministers=buildMinisters(s)
+ if(s.gov&&s.gov.members?.length&&s.v5.ministers.some(m=>!s.gov.members.includes(m.partyId)))syncCabinetMinisters(s,true)
  if(!s.v5.plfEnvelopes||s.v5.plfEnvelopes.length!==7)s.v5.plfEnvelopes=MINISTRIES_V5.map(()=>0)
  if(!s.v5.socialGroups)s.v5.socialGroups=initV5(s).socialGroups
  if(!s.v5.treaties)s.v5.treaties=initV5(s).treaties
@@ -6424,9 +6428,9 @@ function ensureV5(s){
  return s
 }
 
-function syncCabinetMinisters(s){
- ensureV5(s)
- if(!s.gov)return
+function syncCabinetMinisters(s,skipEnsure=false){
+ if(!skipEnsure)ensureV5(s)
+ if(!s.gov||!s.gov.members?.length)return
  const members=s.gov.members
  s.v5.ministers.forEach((m,idx)=>{
   if(!members.includes(m.partyId)){
@@ -7614,10 +7618,10 @@ const ATLAS_REGIONS=[
   path:'M458,150 C490,136 530,114 562,130 C586,142 590,164 616,162 C644,160 658,162 674,198 C684,220 698,236 692,262 C686,284 662,298 654,324 C644,352 666,374 656,396 C644,414 612,402 590,394 C568,384 544,394 522,384 C502,374 494,354 472,340 C452,326 436,304 446,274 C454,250 470,234 452,212 C436,192 436,162 458,150 Z',
   label:[610,198],capital:[600,294],city2:[534,352],baron:'fig_valroyal',
   mountains:''},
- // 1 · Bassin du Nord (nord-ouest ardoise #a9bcc9 — sidérurgie, Bréval & Charlerive)
+  // 1 · Bassin du Nord (nord-ouest ardoise #a9bcc9 — sidérurgie, Bréval & Charlerive)
  {id:1,pastel:'#a9bcc9',
   path:'M324,132 C352,102 390,104 424,126 C442,138 452,144 458,150 C436,162 436,192 452,212 C470,234 454,250 446,274 C436,304 452,326 438,334 C412,346 392,322 368,312 C344,302 322,326 296,312 C282,296 296,268 274,252 C252,236 254,210 272,190 C288,172 284,142 308,136 Z',
-  label:[356,220],capital:[470,248],city2:[336,178],baron:'fig_nord',
+  label:[352,240],capital:[470,248],city2:[336,178],baron:'fig_nord',
   mountains:'M336,184 L350,172 L364,184 M348,184 L360,175 L370,184 M290,254 L308,236 L326,254 M314,264 L334,244 L354,264 M342,276 L356,262 L370,276'},
  // 2 · Côte d'Azurine (sud-centre prune #c3a5bb — Port-Azurine, littoral & estuaire)
  {id:2,pastel:'#c3a5bb',
@@ -7637,22 +7641,22 @@ const ATLAS_REGIONS=[
  // 5 · Val des Sources (sud-est sarcelle #9ac2be — innovation, batteries, péninsule)
  {id:5,pastel:'#9ac2be',
   path:'M710,432 C728,414 742,392 766,386 C794,378 812,352 840,342 C864,332 882,326 892,306 C904,330 924,354 934,378 C948,410 950,438 930,466 C912,492 908,522 894,548 C880,572 864,598 838,608 C818,610 806,590 810,564 C814,544 794,536 782,522 C768,504 744,508 724,502 C732,478 724,454 710,432 Z',
-  label:[832,464],capital:[824,424],city2:[862,534],baron:'fig_azurine',
+  label:[832,492],capital:[824,424],city2:[862,534],baron:'fig_azurine',
   mountains:'M862,482 L878,464 L894,482 M832,528 L850,506 L868,528 M856,544 L874,522 L892,544'}
 ]
 
 // Points d'intérêt secondaires révélés au zoom > 1,3x (LOD progressif — tous cliquables)
 const ATLAS_POIS=[
- {id:'poi_sainteclaire',reg:0,x:542,y:246,kind:'chu',name:'CHU & Campus Sainte-Claire',desc:'Pôle hospitalo-universitaire et recherche biomédicale de Grand-Val.',law:'hopital'},
- {id:'poi_valois_hub',reg:0,x:632,y:268,kind:'rail',name:'Nœud ferroviaire Valois',desc:'Plaque tournante des liaisons Nord–Capitale–Azurine.',law:'rail'},
- {id:'poi_charlerive',reg:1,x:388,y:176,kind:'indus',name:'Zone chimie & fret Charlerive',desc:'Logistique fluviale et chimie industrielle du Bassin du Nord.',law:'former'},
- {id:'poi_terminal',reg:2,x:648,y:524,kind:'port',name:'Terminal méthanier d’Azurine',desc:'Interface maritime stratégique pour diversifier les importations de gaz.',law:'diversifier'},
- {id:'poi_sabledor',reg:2,x:556,y:514,kind:'city',name:'Sable-d’Or (Littoral)',desc:'Station côtière à forte activité saisonnière et tension locative.',law:'temps'},
- {id:'poi_montclair',reg:3,x:346,y:372,kind:'agri',name:'Montclair · Bassin céréalier',desc:'Plateforme agroalimentaire et gestion des canaux d’irrigation.',law:'recoltes'},
- {id:'poi_rochefort',reg:4,x:768,y:244,kind:'chu',name:'Hôpital de Rochefort-Haut',desc:'Établissement pivot des Hautes-Terres face aux déserts médicaux.',law:'soins'},
- {id:'poi_belval',reg:4,x:844,y:308,kind:'city',name:'Forêts & vallée de Belval',desc:'Territoire rural demandeur de fibre, transports et soins de proximité.',law:'fibre'},
- {id:'poi_fontaine',reg:5,x:828,y:418,kind:'indus',name:'Fontaine-les-Arts · Labo batteries',desc:'Campus d’innovation énergétique et stockage électrique du Val des Sources.',law:'labo'},
- {id:'poi_sources_port',reg:5,x:878,y:532,kind:'port',name:'Avant-port des Sources',desc:'Point de passage maritime vers Maréa et la frontière sud-est.',law:'missions'}
+ {id:'poi_sainteclaire',reg:0,x:542,y:246,kind:'chu',short:'CHU Sainte-Claire',name:'CHU & Campus Sainte-Claire',desc:'Pôle hospitalo-universitaire et recherche biomédicale de Grand-Val.',law:'hopital'},
+ {id:'poi_valois_hub',reg:0,x:632,y:268,kind:'rail',short:'Nœud Valois',name:'Nœud ferroviaire Valois',desc:'Plaque tournante des liaisons Nord–Capitale–Azurine.',law:'rail'},
+ {id:'poi_charlerive',reg:1,x:388,y:176,kind:'indus',short:'Chimie Charlerive',name:'Zone chimie & fret Charlerive',desc:'Logistique fluviale et chimie industrielle du Bassin du Nord.',law:'former'},
+ {id:'poi_terminal',reg:2,x:648,y:524,kind:'port',short:'Terminal Azurine',name:'Terminal méthanier d’Azurine',desc:'Interface maritime stratégique pour diversifier les importations de gaz.',law:'diversifier'},
+ {id:'poi_sabledor',reg:2,x:556,y:514,kind:'city',short:'Sable-d’Or',name:'Sable-d’Or (Littoral)',desc:'Station côtière à forte activité saisonnière et tension locative.',law:'temps'},
+ {id:'poi_montclair',reg:3,x:346,y:372,kind:'agri',short:'Montclair',name:'Montclair · Bassin céréalier',desc:'Plateforme agroalimentaire et gestion des canaux d’irrigation.',law:'recoltes'},
+ {id:'poi_rochefort',reg:4,x:768,y:244,kind:'chu',short:'Hôpital Rochefort',name:'Hôpital de Rochefort-Haut',desc:'Établissement pivot des Hautes-Terres face aux déserts médicaux.',law:'soins'},
+ {id:'poi_belval',reg:4,x:844,y:308,kind:'city',short:'Vallée de Belval',name:'Forêts & vallée de Belval',desc:'Territoire rural demandeur de fibre, transports et soins de proximité.',law:'fibre'},
+ {id:'poi_fontaine',reg:5,x:828,y:418,kind:'indus',short:'Fontaine-les-Arts',name:'Fontaine-les-Arts · Labo batteries',desc:'Campus d’innovation énergétique et stockage électrique du Val des Sources.',law:'labo'},
+ {id:'poi_sources_port',reg:5,x:878,y:532,kind:'port',short:'Port des Sources',name:'Avant-port des Sources',desc:'Point de passage maritime vers Maréa et la frontière sud-est.',law:'missions'}
 ]
 
 // Couches cartographiques principales (table cartographique V5)
@@ -7823,7 +7827,9 @@ function mapView(){
   </g>`
  }).join('')
 
- // 3. 6 régions organiques d'Astrée
+ // 3. 6 régions organiques d'Astrée (surfaces + badges rendus AU-DESSUS des corridors pour zéro chevauchement)
+ const diploRoles=['Cœur national','Axe Lydor','Façade sud','Terres ouest','Axe Valmont','Frontière Est']
+ const regionBadges=[]
  const shapes=ATLAS_REGIONS.map(ar=>{
   const j=ar.id,r=REGION_DATA[j],st=regionStats(s,j)
   const scores=source.regional[j]||[]
@@ -7841,7 +7847,7 @@ function mapView(){
    fill=mapMode==='election'&&s.lastElection?`color-mix(in srgb, ${leadParty.color} ${Math.min(68,mixPct+14)}%, ${ar.pastel})`:`color-mix(in srgb, ${leadParty.color} ${mixPct}%, ${ar.pastel})`
    pat=leadParty.pattern||'solid'
   }else if(mapLayer==='diplomacy'){
-   fill=ar.pastel;subTxt=r.short
+   fill=ar.pastel;subTxt=diploRoles[j]||'Territoire'
   }else{
    const lf=layerFill(mapLayer,st,j);fill=lf.fill;subTxt=lf.txt
   }
@@ -7852,17 +7858,18 @@ function mapView(){
   const [lx,ly]=ar.label,[cx,cy]=ar.capital
   const tip=`${r.name} · ${subTxt} · Chôm. ${pct(st.unemployment)}${hasCrisis?' · Crise active !':''}`
 
+  regionBadges.push(`<g pointer-events="none">
+    <rect x="${lx-60}" y="${ly-16}" width="120" height="33" rx="6" fill="#13263af0" stroke="${isSel?'#e8c384':'#ffffff36'}" stroke-width="${isSel?1.8:1}"/>
+    ${mapLayer==='party'?`<circle cx="${lx-48}" cy="${ly}" r="5" fill="${leadParty.color}" stroke="#fffdf7" stroke-width="1.1"/>`:''}
+    <text x="${mapLayer==='party'?lx+5:lx}" y="${ly-2}" text-anchor="middle" class="mapTitle">${esc(r.short)}</text>
+    <text x="${mapLayer==='party'?lx+5:lx}" y="${ly+12}" text-anchor="middle" class="mapVal">${esc(subTxt)}</text>
+   </g>`)
+
   return `<g class="mapReg ${isSel?'selected':''} ${isHl?'highlighted':''}" data-a="region ${j}" data-tip="${esc(tip)}" tabindex="0" role="button" aria-label="${esc(r.name)} · ${esc(subTxt)}" filter="url(#regRelief)">
    <path d="${ar.path}" fill="${fill}" stroke="${isSel?'#b89143':isHl?'#b89143':'#1b2d3e'}" stroke-width="${isSel?3.6:isHl?3.2:1.9}" stroke-linejoin="round"/>
    ${pat!=='solid'&&mapLayer==='party'?`<path d="${ar.path}" fill="url(#pat-${pat})" opacity=".28" pointer-events="none"/>`:''}
    ${ar.mountains?`<path d="${ar.mountains}" fill="none" stroke="#1b2d3e" stroke-opacity=".36" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`:''}
    ${hasCrisis?`<g class="crisisPulse" pointer-events="none"><circle cx="${cx}" cy="${cy}" r="18" fill="none" stroke="#b23b3b" stroke-width="2.5" opacity=".8"/><circle cx="${cx}" cy="${cy}" r="9" fill="#b23b3b" stroke="#fffdf7" stroke-width="2"/><text x="${cx}" y="${cy+3.5}" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">!</text></g>`:''}
-   <g pointer-events="none">
-    <rect x="${lx-60}" y="${ly-16}" width="120" height="33" rx="6" fill="#13263ae8" stroke="${isSel?'#e8c384':'#ffffff36'}" stroke-width="${isSel?1.8:1}"/>
-    ${mapLayer==='party'?`<circle cx="${lx-48}" cy="${ly}" r="5" fill="${leadParty.color}" stroke="#fffdf7" stroke-width="1.1"/>`:''}
-    <text x="${mapLayer==='party'?lx+5:lx}" y="${ly-2}" text-anchor="middle" class="mapTitle">${esc(r.short)}</text>
-    <text x="${mapLayer==='party'?lx+5:lx}" y="${ly+12}" text-anchor="middle" class="mapVal">${esc(subTxt)}</text>
-   </g>
   </g>`
  }).join('')
 
@@ -7918,10 +7925,10 @@ function mapView(){
  let specialLayer=''
  if(mapLayer==='diplomacy'){
   const arcs=[
-   {nb:'lydor',d:'M195,248 Q335,195 462,244',lbl:'Gaz & Industrie',lx:328,ly:198},
-   {nb:'valmont',d:'M696,120 Q665,198 608,284',lbl:'Rail & Santé',lx:684,ly:184},
-   {nb:'marea',d:'M1018,286 Q908,325 836,412',lbl:'Port & Fret',lx:934,ly:328},
-   {nb:'severie',d:'M996,554 Q885,548 708,498',lbl:'Frontière Est',lx:864,ly:552}
+   {nb:'lydor',d:'M195,248 Q295,180 462,244',lbl:'Gaz & Industrie',lx:250,ly:190},
+   {nb:'valmont',d:'M718,136 Q682,190 612,282',lbl:'Rail & Santé',lx:710,ly:164},
+   {nb:'marea',d:'M1018,286 Q930,328 836,412',lbl:'Port & Fret',lx:960,ly:334},
+   {nb:'severie',d:'M996,554 Q885,568 708,504',lbl:'Frontière Est',lx:896,ly:572}
   ]
   specialLayer='<g class="flowLayer" pointer-events="none">'+arcs.map(a=>{
    const dip=neighborDiplo(s,a.nb),dm=DIPLO_META[dip.status]||DIPLO_META.neutre
@@ -7948,7 +7955,7 @@ function mapView(){
  // 4c. LOD progressif (révélé quand zoom > 1,3x) : villes secondaires, ports, CHU, sites industriels & chantiers actifs cliquables
  const activeWorks=s.laws.filter(b=>b.work<policies[b.id].lag).slice(0,4).map((b,idx)=>{
   const z=policies[b.id].zones[0]??0,ar=ATLAS_REGIONS[z]
-  return {id:'work_'+b.id,reg:z,x:ar.city2[0]+idx*14,y:ar.city2[1]-12,kind:'work',name:'Chantier : '+policies[b.id].title,desc:'Travaux en cours ('+b.work+'/'+policies[b.id].lag+' trim.)',law:b.id}
+  return {id:'work_'+b.id,reg:z,x:ar.city2[0]+idx*14,y:ar.city2[1]-12,kind:'work',short:policies[b.id].title.slice(0,18),name:'Chantier : '+policies[b.id].title,desc:'Travaux en cours ('+b.work+'/'+policies[b.id].lag+' trim.)',law:b.id}
  })
  const poiNodes=[...ATLAS_POIS,...activeWorks].map(pt=>{
   const glyph=pt.kind==='chu'?'+':pt.kind==='port'?'⚓':pt.kind==='rail'?'═':pt.kind==='work'?'⚒':pt.kind==='agri'?'✿':'●'
@@ -7956,7 +7963,7 @@ function mapView(){
   return `<g class="poiNode" data-a="openPoi ${esc(pt.id)}" data-tip="${esc(pt.name+' · '+pt.desc)}" tabindex="0" role="button" aria-label="${esc(pt.name)}">
    <circle cx="${pt.x}" cy="${pt.y}" r="9.5" fill="${fill}" stroke="#fffdf7" stroke-width="1.8"/>
    <text x="${pt.x}" y="${pt.y+3.5}" text-anchor="middle" fill="#fffdf7" font-size="10" font-weight="700" pointer-events="none">${glyph}</text>
-   <text x="${pt.x}" y="${pt.y+21}" text-anchor="middle" class="poiLabel" pointer-events="none">${esc(pt.name.split(' · ')[0].slice(0,22))}</text>
+   <text x="${pt.x}" y="${pt.y+21}" text-anchor="middle" class="poiLabel" pointer-events="none">${esc(pt.short||pt.name.split(' · ')[0])}</text>
   </g>`
  }).join('')
  const lodLayer=`<g id="atlasLod" class="atlasLod ${atlasZoom>1.3?'visible':''}">${poiNodes}</g>`
@@ -7967,7 +7974,7 @@ function mapView(){
   <svg id="atlasSvg" viewBox="0 0 1200 675" class="map richMap atlasSvg" role="img" aria-label="Atlas géopolitique interactif d’Astrée et de ses quatre voisins">
    ${defs}
    <g id="atlasViewport" transform="${atlasTransform()}">
-    ${sea}${neighborsSvg}${shapes}${geoFeatures}${specialLayer}${lodLayer}
+    ${sea}${neighborsSvg}${shapes}${geoFeatures}${regionBadges.join('')}${specialLayer}${lodLayer}
    </g>
    ${atlasCheckeredFrame()}
   </svg>
@@ -8220,12 +8227,13 @@ function programWorkshopView(){
     <p class="muted">${esc(orig.desc)} <i>${esc(orig.bonus)}</i></p>
     ${atyp?note('<b>Regard de la presse :</b> '+esc(atyp.text)):''}
     <div class="traitList">${tn.traits.map(tr=>{
-     const tTone=tr.value>=65?'good':tr.value>=45?'warn':'bad'
+     const tTone=tr.value>=55?'good':tr.value>=42?'warn':'bad'
+     const tLbl=tr.value>=70?'Fort':tr.value>=55?'Solide':tr.value>=42?'Moyen':'À bâtir'
      const tg=TRAIT_GUIDE[tr.id]||{bonus:tr.desc,how:''}
      return `<div class="traitRow">
       <div class="line" style="border:0;padding:4px 0">
        <span style="display:inline-flex;align-items:center;gap:4px"><b>${esc(tr.label)}</b> ${infoBtn('trait_'+tr.id,'Conseil · '+tr.label)}</span>
-       <span style="display:inline-flex;align-items:center;gap:7px"><span class="semPill is-${tTone}">${tr.value>=65?'Fort':tr.value>=45?'Moyen':'À bâtir'}</span><strong>${tr.value}/100</strong></span>
+       <span style="display:inline-flex;align-items:center;gap:7px"><span class="semPill is-${tTone}">${tLbl}</span><strong>${tr.value}/100</strong></span>
       </div>
       <div class="track"><i style="width:${tr.value}%;--c:var(--sem-${tTone})"></i></div>
       <small class="muted" style="margin-top:3px"><b>Bonus :</b> ${esc(tg.bonus)} <i>Pour progresser : ${esc(tg.how)}</i></small>
@@ -8299,7 +8307,7 @@ function pressStudioView(){
      <p style="margin:0">Choisissez un <b>format</b>, un <b>sujet</b> et un <b>ton</b> pour peser sur l’opinion. Les 3 rédactions publient une revue de presse à chaud juste après.</p>
     </div></div>
     <div class="eyebrow" style="margin-top:10px">1. Format d’intervention ${infoBtn('studio_format','Comparer les 4 formats')}</div>
-    <div class="chipRow chipRail">${STUDIO_FORMATS.map(f=>btn('studioFmt '+f.id,f.label+(f.ap?' · 1\u00a0PA':' · 0\u00a0PA'),'chipBtn '+(studioFormat===f.id?'on':''))).join('')}</div>
+    <div class="chipRow studioFmtRow">${STUDIO_FORMATS.map(f=>btn('studioFmt '+f.id,f.label+(f.ap?' · 1\u00a0PA':' · 0\u00a0PA'),'chipBtn '+(studioFormat===f.id?'on':''))).join('')}</div>
     <small class="muted" style="margin:4px 0 10px">${esc(curFmt.desc)}</small>
     <div class="eyebrow">2. Sujet d’actualité & angle (fond)</div>
     <div class="chipRow chipRail">${themesList.map((th,ti)=>btn('studioTheme '+ti,th.label,'chipBtn '+(studioTheme===ti?'on':''))).join('')}</div>
@@ -8668,7 +8676,7 @@ function chronicleView(s){
 
 const $=q=>document.querySelector(q),root=$('#root'),modal=$('#modal'),helpPop=$('#helpPop'),helpBackdrop=$('#helpBackdrop')
 let s=null,page='home',sub=0,edit=null,options=null,setupStep=1,quizAnswers=[1,1,1,1,1,0],settings={volume:25,sound:false,size:1,reduced:false,fast:false,tips:true}
-let picking=0,guide=0,activeGroup=0,localError='',mapMode='poll',mapLayer='party',mapDisplayMode='map',mapHighlightLaw='',mSearch='',mArea=-1,mTag='',pickerTarget=null,foundDraft=null,feedbackPage='bureau',portraitFilter='all',figureFilter='all',figureView='grid',pressTone='pedagogique',studioFormat='conference',studioTheme=0,studioAngle=0,studioRegion=0,studioRival=-1,simSelected=[],journalCat=0,govSub=0,journalArchiveIdx=0
+let picking=0,guide=0,activeGroup=0,localError='',mapMode='poll',mapLayer='party',mapDisplayMode='map',mapHighlightLaw='',mSearch='',mArea=-1,mTag='',pickerTarget=null,foundDraft=null,feedbackPage='bureau',portraitFilter='all',figureFilter='all',figureView='grid',pressTone='pedagogique',studioFormat='conference',studioTheme=0,studioAngle=0,studioRegion=0,studioRival=-1,simSelected=[],journalCat=0,govSub=0,journalArchiveIdx=0,pendingChallenge=null,quickSearchQuery=''
 
 let seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]||1
 const icons={
@@ -8781,12 +8789,18 @@ function dynamicHelpContent(key){
  return {...h,example}
 }
 
-function toolsUI(home=false){return `<div class="tools">${btn('toggleSound',ic(settings.sound?'volOn':'volOff'),'icon '+(settings.sound?'soundOn':''))}${home?'':iconBtn('saves','save','Sauvegardes')}${iconBtn('help','help','Aide de jeu')}${iconBtn('settings','settings','Réglages')}</div>`}
+function toolsUI(home=false){return `<div class="tools">${home?'':iconBtn('openSearch','search','Recherche rapide (⌘K)')}${btn('toggleSound',ic(settings.sound?'volOn':'volOff'),'icon '+(settings.sound?'soundOn ':'')+(home?'':'hideMobTool'))}${home?'':iconBtn('saves','save','Sauvegardes')}${iconBtn('help','help','Encyclopédie & Conseiller')}${iconBtn('settings','settings','Réglages')}</div>`}
 function homeScreen(){
+ const chalBox=pendingChallenge?`<div class="challengeBanner">
+  <div class="eyebrow">Défi partagé détecté · Graine #${pendingChallenge.seed}</div>
+  <p><b>${esc(profiles[pendingChallenge.party]?.name||'Parti')}</b> · Format ${esc(modes[pendingChallenge.mode]||'Mandat')} (${esc(DIFFS[diffKey(pendingChallenge.diff)].name)})</p>
+  ${actionsBar(btn('acceptChallenge',ic('play')+'Relever ce défi','primary'),btn('dismissChallenge','Ignorer','soft'))}
+ </div>`:''
  return `<div class="home"><div class="homeTop">${toolsUI(true)}</div><div class="titleblock">
  <div class="seal"><span></span>${crest(83)}<span></span></div>
  <h1>République</h1>
  <div class="motto">Stratégie politique</div>
+ ${chalBox}
  <div class="menu">${s
   ?btn('resume',ic('play')+'Reprendre la partie','primary large')+'<div class="resumeMeta">'+esc(you().name)+' · '+date(s.t)+'</div>'+btn('quickStart',ic('star')+'Partie rapide','paper large')+btn('setup',ic('plus')+'Configurer une partie','paper large')
   :btn('quickStart',ic('play')+'Jouer maintenant','primary large')+btn('setup',ic('plus')+'Configurer ma partie','paper large')}
@@ -9558,7 +9572,10 @@ function effectWords(p,b){
 
 function supportTable(v){
  return `<div class="totals"><b>${v.yes} pour</b><b>${v.no} contre</b><b>${v.abstain} abst.</b></div>
- ${s.parties.filter(p=>p.seats>0).map(p=>`<details class="voteRow"><summary>${partyName(p.id,true)} · ${p.seats} <span>${choices[v.ballots[p.id]]}</span></summary><p>${esc(v.reasons[p.id]||'Vote du groupe')}${v.rebels?.[p.id]?' · '+v.rebels[p.id]+' dissidents s’abstiennent.':''}</p>${p.id!==s.me?trustGauge(p.id,true):''}</details>`).join('')}`
+ ${s.parties.filter(p=>p.seats>0).map(p=>{
+  const ch=v.ballots[p.id],pillCls=ch===0?'is-good':ch===1?'is-bad':'is-muted'
+  return `<details class="voteRow"><summary><span>${partyName(p.id,true)} · ${p.seats}\u00a0sièges</span><span class="semPill ${pillCls}">${choices[ch]}</span></summary><p>${esc(v.reasons[p.id]||'Vote du groupe')}${v.rebels?.[p.id]?' · '+v.rebels[p.id]+' dissidents s’abstiennent.':''}</p>${p.id!==s.me?trustGauge(p.id,true):''}</details>`
+ }).join('')}`
 }
 
 function tabs(list){
@@ -9671,7 +9688,15 @@ function bars(values,seatsArr=null,snap=null){
  }).join('')+'</div>'
 }
 function regionTable(r){
- return '<details><summary>Votre score par région</summary>'+REGION_DATA.map((reg,i)=>row(reg.name,pct(r.regional[i][s.me]||0))).join('')+'</details>'
+ const p=you()
+ const maxV=Math.max(25,...REGION_DATA.map((_,i)=>r.regional[i]?.[s.me]||0))
+ return `<div class="eyebrow" style="margin:10px 0 6px">Votre score par région (cliquez pour ouvrir l’Atlas)</div>`+REGION_DATA.map((reg,i)=>{
+  const val=r.regional[i]?.[s.me]||0
+  return `<div class="semBarRow" style="margin:5px 0">
+   <div class="semBarHead"><span><b>${esc(reg.name)}</b></span><span style="display:inline-flex;align-items:center;gap:8px"><strong>${pct(val)}</strong>${btn('jumpRegion '+i,'Atlas →','text tinyLink')}</span></div>
+   <div class="semTrack"><i style="width:${Math.round(limit(val/maxV*100,8,100))}%;background:${esc(p.color)}"></i></div>
+  </div>`
+ }).join('')
 }
 function spark(key,quietFirst=false){
  const vs=s.history.map(t=>key==='pct'?(t.pct[s.me]??0):t[key])
@@ -9842,7 +9867,9 @@ function coulissesView(){
    panel('Corps intermédiaires & Société civile (5)',`
     <p style="margin-top:0">Consultez les 5 organisations avant une réforme sensible pour prévenir les mobilisations et grèves (1\u00a0PA → humeur +16, tension apaisée).</p>
     <div class="legend">${socialHtml}</div>
-   `,'Syndicats, patronat, maires, hôpitaux & agriculture','','corps_intermediaires'),
+   `,'Syndicats, patronat, maires, hôpitaux & agriculture','','corps_intermediaires')
+  ),
+  stack(
    panel('Accords de coulisses (Pactes secrets)',`
     <p style="margin-top:0">Négociez discrètement un soutien parlementaire contre une concession locale ciblée (<b>+10 utilité</b> sur votre prochain scrutin · <b>1\u00a0PA · 0,6\u00a0M\u00a0C</b>).</p>
     ${note('<b>Risque de fuite réel :</b> tout pacte secret peut être révélé par <i>Le Courrier d’Astrée</i> dans <b>1 à 3 trimestres</b>, déclenchant une crise médiatique jouable.',true)}
@@ -9853,9 +9880,7 @@ function coulissesView(){
       ${hasActive?chip('Pacte discret actif pour le prochain vote','yes'):a?pa('makeSecretPact '+q.id,'Sceller un pacte discret · 0,6\u00a0M\u00a0C',1,'soft wide',campaignError(.6)):note('Disponible en phase d’action.')}
      </div>`
     }).join('')||'<p class="muted">Aucun autre groupe siégeant.</p>'}</div>
-   `,'Diplomatie parlementaire confidentielle','','trust')
-  ),
-  stack(
+   `,'Diplomatie parlementaire confidentielle','','trust'),
    panel('Pactes conclus ('+pacts.length+')',pacts.length?pacts.map(pk=>`<div class="item"><div><b>${esc(pk.partyName)} (${esc(pk.partyTag)})</b><small>${date(pk.t)} · ${esc(pk.concession)}</small></div>${pk.leaked?chip('Révélé !','no'):pk.used?chip('Consommé','yes'):chip('Actif · secret','warn')}</div>`).join(''):'<p class="muted">Aucun accord de coulisses conclu pour le moment.</p>','Suivi & fuites potentielles'),
    panel('Affaires & scandales ('+scHist.length+')',scHist.length?scHist.map(sc=>`<div class="item"><div><b>${esc(sc.title)}</b><small>${date(sc.t)} · ${esc(sc.role)}</small></div>${sc.leaked?chip('Éclaté au grand jour','no'):sc.covered?chip('Couvert · risque actif','warn'):chip('Sanctionné','yes')}</div>`).join(''):'<p class="muted">Aucune affaire sensible enregistrée jusqu’ici.</p>','Mémoire médiatique et intégrité')
   )
@@ -10287,26 +10312,37 @@ function newsList(items){
  return items.map(n=>`<article>${small(date(n.t)+' · '+n.type)}<h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></article>`).join('')||'Aucune publication.'
 }
 function journal(){
+ ensureV5(s)
  const ls=[['Tout',''],['Accords','accord'],['Textes','loi'],['Votes','vote'],['Élections','élection'],['Société','société'],['Partis','parti'],['Pays','pays']]
  const catKey=ls[journalCat]?.[1]||''
- const fp=frontPageHeadline(s)
+ const archives=s.v5.frontPages||[]
+ const curFp=frontPageHeadline(s)
+ const shownFp=journalArchiveIdx>0&&archives[journalArchiveIdx]?{...archives[journalArchiveIdx],subNews:curFp.subNews}:curFp
+ const shownT=journalArchiveIdx>0&&archives[journalArchiveIdx]?archives[journalArchiveIdx].t:s.t
+ const archiveBar=archives.length>1?`<div class="chipRow chipRail" style="margin-bottom:10px"><span class="eyebrow" style="align-self:center;margin-right:4px">Archives des Unes :</span>${archives.slice(0,8).map((ed,idx)=>btn('journalArchive '+idx,(idx===0?'Actuelle · ':'')+date(ed.t),'chipBtn '+(journalArchiveIdx===idx?'on':''))).join('')}</div>`:''
+ const activeTreaties=TREATIES_V5.filter(tr=>s.v5.treaties?.[tr.id]?.active).map(tr=>tr.title)
+ const recentDecrees=(s.v5.decrees||[]).slice(0,2).map(d=>d.title+' ('+(d.status==='evaluee'?'évaluée':d.status==='montee'?'en cours':'décrets')+')')
  const frontPage=!journalCat?`<div class="frontPage">
-  <div class="fpMasthead"><span>RÉPUBLIQUE D’ASTRÉE · ÉDITION DU ${date(s.t).toUpperCase()}</span><span>N° ${s.t+101}</span></div>
+  <div class="fpMasthead"><span>RÉPUBLIQUE D’ASTRÉE · ÉDITION DU ${date(shownT).toUpperCase()}</span><span>N° ${shownT+101}</span></div>
   <div class="fpGrid">
    <div class="fpMain">
-    ${small(fp.kicker)}
-    <h2>${esc(fp.title)}</h2>
-    <p class="fpLead">${esc(fp.lead)}</p>
+    ${small(shownFp.kicker)}
+    <h2>${esc(shownFp.title)}</h2>
+    <p class="fpLead">${esc(shownFp.lead)}</p>
     <div class="fpByline">${portraitSvg('fig_courrier',{size:38,accent:'#b89143',label:'Élodie Chassagne'})}<span><b>Élodie Chassagne</b> · Rédactrice en chef</span></div>
    </div>
    <div class="fpSide">
-    ${themeVignetteSvg(fp.theme,220,136)}
-    <div class="fpBriefs"><div class="eyebrow">En bref ce trimestre</div>${fp.subNews.map(n=>`<p><b>${esc(n.title)}</b> — ${esc(n.body.slice(0,95))}${n.body.length>95?'…':''}</p>`).join('')}</div>
+    ${themeVignetteSvg(shownFp.theme,220,136)}
+    <div class="fpBriefs"><div class="eyebrow">Journal officiel & Traités</div>
+     ${recentDecrees.length?`<p><b>Décrets :</b> ${esc(recentDecrees.join(' · '))}</p>`:''}
+     ${activeTreaties.length?`<p><b>Traités actifs :</b> ${esc(activeTreaties.slice(0,2).join(' · '))}</p>`:''}
+     ${(shownFp.subNews||[]).slice(0,2).map(n=>`<p><b>${esc(n.title)}</b> — ${esc(n.body.slice(0,88))}${n.body.length>88?'…':''}</p>`).join('')}
+    </div>
    </div>
   </div>
  </div>`:''
  const catBar=`<div class="chipRow chipRail" style="margin-bottom:12px">${ls.map(([lbl],idx)=>btn('journalCat '+idx,lbl,'chipBtn '+(journalCat===idx?'on':''))).join('')}</div>`
- return `<section class="gazette"><h1>Le Courrier d’Astrée</h1>${catBar}${frontPage}${newsList(s.news.filter(n=>!catKey||n.type===catKey))}</section>`
+ return `<section class="gazette"><h1>Le Courrier d’Astrée</h1>${archiveBar}${catBar}${frontPage}${newsList(s.news.filter(n=>!catKey||n.type===catKey))}</section>`
 }
 function climateDisplay(){
  return '<p>La conjoncture et les débats de société déplacent les attentes des électeurs. Chaque groupe conserve aussi ses préférences.</p>'+s.climate.map((v,j)=>row(axes[j].join(' / '),Math.abs(v)<.45?'Partagé':(Math.abs(v)>1.65?'Fort · ':'')+axes[j][v>0?1:0])).join('')
@@ -10320,7 +10356,12 @@ function storeLocal(k,obj){
  try{localStorage.setItem(key+k,JSON.stringify(obj));return true}
  catch{localError='Stockage local indisponible ou plein. Exportez votre partie dans Sauvegardes.';return false}
 }
-function save(k='auto',name='Automatique'){return s&&storeLocal(k,{name,party:you().name,t:s.t,phase:s.phase,data:pack(s)})}
+function save(k='auto',name='Automatique'){
+ if(!s)return false
+ const p=you()
+ const savedAt=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})
+ return storeLocal(k,{name,party:p.name,tag:p.tag,color:p.color,portraitId:partyPortraitId(s,s.me),t:s.t,phase:s.phase,savedAt,data:pack(s)})
+}
 function notify(text){
  const t=$('#toast');if(!t)return;t.textContent=text;t.classList.add('show');clearTimeout(notifyTimer);notifyTimer=setTimeout(()=>t.classList.remove('show'),3800)
 }
@@ -10409,7 +10450,8 @@ function shareModal(){
   <div class="shareCardWrap"><canvas id="bilanCanvas" class="bilanCanvas" width="1200" height="630" role="img" aria-label="Carte de bilan de ${esc(d.party)}"></canvas></div>
   ${actionsBar(
    btn('downloadCard',ic('download')+'Télécharger l’image (PNG)','primary'),
-   btn('shareSummary',ic('share')+'Partager / Copier le résumé','paper')
+   btn('shareSummary',ic('share')+'Partager / Copier le résumé','paper'),
+   btn('copyChallengeLink',ic('star')+'Copier le lien du défi (?seed=)','soft')
   )}
   <details><summary>Voir le résumé texte et la graine (#${d.seed})</summary><pre class="sharePre">${esc(text)}</pre></details>
  `,true)
@@ -10456,15 +10498,47 @@ function doDownloadCard(){
 }
 function savesScreen(){
  const v1Slots=['auto','a','b','c'].map((k,j)=>{const a=load(k,legacyKey);return a?{k,j,a}:null}).filter(Boolean)
- show('Sauvegardes',`<p>Le jeu fonctionne 100 % dans votre navigateur (sans compte requis). Les sauvegardes locales dépendent de cet appareil ; exportez un fichier JSON pour transférer une partie.</p>
+ show('Sauvegardes & Défi entre amis',`<p>Vos parties restent stockées localement dans votre navigateur (sans compte requis). Exportez un fichier JSON pour transférer une partie, ou copiez un lien de défi sur la même graine.</p>
+ ${s?actionsBar(btn('copyChallengeLink',ic('star')+'Copier le lien du défi (#'+s.config.seed+')','paper wide')):''}
  ${s?input('saveName','Nom de la sauvegarde',you().tag+' · '+date(s.t)):''}
  ${slots.map((k,j)=>{
   const a=load(k)
-  return `<div class="item"><div><b>${['Automatique','Emplacement I','Emplacement II','Emplacement III','Partie précédente'][j]} · ${esc(a?.name||'Libre')}</b>${a?`<small>${esc(a.party)} · ${date(a.t)} · ${esc(a.phase)}</small>`:''}</div>${actionsBar(a?btn('load '+k,'Charger'):'',s&&j>0&&j<4?btn('save '+k,a?'Remplacer':'Enregistrer','primary'):'')}</div>`
+  return `<div class="item"><div class="partyHero" style="margin:0">${a?.portraitId?portraitSvg(a.portraitId,{size:38,accent:a.color||'#13263a',label:a.party}):''}<div><b>${['Automatique','Emplacement I','Emplacement II','Emplacement III','Partie précédente'][j]} · ${esc(a?.name||'Libre')}</b>${a?`<small>${esc(a.party)} · ${date(a.t)} · ${esc(a.phase)}${a.savedAt?' · '+esc(a.savedAt):''}</small>`:''}</div></div>${actionsBar(a?btn('load '+k,'Charger'):'',s&&j>0&&j<4?btn('save '+k,a?'Remplacer':'Enregistrer','primary'):'')}</div>`
  }).join('')}
- ${v1Slots.length?`<details><summary>Anciennes sauvegardes V1 détectées (${v1Slots.length}) · migration sans écrasement</summary>${v1Slots.map(({k,a})=>`<div class="item"><div><b>V1 · ${esc(a.name||k)}</b><small>${esc(a.party)} · ${date(a.t)} · ${esc(a.phase)}</small></div>${btn('loadV1 '+k,'Migrer vers V2','soft')}</div>`).join('')}</details>`:''}
- ${actionsBar(s?btn('export','Exporter en JSON','primary'):'',btn('import','Importer un fichier JSON (V1 ou V2)'))}<input type="file" id="importer" hidden accept=".json,application/json">
- ${localError?note(localError,true):''}`)
+ ${v1Slots.length?`<details><summary>Anciennes sauvegardes V1 détectées (${v1Slots.length}) · migration sans écrasement</summary>${v1Slots.map(({k,a})=>`<div class="item"><div><b>V1 · ${esc(a.name||k)}</b><small>${esc(a.party)} · ${date(a.t)} · ${esc(a.phase)}</small></div>${btn('loadV1 '+k,'Migrer vers V5','soft')}</div>`).join('')}</details>`:''}
+ ${actionsBar(s?btn('export','Exporter en JSON','primary'):'',btn('import','Importer un fichier JSON (V1–V5)'))}<input type="file" id="importer" hidden accept=".json,application/json">
+ ${localError?note(localError,true):''}`,true)
+}
+async function doCopyChallengeLink(){
+ if(!s)return
+ const base=(typeof window!=='undefined'&&window.__REPUBLIQUE_URL__)||'https://republique-kappa.vercel.app'
+ const url=`${base}/?seed=${s.config.seed}&party=${s.me}&mode=${s.mode}&diff=${diffKey(s.diff)}`
+ try{await navigator.clipboard.writeText(url);notify('Lien du défi copié ! Partagez-le à vos amis.')}
+ catch{const ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();notify('Lien du défi copié !')}
+}
+function quickSearchModal(){
+ if(!s)return
+ popup='quickSearch'
+ const q=normText(quickSearchQuery)
+ const items=[]
+ // 110 mesures
+ for(const p of Object.values(policies))items.push({cat:'Loi',title:p.title,sub:areas[p.area]+' · '+fmtBudgetImpact(p.cost),hay:p.title+' '+p.desc+' '+areas[p.area]+' '+p.tags.join(' '),act:'law '+p.id})
+ // 6 régions + 10 villes/POI + 4 voisins
+ REGION_DATA.forEach((r,j)=>items.push({cat:'Région',title:r.name,sub:r.summary,hay:r.name+' '+r.summary+' '+r.cities.map(c=>c.name).join(' '),act:'jumpRegion '+j}))
+ ATLAS_POIS.forEach(pt=>items.push({cat:'Site',title:pt.name,sub:pt.desc,hay:pt.name+' '+pt.desc,act:'openPoi '+pt.id}))
+ NEIGHBORS.forEach(nb=>items.push({cat:'Voisin',title:nb.name,sub:nb.relation,hay:nb.name+' '+nb.party+' '+nb.relation,act:'pickNeighbor '+nb.id}))
+ // 7 ministres + 22 personnalités + 5 corps intermédiaires + 12 sujets médias
+ ensureV5(s)
+ s.v5.ministers.forEach(m=>items.push({cat:'Ministre',title:m.name+' · '+m.holder,sub:s.parties[m.partyId]?.name||'',hay:m.name+' '+m.holder,act:'page pouvoir 2'}))
+ allFigures(s).forEach(f=>items.push({cat:'Personnalité',title:f.name,sub:f.role,hay:f.name+' '+f.role+' '+f.bio,act:f.isParty?'relDetails '+f.partyId:'openFigure '+f.id}))
+ SOCIAL_GROUPS_V5.forEach(sg=>items.push({cat:'Société civile',title:sg.name,sub:sg.leader+' · '+sg.desc,hay:sg.name+' '+sg.leader+' '+sg.desc,act:'page pouvoir 4'}))
+ AGORA_THEMES.forEach((th,ti)=>items.push({cat:'Médias',title:th.label,sub:'Studio Médias & L’Agora',hay:th.label+' '+th.angles.map(a=>a.label).join(' '),act:'jumpMediaTheme '+ti}))
+
+ const hits=q?items.filter(it=>normText(it.hay).includes(q)).slice(0,22):items.filter(it=>['Région','Voisin','Ministre','Société civile'].includes(it.cat)).slice(0,14)
+ show('Recherche globale rapide (⌘K)',`
+  <label class="searchField" style="margin-bottom:10px">${ic('search',17)}<input type="search" data-k="quickSearch" value="${esc(quickSearchQuery)}" placeholder="Chercher une loi, région, ville, voisin, ministre, personnalité, syndicat, thème média…" aria-label="Recherche globale"></label>
+  <div class="encyList">${hits.map(it=>`<button type="button" class="pick" style="min-height:48px;margin-bottom:6px" data-a="quickJump ${esc(it.act)}"><span><span class="chip">${esc(it.cat)}</span> <b>${esc(it.title)}</b><small>${esc(it.sub)}</small></span><strong>→</strong></button>`).join('')||'<p class="muted">Aucun résultat pour « '+esc(quickSearchQuery)+' ».</p>'}</div>
+ `,true)
 }
 function restore(source){
  const fresh=unpack(source)
@@ -10998,6 +11072,18 @@ function click(a,trigger=null){
  case 'mapLayer':mapLayer=v;render(false);break
  case 'mapDisplay':mapDisplayMode=v;render(false);break
  case 'openShare':shareModal();break
+ case 'copyChallengeLink':doCopyChallengeLink();break
+ case 'openSearch':quickSearchQuery='';quickSearchModal();$('#modal [data-k="quickSearch"]')?.focus({preventScroll:true});break
+ case 'quickJump':{const rest=a.slice('quickJump '.length);close();click(rest);break}
+ case 'jumpMediaTheme':studioTheme=j;studioAngle=0;goto('medias',0);break
+ case 'journalArchive':journalArchiveIdx=j;render(false);break
+ case 'acceptChallenge':{
+  if(!pendingChallenge)break
+  const ch=pendingChallenge;pendingChallenge=null
+  const fresh=create({...defaults,seed:ch.seed,scenario:-1,mode:ch.mode,diff:ch.diff,me:ch.party,custom:clone(profiles[ch.party]||profiles[0])})
+  if(s)save('prev','Partie précédente')
+  s=fresh;save();goto('bureau');notify('Défi #'+ch.seed+' lancé !');break}
+ case 'dismissChallenge':pendingChallenge=null;render(false);break
  case 'downloadCard':doDownloadCard();break
  case 'shareSummary':doShareSummary();break
  case 'toggleAdvisor':dispatch('toggleAdvisor',null,true);break
@@ -11076,6 +11162,7 @@ document.addEventListener('mouseout',e=>{
  if(e.target.closest?.('[data-tip]')){const box=$('#atlasTip');if(box)box.hidden=true}
 })
 document.addEventListener('keydown',e=>{
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&s){e.preventDefault();quickSearchQuery='';quickSearchModal();$('#modal [data-k="quickSearch"]')?.focus({preventScroll:true});return}
  if(e.key==='Escape'&&helpPop&&!helpPop.hidden){e.preventDefault();closeInfo();return}
  if((e.key==='Enter'||e.key===' ')&&e.target?.matches?.('.mapReg[data-a], .mapNeighbor[data-a], .ringNode[data-a], .chamber circle[data-a]')){
   e.preventDefault();try{click(e.target.dataset.a,e.target)}catch(err){reportError(err)}
@@ -11097,6 +11184,14 @@ document.addEventListener('input',e=>{
   const pos=el.selectionStart
   help()
   const inp=document.querySelector('#modal [data-k="helpSearch"]')
+  if(inp){inp.focus({preventScroll:true});try{inp.setSelectionRange(pos,pos)}catch{}}
+  return
+ }
+ if(k==='quickSearch'){
+  quickSearchQuery=el.value
+  const pos=el.selectionStart
+  quickSearchModal()
+  const inp=document.querySelector('#modal [data-k="quickSearch"]')
   if(inp){inp.focus({preventScroll:true});try{inp.setSelectionRange(pos,pos)}catch{}}
   return
  }
@@ -11157,6 +11252,14 @@ document.addEventListener('change',async e=>{
  }catch(err){reportError(err)}
 })
 settings={...settings,...load('settings')}
+try{
+ const params=typeof location!=='undefined'?new URLSearchParams(location.search):null
+ const sd=params?Number(params.get('seed')):0
+ if(int(sd,1,4294967295)){
+  const pt=Number(params.get('party')??0),md=Number(params.get('mode')??2),df=params.get('diff')||'standard'
+  pendingChallenge={seed:sd,party:int(pt,0,profiles.length-1)?pt:0,mode:int(md,0,4)?md:2,diff:diffKey(df)}
+ }
+}catch{}
 try{const current=load('auto');if(current)s=unpack(current.data)}catch{localError='La sauvegarde automatique est incompatible. Les autres emplacements restent disponibles.'}
 render()
 

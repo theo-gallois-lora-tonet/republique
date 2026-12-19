@@ -498,7 +498,7 @@ function pressStudioCmd(s,payload){
  ]
  s.press.lastReview={t:s.t,format:fmtSpec.label,tone:tone.label,theme:theme.label,quote,credGain,popGain,wear:wear>=2,items:review}
  log(s,fmtSpec.label+' · '+me.tag,quote+(wear>=2?' (Usure thématique constatée.)':''),'parti')
- setFeedback(s,fmtSpec.label+' ('+tone.label+')','Immédiat : crédibilité '+signed(credGain)+', popularité '+signed(popGain)+(formatId==='terrain'?', ancrage '+REGION_DATA[reg].short+' +2,4':'')+'.','À suivre : consultez la revue de presse à chaud et les réactions des partis sur L’Agora.','Mon parti → Studio Médias & L’Agora')
+ setFeedback(s,fmtSpec.label+' ('+tone.label+')','Immédiat : crédibilité '+signed(credGain)+', popularité '+signed(popGain)+(formatId==='terrain'?', ancrage '+REGION_DATA[reg].short+' +2,4':'')+'.','À suivre : consultez la revue de presse à chaud et les réactions des partis sur L’Agora.','Médias → Studio Médias & L’Agora')
 }
 
 // La Une du Courrier d'Astrée — synthèse éditoriale du trimestre avec vignette SVG thématique
@@ -555,7 +555,7 @@ function advisorAdvice(s){
   return {step:'Priorité du trimestre',text:'Ouvrez le dossier « '+events.find(e=>e.id===s.crisis.id)?.title+' » : la fiche détaille votre compétence réelle et le risque en cas d’inaction.'}
  }
  if(p.ap>=2&&p.seats>0&&!s.queue.some(b=>b.actor===s.me)){
-  return {step:'Initiative législative',text:'Il vous reste '+p.ap+' PA : explorez les 54 mesures au Parlement (gratuit) et déposez un texte aligné avec vos trois piliers.'}
+  return {step:'Initiative législative',text:'Il vous reste '+p.ap+' PA : explorez les 110 mesures dans Pouvoir → Lois & Mesures (gratuit) et déposez un texte aligné avec vos trois piliers.'}
  }
  if(p.ap===0){
   return {step:'Prêt pour la clôture',text:'Tous vos PA sont engagés. Vous pouvez encore répondre gratuitement à une sollicitation presse ou clore le trimestre pour passer aux votes.'}

@@ -10,10 +10,10 @@ const ATLAS_REGIONS=[
   path:'M458,150 C490,136 530,114 562,130 C586,142 590,164 616,162 C644,160 658,162 674,198 C684,220 698,236 692,262 C686,284 662,298 654,324 C644,352 666,374 656,396 C644,414 612,402 590,394 C568,384 544,394 522,384 C502,374 494,354 472,340 C452,326 436,304 446,274 C454,250 470,234 452,212 C436,192 436,162 458,150 Z',
   label:[610,198],capital:[600,294],city2:[534,352],baron:'fig_valroyal',
   mountains:''},
- // 1 · Bassin du Nord (nord-ouest ardoise #a9bcc9 — sidérurgie, Bréval & Charlerive)
+  // 1 · Bassin du Nord (nord-ouest ardoise #a9bcc9 — sidérurgie, Bréval & Charlerive)
  {id:1,pastel:'#a9bcc9',
   path:'M324,132 C352,102 390,104 424,126 C442,138 452,144 458,150 C436,162 436,192 452,212 C470,234 454,250 446,274 C436,304 452,326 438,334 C412,346 392,322 368,312 C344,302 322,326 296,312 C282,296 296,268 274,252 C252,236 254,210 272,190 C288,172 284,142 308,136 Z',
-  label:[356,220],capital:[470,248],city2:[336,178],baron:'fig_nord',
+  label:[352,240],capital:[470,248],city2:[336,178],baron:'fig_nord',
   mountains:'M336,184 L350,172 L364,184 M348,184 L360,175 L370,184 M290,254 L308,236 L326,254 M314,264 L334,244 L354,264 M342,276 L356,262 L370,276'},
  // 2 · Côte d'Azurine (sud-centre prune #c3a5bb — Port-Azurine, littoral & estuaire)
  {id:2,pastel:'#c3a5bb',
@@ -33,22 +33,22 @@ const ATLAS_REGIONS=[
  // 5 · Val des Sources (sud-est sarcelle #9ac2be — innovation, batteries, péninsule)
  {id:5,pastel:'#9ac2be',
   path:'M710,432 C728,414 742,392 766,386 C794,378 812,352 840,342 C864,332 882,326 892,306 C904,330 924,354 934,378 C948,410 950,438 930,466 C912,492 908,522 894,548 C880,572 864,598 838,608 C818,610 806,590 810,564 C814,544 794,536 782,522 C768,504 744,508 724,502 C732,478 724,454 710,432 Z',
-  label:[832,464],capital:[824,424],city2:[862,534],baron:'fig_azurine',
+  label:[832,492],capital:[824,424],city2:[862,534],baron:'fig_azurine',
   mountains:'M862,482 L878,464 L894,482 M832,528 L850,506 L868,528 M856,544 L874,522 L892,544'}
 ]
 
 // Points d'intérêt secondaires révélés au zoom > 1,3x (LOD progressif — tous cliquables)
 const ATLAS_POIS=[
- {id:'poi_sainteclaire',reg:0,x:542,y:246,kind:'chu',name:'CHU & Campus Sainte-Claire',desc:'Pôle hospitalo-universitaire et recherche biomédicale de Grand-Val.',law:'hopital'},
- {id:'poi_valois_hub',reg:0,x:632,y:268,kind:'rail',name:'Nœud ferroviaire Valois',desc:'Plaque tournante des liaisons Nord–Capitale–Azurine.',law:'rail'},
- {id:'poi_charlerive',reg:1,x:388,y:176,kind:'indus',name:'Zone chimie & fret Charlerive',desc:'Logistique fluviale et chimie industrielle du Bassin du Nord.',law:'former'},
- {id:'poi_terminal',reg:2,x:648,y:524,kind:'port',name:'Terminal méthanier d’Azurine',desc:'Interface maritime stratégique pour diversifier les importations de gaz.',law:'diversifier'},
- {id:'poi_sabledor',reg:2,x:556,y:514,kind:'city',name:'Sable-d’Or (Littoral)',desc:'Station côtière à forte activité saisonnière et tension locative.',law:'temps'},
- {id:'poi_montclair',reg:3,x:346,y:372,kind:'agri',name:'Montclair · Bassin céréalier',desc:'Plateforme agroalimentaire et gestion des canaux d’irrigation.',law:'recoltes'},
- {id:'poi_rochefort',reg:4,x:768,y:244,kind:'chu',name:'Hôpital de Rochefort-Haut',desc:'Établissement pivot des Hautes-Terres face aux déserts médicaux.',law:'soins'},
- {id:'poi_belval',reg:4,x:844,y:308,kind:'city',name:'Forêts & vallée de Belval',desc:'Territoire rural demandeur de fibre, transports et soins de proximité.',law:'fibre'},
- {id:'poi_fontaine',reg:5,x:828,y:418,kind:'indus',name:'Fontaine-les-Arts · Labo batteries',desc:'Campus d’innovation énergétique et stockage électrique du Val des Sources.',law:'labo'},
- {id:'poi_sources_port',reg:5,x:878,y:532,kind:'port',name:'Avant-port des Sources',desc:'Point de passage maritime vers Maréa et la frontière sud-est.',law:'missions'}
+ {id:'poi_sainteclaire',reg:0,x:542,y:246,kind:'chu',short:'CHU Sainte-Claire',name:'CHU & Campus Sainte-Claire',desc:'Pôle hospitalo-universitaire et recherche biomédicale de Grand-Val.',law:'hopital'},
+ {id:'poi_valois_hub',reg:0,x:632,y:268,kind:'rail',short:'Nœud Valois',name:'Nœud ferroviaire Valois',desc:'Plaque tournante des liaisons Nord–Capitale–Azurine.',law:'rail'},
+ {id:'poi_charlerive',reg:1,x:388,y:176,kind:'indus',short:'Chimie Charlerive',name:'Zone chimie & fret Charlerive',desc:'Logistique fluviale et chimie industrielle du Bassin du Nord.',law:'former'},
+ {id:'poi_terminal',reg:2,x:648,y:524,kind:'port',short:'Terminal Azurine',name:'Terminal méthanier d’Azurine',desc:'Interface maritime stratégique pour diversifier les importations de gaz.',law:'diversifier'},
+ {id:'poi_sabledor',reg:2,x:556,y:514,kind:'city',short:'Sable-d’Or',name:'Sable-d’Or (Littoral)',desc:'Station côtière à forte activité saisonnière et tension locative.',law:'temps'},
+ {id:'poi_montclair',reg:3,x:346,y:372,kind:'agri',short:'Montclair',name:'Montclair · Bassin céréalier',desc:'Plateforme agroalimentaire et gestion des canaux d’irrigation.',law:'recoltes'},
+ {id:'poi_rochefort',reg:4,x:768,y:244,kind:'chu',short:'Hôpital Rochefort',name:'Hôpital de Rochefort-Haut',desc:'Établissement pivot des Hautes-Terres face aux déserts médicaux.',law:'soins'},
+ {id:'poi_belval',reg:4,x:844,y:308,kind:'city',short:'Vallée de Belval',name:'Forêts & vallée de Belval',desc:'Territoire rural demandeur de fibre, transports et soins de proximité.',law:'fibre'},
+ {id:'poi_fontaine',reg:5,x:828,y:418,kind:'indus',short:'Fontaine-les-Arts',name:'Fontaine-les-Arts · Labo batteries',desc:'Campus d’innovation énergétique et stockage électrique du Val des Sources.',law:'labo'},
+ {id:'poi_sources_port',reg:5,x:878,y:532,kind:'port',short:'Port des Sources',name:'Avant-port des Sources',desc:'Point de passage maritime vers Maréa et la frontière sud-est.',law:'missions'}
 ]
 
 // Couches cartographiques principales (table cartographique V5)
@@ -219,7 +219,9 @@ function mapView(){
   </g>`
  }).join('')
 
- // 3. 6 régions organiques d'Astrée
+ // 3. 6 régions organiques d'Astrée (surfaces + badges rendus AU-DESSUS des corridors pour zéro chevauchement)
+ const diploRoles=['Cœur national','Axe Lydor','Façade sud','Terres ouest','Axe Valmont','Frontière Est']
+ const regionBadges=[]
  const shapes=ATLAS_REGIONS.map(ar=>{
   const j=ar.id,r=REGION_DATA[j],st=regionStats(s,j)
   const scores=source.regional[j]||[]
@@ -237,7 +239,7 @@ function mapView(){
    fill=mapMode==='election'&&s.lastElection?`color-mix(in srgb, ${leadParty.color} ${Math.min(68,mixPct+14)}%, ${ar.pastel})`:`color-mix(in srgb, ${leadParty.color} ${mixPct}%, ${ar.pastel})`
    pat=leadParty.pattern||'solid'
   }else if(mapLayer==='diplomacy'){
-   fill=ar.pastel;subTxt=r.short
+   fill=ar.pastel;subTxt=diploRoles[j]||'Territoire'
   }else{
    const lf=layerFill(mapLayer,st,j);fill=lf.fill;subTxt=lf.txt
   }
@@ -248,17 +250,18 @@ function mapView(){
   const [lx,ly]=ar.label,[cx,cy]=ar.capital
   const tip=`${r.name} · ${subTxt} · Chôm. ${pct(st.unemployment)}${hasCrisis?' · Crise active !':''}`
 
+  regionBadges.push(`<g pointer-events="none">
+    <rect x="${lx-60}" y="${ly-16}" width="120" height="33" rx="6" fill="#13263af0" stroke="${isSel?'#e8c384':'#ffffff36'}" stroke-width="${isSel?1.8:1}"/>
+    ${mapLayer==='party'?`<circle cx="${lx-48}" cy="${ly}" r="5" fill="${leadParty.color}" stroke="#fffdf7" stroke-width="1.1"/>`:''}
+    <text x="${mapLayer==='party'?lx+5:lx}" y="${ly-2}" text-anchor="middle" class="mapTitle">${esc(r.short)}</text>
+    <text x="${mapLayer==='party'?lx+5:lx}" y="${ly+12}" text-anchor="middle" class="mapVal">${esc(subTxt)}</text>
+   </g>`)
+
   return `<g class="mapReg ${isSel?'selected':''} ${isHl?'highlighted':''}" data-a="region ${j}" data-tip="${esc(tip)}" tabindex="0" role="button" aria-label="${esc(r.name)} · ${esc(subTxt)}" filter="url(#regRelief)">
    <path d="${ar.path}" fill="${fill}" stroke="${isSel?'#b89143':isHl?'#b89143':'#1b2d3e'}" stroke-width="${isSel?3.6:isHl?3.2:1.9}" stroke-linejoin="round"/>
    ${pat!=='solid'&&mapLayer==='party'?`<path d="${ar.path}" fill="url(#pat-${pat})" opacity=".28" pointer-events="none"/>`:''}
    ${ar.mountains?`<path d="${ar.mountains}" fill="none" stroke="#1b2d3e" stroke-opacity=".36" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`:''}
    ${hasCrisis?`<g class="crisisPulse" pointer-events="none"><circle cx="${cx}" cy="${cy}" r="18" fill="none" stroke="#b23b3b" stroke-width="2.5" opacity=".8"/><circle cx="${cx}" cy="${cy}" r="9" fill="#b23b3b" stroke="#fffdf7" stroke-width="2"/><text x="${cx}" y="${cy+3.5}" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">!</text></g>`:''}
-   <g pointer-events="none">
-    <rect x="${lx-60}" y="${ly-16}" width="120" height="33" rx="6" fill="#13263ae8" stroke="${isSel?'#e8c384':'#ffffff36'}" stroke-width="${isSel?1.8:1}"/>
-    ${mapLayer==='party'?`<circle cx="${lx-48}" cy="${ly}" r="5" fill="${leadParty.color}" stroke="#fffdf7" stroke-width="1.1"/>`:''}
-    <text x="${mapLayer==='party'?lx+5:lx}" y="${ly-2}" text-anchor="middle" class="mapTitle">${esc(r.short)}</text>
-    <text x="${mapLayer==='party'?lx+5:lx}" y="${ly+12}" text-anchor="middle" class="mapVal">${esc(subTxt)}</text>
-   </g>
   </g>`
  }).join('')
 
@@ -314,10 +317,10 @@ function mapView(){
  let specialLayer=''
  if(mapLayer==='diplomacy'){
   const arcs=[
-   {nb:'lydor',d:'M195,248 Q335,195 462,244',lbl:'Gaz & Industrie',lx:328,ly:198},
-   {nb:'valmont',d:'M696,120 Q665,198 608,284',lbl:'Rail & Santé',lx:684,ly:184},
-   {nb:'marea',d:'M1018,286 Q908,325 836,412',lbl:'Port & Fret',lx:934,ly:328},
-   {nb:'severie',d:'M996,554 Q885,548 708,498',lbl:'Frontière Est',lx:864,ly:552}
+   {nb:'lydor',d:'M195,248 Q295,180 462,244',lbl:'Gaz & Industrie',lx:250,ly:190},
+   {nb:'valmont',d:'M718,136 Q682,190 612,282',lbl:'Rail & Santé',lx:710,ly:164},
+   {nb:'marea',d:'M1018,286 Q930,328 836,412',lbl:'Port & Fret',lx:960,ly:334},
+   {nb:'severie',d:'M996,554 Q885,568 708,504',lbl:'Frontière Est',lx:896,ly:572}
   ]
   specialLayer='<g class="flowLayer" pointer-events="none">'+arcs.map(a=>{
    const dip=neighborDiplo(s,a.nb),dm=DIPLO_META[dip.status]||DIPLO_META.neutre
@@ -344,7 +347,7 @@ function mapView(){
  // 4c. LOD progressif (révélé quand zoom > 1,3x) : villes secondaires, ports, CHU, sites industriels & chantiers actifs cliquables
  const activeWorks=s.laws.filter(b=>b.work<policies[b.id].lag).slice(0,4).map((b,idx)=>{
   const z=policies[b.id].zones[0]??0,ar=ATLAS_REGIONS[z]
-  return {id:'work_'+b.id,reg:z,x:ar.city2[0]+idx*14,y:ar.city2[1]-12,kind:'work',name:'Chantier : '+policies[b.id].title,desc:'Travaux en cours ('+b.work+'/'+policies[b.id].lag+' trim.)',law:b.id}
+  return {id:'work_'+b.id,reg:z,x:ar.city2[0]+idx*14,y:ar.city2[1]-12,kind:'work',short:policies[b.id].title.slice(0,18),name:'Chantier : '+policies[b.id].title,desc:'Travaux en cours ('+b.work+'/'+policies[b.id].lag+' trim.)',law:b.id}
  })
  const poiNodes=[...ATLAS_POIS,...activeWorks].map(pt=>{
   const glyph=pt.kind==='chu'?'+':pt.kind==='port'?'⚓':pt.kind==='rail'?'═':pt.kind==='work'?'⚒':pt.kind==='agri'?'✿':'●'
@@ -352,7 +355,7 @@ function mapView(){
   return `<g class="poiNode" data-a="openPoi ${esc(pt.id)}" data-tip="${esc(pt.name+' · '+pt.desc)}" tabindex="0" role="button" aria-label="${esc(pt.name)}">
    <circle cx="${pt.x}" cy="${pt.y}" r="9.5" fill="${fill}" stroke="#fffdf7" stroke-width="1.8"/>
    <text x="${pt.x}" y="${pt.y+3.5}" text-anchor="middle" fill="#fffdf7" font-size="10" font-weight="700" pointer-events="none">${glyph}</text>
-   <text x="${pt.x}" y="${pt.y+21}" text-anchor="middle" class="poiLabel" pointer-events="none">${esc(pt.name.split(' · ')[0].slice(0,22))}</text>
+   <text x="${pt.x}" y="${pt.y+21}" text-anchor="middle" class="poiLabel" pointer-events="none">${esc(pt.short||pt.name.split(' · ')[0])}</text>
   </g>`
  }).join('')
  const lodLayer=`<g id="atlasLod" class="atlasLod ${atlasZoom>1.3?'visible':''}">${poiNodes}</g>`
@@ -363,7 +366,7 @@ function mapView(){
   <svg id="atlasSvg" viewBox="0 0 1200 675" class="map richMap atlasSvg" role="img" aria-label="Atlas géopolitique interactif d’Astrée et de ses quatre voisins">
    ${defs}
    <g id="atlasViewport" transform="${atlasTransform()}">
-    ${sea}${neighborsSvg}${shapes}${geoFeatures}${specialLayer}${lodLayer}
+    ${sea}${neighborsSvg}${shapes}${geoFeatures}${regionBadges.join('')}${specialLayer}${lodLayer}
    </g>
    ${atlasCheckeredFrame()}
   </svg>
