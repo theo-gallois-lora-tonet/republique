@@ -257,29 +257,29 @@ function mapView(){
   <path d="M248,164 C324,202 384,252 470,248 C524,246 566,282 600,294 C662,294 742,272 868,266 M600,294 C624,358 666,436 692,494 C758,492 840,468 924,412" fill="none" stroke="#1b2d3e" stroke-width="3.2" stroke-linecap="round" opacity=".78"/>
   <path d="M248,164 C324,202 384,252 470,248 C524,246 566,282 600,294 C662,294 742,272 868,266 M600,294 C624,358 666,436 692,494 C758,492 840,468 924,412" fill="none" stroke="#f7f1e3" stroke-width="1.3" stroke-dasharray="4 5"/>
 
-  <!-- Titre cartographique gravé ASTRÉE -->
-  <text x="600" y="366" text-anchor="middle" fill="#13263a" font-family="Lora,Georgia,serif" font-size="44" font-weight="700" letter-spacing="14" paint-order="stroke" stroke="#f4eee2cc" stroke-width="5">ASTRÉE</text>
+  // Titre cartographique gravé ASTRÉE (filigrane centré discret, zéro collision avec les badges)
+  <text x="582" y="366" text-anchor="middle" fill="#13263a" fill-opacity=".72" font-family="Lora,Georgia,serif" font-size="38" font-weight="700" letter-spacing="13" paint-order="stroke" stroke="#f4eee2bb" stroke-width="4.5">ASTRÉE</text>
 
   <!-- Val-Royal : étoile cerclée d'or -->
   <g transform="translate(600,294)">
-   <circle cx="0" cy="0" r="15" fill="#13263a" stroke="#e8c384" stroke-width="2.5"/>
-   <path d="M0,-8.5 L2.4,-2.6 L8.8,-2.2 L3.8,1.8 L5.4,8 L0,4.5 L-5.4,8 L-3.8,1.8 L-8.8,-2.2 L-2.4,-2.6 Z" fill="#e8c384"/>
+   <circle cx="0" cy="0" r="14" fill="#13263a" stroke="#e8c384" stroke-width="2.4"/>
+   <path d="M0,-8 L2.2,-2.4 L8.2,-2 L3.5,1.7 L5,7.5 L0,4.2 L-5,7.5 L-3.5,1.7 L-8.2,-2 L-2.2,-2.4 Z" fill="#e8c384"/>
   </g>
-  <text x="600" y="322" text-anchor="middle" class="mapCity">Val-Royal</text>
+  <text x="600" y="320" text-anchor="middle" class="mapCity">Val-Royal</text>
 
   <!-- Bréval : icône usine -->
   <g transform="translate(470,248)">
-   <circle cx="0" cy="0" r="12" fill="#f7f1e3" stroke="#13263a" stroke-width="1.6"/>
-   <path d="M-7,5 V-1 L-3,2 V-1 L1,2 V-6 H5 V5 Z" fill="#4f3e34" stroke="#13263a" stroke-width="1"/>
+   <circle cx="0" cy="0" r="11" fill="#f7f1e3" stroke="#13263a" stroke-width="1.6"/>
+   <path d="M-6.5,4.5 V-1 L-3,1.8 V-1 L1,1.8 V-5.5 H4.8 V4.5 Z" fill="#4f3e34" stroke="#13263a" stroke-width="1"/>
   </g>
-  <text x="470" y="272" text-anchor="middle" class="mapCity">Bréval</text>
+  <text x="470" y="271" text-anchor="middle" class="mapCity">Bréval</text>
 
   <!-- Port-Azurine : ancre dorée -->
   <g transform="translate(692,494)">
-   <circle cx="0" cy="0" r="12" fill="#b89143" stroke="#13263a" stroke-width="1.6"/>
-   <path d="M0,-5 V5 M-4,-2 H4 M-5,2 Q0,7 5,2" fill="none" stroke="#13263a" stroke-width="1.7" stroke-linecap="round"/>
+   <circle cx="0" cy="0" r="11.5" fill="#b89143" stroke="#13263a" stroke-width="1.6"/>
+   <path d="M0,-4.8 V4.8 M-3.8,-1.8 H3.8 M-4.8,1.8 Q0,6.8 4.8,1.8" fill="none" stroke="#13263a" stroke-width="1.6" stroke-linecap="round"/>
   </g>
-  <text x="692" y="519" text-anchor="middle" class="mapCityLight">Port-Azurine</text>
+  <text x="692" y="518" text-anchor="middle" class="mapCityLight">Port-Azurine</text>
 
   <!-- Rose des vents dorée dans la Mer d'Azurine -->
   <g transform="translate(274,568)">
@@ -294,11 +294,6 @@ function mapView(){
  </g>`
 
  return `<div class="atlasFrame">
-  <div class="atlasControls" role="group" aria-label="Contrôles de zoom de l’atlas">
-   ${btn('atlasZoom in','+','atlasBtn')}
-   ${btn('atlasZoom out','−','atlasBtn')}
-   ${btn('atlasZoom reset','⟲','atlasBtn')}
-  </div>
   <div id="atlasTip" class="atlasTip" hidden></div>
   <svg id="atlasSvg" viewBox="0 0 1200 675" class="map richMap atlasSvg" role="img" aria-label="Atlas géopolitique interactif d’Astrée et de ses quatre voisins">
    ${defs}
@@ -307,37 +302,46 @@ function mapView(){
    </g>
    ${atlasCheckeredFrame()}
   </svg>
-  <div class="atlasHint">Zoom ${Math.round(atlasZoom*100)}\u00a0% · Molette ou pincement · Cliquer sur une région d’Astrée ou un pays voisin</div>
+  <div class="atlasFootBar">
+   <span class="atlasHint">Zoom ${Math.round(atlasZoom*100)}\u00a0% · Molette / pincement · Cliquer région ou voisin</span>
+   <div class="atlasControls" role="group" aria-label="Contrôles de zoom de l’atlas">
+    ${btn('atlasZoom out','−','atlasBtn')}
+    ${btn('atlasZoom reset','↺','atlasBtn')}
+    ${btn('atlasZoom in','+','atlasBtn')}
+   </div>
+  </div>
  </div>`
 }
 
-// Mini-Atlas interactif pour la colonne droite du Bureau (cliquable par région ou voisin)
+// Mini-Atlas interactif pour la colonne droite du Bureau (cadre complet, SÉVÉRIE jamais rogné, même géométrie gravée)
 function miniAtlasSvg(s){
  const source=s.poll,snap=s.parties
  const regs=ATLAS_REGIONS.map(ar=>{
   const j=ar.id,scores=source.regional[j]||[],lead=by(scores.map((_,k)=>k),k=>scores[k]||0)[0]??0
   const lp=snap[lead]||{color:ar.pastel},alert=s.terr?.regions?.[j]?.alert||s.v4?.frondes?.find(f=>f.region===j&&!f.resolved)
   const [cx,cy]=ar.capital
-  return `<g class="mapReg" data-a="jumpRegion ${j}" tabindex="0" role="button" aria-label="Ouvrir ${esc(REGION_DATA[j].name)} dans l’Atlas">
-   <path d="${ar.path}" fill="color-mix(in srgb, ${lp.color} 46%, ${ar.pastel})" stroke="#1b2d3e" stroke-width="2.6"/>
+  return `<g class="mapReg" data-a="jumpRegion ${j}" data-tip="${esc(REGION_DATA[j].name)} · ${esc(lp.tag||'')} ${fmt(scores[lead]||0)}\u00a0%" tabindex="0" role="button" aria-label="Ouvrir ${esc(REGION_DATA[j].name)} dans l’Atlas">
+   <path d="${ar.path}" fill="color-mix(in srgb, ${lp.color} 28%, ${ar.pastel})" stroke="#1b2d3e" stroke-width="2.6"/>
    ${alert?`<circle cx="${cx}" cy="${cy}" r="18" fill="#b23b3b" stroke="#fffdf7" stroke-width="3.5" class="crisisPulse"/>`:''}
   </g>`
  }).join('')
+ const miniPos={lydor:[148,266],valmont:[730,104],marea:[1055,274],severie:[1028,576]}
  const nbs=NEIGHBORS.map(nb=>{
   const g=NEIGHBOR_GEO[nb.id],dip=neighborDiplo(s,nb.id),dm=DIPLO_META[dip.status]||DIPLO_META.neutre
-  const [lx,ly]=g.labelPos
-  return `<g class="mapNeighbor" data-a="pickNeighbor ${nb.id}" tabindex="0" role="button" aria-label="Ouvrir ${esc(nb.name)} (${esc(dm.label)})">
+  const [lx,ly]=miniPos[nb.id]||g.labelPos
+  return `<g class="mapNeighbor" data-a="pickNeighbor ${nb.id}" data-tip="${esc(nb.name)} · ${esc(dm.label)} (${dip.score}/100)" tabindex="0" role="button" aria-label="Ouvrir ${esc(nb.name)} (${esc(dm.label)})">
    <path d="${g.path}" fill="${g.fill}" stroke="#8a7e6b" stroke-width="2" stroke-dasharray="8 6"/>
    ${dip.status==='crise'||dip.status==='tendue'?`<path d="${g.borderPath}" fill="none" stroke="${dm.bg}" stroke-width="10" stroke-dasharray="8 6"/>`:''}
-   <circle cx="${lx}" cy="${ly-18}" r="16" fill="${dm.bg}" stroke="#fffdf7" stroke-width="3"/>
-   <text x="${lx}" y="${ly+16}" text-anchor="middle" fill="#13263a" font-size="24" font-weight="700" font-family="Lora,Georgia,serif">${esc(nb.name.replace(/^(République du |Confédération de |Royaume de |Union de )/,'').toUpperCase())}</text>
+   <circle cx="${lx}" cy="${ly-20}" r="14" fill="${dm.bg}" stroke="#fffdf7" stroke-width="3"/>
+   <text x="${lx}" y="${ly+16}" text-anchor="middle" fill="#13263a" font-size="23" font-weight="700" font-family="Lora,Georgia,serif">${esc(nb.name.replace(/^(République du |Confédération de |Royaume de |Union de )/,'').toUpperCase())}</text>
   </g>`
  }).join('')
  return `<svg viewBox="0 0 1200 675" class="miniAtlasSvg" role="img" aria-label="Mini-atlas cliquable d’Astrée et de ses quatre voisins">
   <rect width="1200" height="675" fill="#f2ead9"/>
   <path d="M0,450 C140,500 220,425 270,422 C360,440 440,560 510,565 C600,560 660,502 720,505 C800,520 820,595 810,675 L0,675 Z" fill="#2c506f"/>
   ${nbs}${regs}
-  <circle cx="600" cy="294" r="16" fill="#13263a" stroke="#e8c384" stroke-width="3.5"/>
+  <path d="M570,22 C582,66 614,102 600,142 C586,178 552,198 556,226 C560,252 604,264 600,294 C596,338 598,378 618,402 C642,428 682,442 692,494" fill="none" stroke="#45789b" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="600" cy="294" r="15" fill="#13263a" stroke="#e8c384" stroke-width="3.5"/>
   <rect x="8" y="8" width="1184" height="659" fill="none" stroke="#b89143" stroke-width="4"/>
  </svg>`
 }

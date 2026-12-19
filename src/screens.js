@@ -93,21 +93,22 @@ function execution(r){
  return r.lines.map(l=>row(policies[l.id].title+(l.clause?' (clause emploi)':'')+(l.building?' · chantier':''),money(l.net))).join('')||'<p class="muted">Aucune mesure nouvelle en exécution.</p>'
 }
 
-// --- POLE 3 : POUVOIR (Parlement, Mesures, Scrutins, Gouvernement, Budget, Projets, Personnalités 22, Coulisses) ---
+// --- POLE 3 : POUVOIR (5 pôles clairs : Hémicycle & Votes, Lois & Mesures, Gouvernement & Budget, Personnalités, Coulisses) ---
 function pouvoirView(){
- const t=tabs(['Parlement','54\u00a0Mesures','Scrutins','Gouvernement','Budget','Lois & Projets','Personnalités (22)','Coulisses'])
- if(sub<=2)return t+parliamentView(sub)
- if(sub<=5)return t+cabinet(sub-3)
- if(sub===6)return t+figuresBoardView()
+ const t=tabs(['Hémicycle & Votes','Lois & Mesures','Gouvernement & Budget','Personnalités (22)','Coulisses'])
+ if(sub===0)return t+parliamentView(0)
+ if(sub===1)return t+parliamentView(1)
+ if(sub===2)return t+cabinet(govSub)
+ if(sub===3)return t+figuresBoardView()
  return t+coulissesView()
 }
 
 function cabinet(tabIdx=0){
  const g=s.gov,r=forecast(s),y=annualPlan(s),last=s.accounts.at(-1),due=s.phase==='action'&&g&&s.budgetYear<Math.floor(s.t/4)||s.phase==='action'&&g&&s.provisional
- if(tabIdx===2)return panel('Projets et lois en exécution',projectList()+note('Capacité de chantier · '+capacity(s)+'\u00a0unités par trimestre. Les anciens chantiers passent en premier. Les autres sont décalés sans facturation.'),'','','budget')
+ const subBar=`<div class="subSwitchRow">${btn('govSub 0',ic('gov',16)+'Conseil, Coalition & Échéances',tabIdx===0?'primary':'soft')}${btn('govSub 1',ic('coin',16)+'PLF, Budget & Finances'+(due?' · À arbitrer':''),tabIdx===1?'primary':'soft')}</div>`
  if(tabIdx===1){
   const f=s.m.gdp/500
-  return pairs(stack(panel('Exercice '+(2027+Math.floor(s.t/4)),(s.provisional?note('Budget rejeté. Trois douzièmes des crédits précédents et aucun financement nouveau.',true):'')+
+  return subBar+pairs(stack(panel('Exercice '+(2027+Math.floor(s.t/4)),(s.provisional?note('Budget rejeté. Trois douzièmes des crédits précédents et aucun financement nouveau.',true):'')+
   row('Orientation',frames[s.frame])+row('Taux moyen de la dette',pct(s.m.coupon,2))+row('Ajustement des crédits',money(r.adjust*4))+
   (due?`<h3>Budget à voter</h3><p>Le texte est inscrit d’office. Une hausse soutient les services. Une coupe les fragilise et réduit le déficit.</p>${g.pm===s.me?frames.map((x,j)=>btn('budget '+j,x+' · '+signed([0,4,-5][j]*f)+'\u00a0Md\u00a0C\u00a0/\u00a0an',(s.budget?.frame??g.frame)===j?'primary wide':'soft wide')).join(''):''}${row('Proposé',frames[s.budget?.frame??g.frame])}`:'<p>Les autorisations sont reconduites jusqu’au prochain exercice ou au prochain vote.</p>'),'','','budget')+
   panel('Exercice · réalisé et prévision',accounts(y)+`<details><summary>Détail des recettes</summary>${y.sources.map((v,j)=>row(incomeLabels[j],money(v))).join('')}${row('Mesures fiscales',money(y.tax))}</details>
@@ -116,7 +117,7 @@ function cabinet(tabIdx=0){
   panel('Historique annuel',annual()+note('Le déficit augmente la dette. Les intérêts portent sur le stock d’ouverture. Environ 1/24 de la dette est refinancé chaque trimestre.'))))
  }
 
- // tabIdx === 0 : Gouvernement, Présidence (portrait 56px + teinte), 3 emplacements Programme commun & jauge Contrôle parlementaire
+ // tabIdx === 0 : Gouvernement, Présidence (portrait 58px + teinte), 3 emplacements Programme commun & jauge Contrôle parlementaire
  const presP=s.parties[s.president]
  const presProg=Math.round(limit(((20-(s.pres-s.t))/20)*100,5,100))
  const ctrlReq=s.laws.some(l=>l.id==='controle')?5:10
@@ -130,7 +131,7 @@ function cabinet(tabIdx=0){
    }).join('')}</div>${note('Les échéances non tenues coûtent 13\u00a0points de confiance. Deux ruptures peuvent provoquer un retrait.')}`
   :`<div class="pledgeSlots">${[1,2,3].map(n=>`<div class="pledgeSlot"><div><small>Emplacement ${n}\u00a0/\u00a03</small><b>Engagement commun à négocier</b></div>${s.phase==='formation'?btn('deal','Négocier','soft'):`<span class="semPill is-warn">En attente</span>`}</div>`).join('')}</div>`
 
- return deadlinesTimeline(s)+pairs(
+ return subBar+deadlinesTimeline(s)+pairs(
   stack(
    panel(g?'Gouvernement en fonction':'Affaires courantes',g?`<div class="legend" style="margin-bottom:10px">${g.jobs.map((j,i)=>{
     const mp=s.parties[j]
@@ -268,11 +269,14 @@ function country(){
     ${regTile('Mobilisation',st.mobilization+'/100',st.mobilization<=35?'good':st.mobilization<=58?'warn':'bad')}
     ${regTile('Environnement',st.envScore+'/100',st.envScore>=60?'good':st.envScore>=45?'warn':'bad')}
    </div>
-   ${st.companies.length?`<h3>Entreprise et site majeur</h3>${st.companies.map(c=>`<div class="companyCard">
-    <div class="line"><b>${esc(c.name)}</b>${chip(c.status,c.status==='reprise'||c.status==='expansion'?'yes':c.status==='alerte'||c.status==='fermeture'?'no':'')}</div>
-    <small>${esc(c.city)} · ${esc(c.sector)} · Dir. ${esc(c.ceo)} · ${fmt(c.jobs,0)}\u00a0emplois (+ ${fmt(c.subcontractors,0)}\u00a0sous-traitants)</small>
-    <p>${esc(c.note)}</p>
-   </div>`).join('')}`:''}
+   ${st.companies.length?`<h3>Entreprise et site majeur</h3>${st.companies.map(c=>{
+    const stLbl=c.status.charAt(0).toUpperCase()+c.status.slice(1)
+    return `<div class="companyCard">
+     <div class="companyHead"><b>${esc(c.name)}</b><span class="semPill ${c.status==='reprise'||c.status==='expansion'?'is-good':c.status==='alerte'||c.status==='fermeture'?'is-bad':'is-muted'}" style="flex-shrink:0">${esc(stLbl)}</span></div>
+     <small>${esc(c.city)} · ${esc(c.sector)} · Dir. ${esc(c.ceo)} · ${fmtInt(c.jobs)}\u00a0emplois (+ ${fmtInt(c.subcontractors)}\u00a0sous-traitants)</small>
+     <p>${esc(c.note)}</p>
+    </div>`
+   }).join('')}`:''}
    <h3>${useElec?'Résultats archivés ('+s.lastElection.date+')':'Intentions de vote ('+date(s.t)+')'}</h3>
    ${row('Participation régionale',pct(viewData.regionalTurnout?.[j]??viewData.turnout))}
    ${bars(viewData.regional[j]||[],null,viewSnap)}
@@ -286,52 +290,61 @@ function country(){
   `,'Tiroir d’inspection · '+r.weight+'\u00a0% de la population')
 
   return t+`<div class="atlasLayout">
-   <div class="stack">${panel('Atlas géopolitique d’Astrée & voisins',`
-    <div class="mapToolbar">
-     <div class="mapToolbarRow">
-      <div class="segSwitch" role="group" aria-label="Affichage atlas ou liste">
-       ${btn('mapDisplay map',ic('map',16)+'Atlas gravé',mapDisplayMode==='map'?'primary':'soft')}
-       ${btn('mapDisplay list',ic('list',16)+'Liste (10)',mapDisplayMode==='list'?'primary':'soft')}
-      </div>
-      <div class="mapDates">
-       ${btn('mapMode poll','Intentions ('+date(s.t)+')',mapMode==='poll'?'primary':'soft')}
-       ${btn('mapMode election',s.lastElection?'Élections ('+s.lastElection.date+')':'Élections',mapMode==='election'?'primary':'soft')}
-      </div>
+   <div class="stack"><section class="panel atlasCard"><div class="panelHelp">${infoBtn('map','Aide sur l’Atlas')}</div>
+    <div class="atlasOneBar">
+     <div class="segSwitch compactSeg" role="group" aria-label="Affichage atlas ou liste">
+      ${btn('mapDisplay map',ic('map',15)+'Atlas',mapDisplayMode==='map'?'primary':'soft')}
+      ${btn('mapDisplay list',ic('list',15)+'Liste',mapDisplayMode==='list'?'primary':'soft')}
      </div>
-     ${mapMode==='election'&&!s.lastElection?note('Aucun scrutin régional n’est encore archivé : les sièges de départ sont hérités au niveau national. Les résultats régionaux seront archivés dès les prochaines législatives ('+date(s.leg-1)+').'):''}
-     ${hlPolicy?`<div class="hlBanner"><span>Zones d’effet : <b>${esc(hlPolicy.title)}</b> (${hlPolicy.zones.map(z=>REGION_DATA[z].short).join(', ')})</span>${btn('clearZones','Effacer','text')}</div>`:''}
+     <div class="segSwitch compactSeg" role="group" aria-label="Source sondage ou élections">
+      ${btn('mapMode poll','Intentions',mapMode==='poll'?'primary':'soft')}
+      ${btn('mapMode election','Élections',mapMode==='election'?'primary':'soft')}
+     </div>
+     <div class="atlasLayerRail">${MAP_LAYERS.map(l=>btn('mapLayer '+l.id,l.label,'chipBtn compactChip '+(mapLayer===l.id?'on':''))).join('')}</div>
     </div>
-    <div class="chipRow chipRail">${MAP_LAYERS.map(l=>btn('mapLayer '+l.id,l.label,'chipBtn '+(mapLayer===l.id?'on':''))).join('')}</div>
+    ${mapMode==='election'&&!s.lastElection?note('Aucun scrutin régional n’est encore archivé : les résultats régionaux seront archivés dès les prochaines législatives ('+date(s.leg-1)+').'):''}
+    ${hlPolicy?`<div class="hlBanner"><span>Zones d’effet : <b>${esc(hlPolicy.title)}</b> (${hlPolicy.zones.map(z=>REGION_DATA[z].short).join(', ')})</span>${btn('clearZones','Effacer','text')}</div>`:''}
     ${mapDisplayMode==='list'?regionListHtml:mapView()+`<details class="deskRegList"><summary>Liste accessible des six régions et quatre voisins</summary>${regionListHtml}</details>`}
-   `,'Couche active : '+MAP_LAYERS.find(l=>l.id===mapLayer)?.label+' · zoom & pan','','map')}</div>
+   </section></div>
    <div class="stack">${inspector}</div>
   </div>`
  }
 
- // sub === 1 : Économie (ZÉRO 3x « Première vague », étiquettes macro sémantiques, 9 barres vert/ambre/rouge + repère 50 + ⓘ)
+ // sub === 1 : Économie (ZÉRO 3x « Première vague », 4 paliers, flèches tendance ▲/▼/= & lien clic-action sur chaque barre)
  if(sub===1){
   const refBadge=s.history.length<2?`Référence · ${date(s.t)}`:`Série ${date(s.history[0].t)} – ${date(s.t)}`
   const gSt=kpiStatus('growth',m.growth),iSt=kpiStatus('infl',m.inflation),uSt=kpiStatus('unemp',m.unemployment),dSt=kpiStatus('debt',debtPct(m))
+  const prevM=s.last?.old
   const condMeta=[
-   ['services','Services publics','budget',false],
-   ['housing','Logement','indicators',false],
-   ['energy','Capacité énergétique','indicators',false],
-   ['confidence','Confiance économique','indicators',false],
-   ['skills','Qualifications','indicators',false],
-   ['productivity','Productivité','indicators',false],
-   ['tension','Tension sociale','indicators',true],
-   ['institutions','Confiance institutionnelle','indicators',false],
-   ['liberty','Libertés publiques','indicators',false]
+   ['services','Services publics','budget',false,3],
+   ['housing','Logement','indicators',false,5],
+   ['energy','Capacité énergétique','indicators',false,6],
+   ['confidence','Confiance économique','indicators',false,8],
+   ['skills','Qualifications','indicators',false,4],
+   ['productivity','Productivité','indicators',false,8],
+   ['tension','Tension sociale','indicators',true,0],
+   ['institutions','Confiance institutionnelle','indicators',false,10],
+   ['liberty','Libertés publiques','indicators',false,9]
   ]
-  const semBars=condMeta.map(([key,lbl,hKey,inv])=>{
+  const semBars=condMeta.map(([key,lbl,hKey,inv,areaIdx])=>{
    const val=Math.round(m[key])
-   const tone=inv?(val>=60?'bad':val>=42?'warn':'good'):(val>=62?'good':val>=44?'warn':'bad')
-   const word=inv?(val>=60?'Tendue':val>=42?'Vigilance':'Calme'):(val>=62?'Solide':val>=44?'Fragile':'Critique')
+   const prevVal=prevM?Math.round(prevM[key]):val
+   const diff=val-prevVal
+   const trSym=diff>0?'▲':diff<0?'▼':'='
+   const trCls=diff===0?'muted':((diff>0)^inv)?'good':'bad'
+   const tone=inv?(val>=60?'bad':val>=45?'warn':'good'):(val>=70?'good':val>=55?'good':val>=40?'warn':'bad')
+   const word=inv?(val>=60?'Tendue':val>=45?'Vigilance':'Calme'):(val>=70?'Solide':val>=55?'Correct':val>=40?'Fragile':'Critique')
    const clr=tone==='good'?'var(--sem-good)':tone==='warn'?'var(--sem-warn)':'var(--sem-bad)'
+   const cnt=Object.values(policies).filter(p=>p.area===areaIdx).length
    return `<div class="semBarRow">
     <div class="semBarHead">
      <span style="display:inline-flex;align-items:center;gap:4px"><b>${lbl}</b> ${infoBtn(hKey,'Explication · '+lbl)}</span>
-     <span style="display:inline-flex;align-items:center;gap:7px"><span class="semPill is-${tone}">${word}</span><strong>${val}\u00a0/\u00a0100</strong></span>
+     <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+      <em class="${trCls}" style="font-style:normal;font-weight:700;font-size:.82rem">${trSym}${diff?' '+signed(diff,0):''}</em>
+      <span class="semPill is-${tone}">${word}</span>
+      <strong>${val}/100</strong>
+      ${btn('jumpArea '+areaIdx,cnt+' leviers →','text tinyLink')}
+     </span>
     </div>
     <div class="semTrack"><i style="width:${limit(val,0,100)}%;background:${clr}"></i><span class="midTick" title="Repère médian 50"></span></div>
    </div>`
@@ -349,26 +362,72 @@ function country(){
      ${row('Taux directeur',pct(m.rate,2))}
      ${row('Chômage (actifs)',`${pct(m.unemployment)} <span class="semPill is-${uSt.c}">${uSt.t}</span>`)}
      ${spark('u',true)}
-    `,'Glissement annuel des prix et du PIB réel','','indicators')+
+    `,'Glissement annuel des prix et du PIB réel','','indicators'),
     panel('Comptes publics',`
      ${row('Dette publique',money(m.debt))}
      ${row('Ratio dette / PIB',`${pct(debtPct(m))} <span class="semPill is-${dSt.c}">${dSt.t}</span>`)}
      ${spark('debt',true)}
-     ${btn('page pouvoir 4','Ouvrir le budget annuel','primary')}
+     ${btn('page pouvoir 2','Ouvrir le budget annuel','primary')}
     `,'Solvabilité et trajectoire budgétaire','','budget')
    ),
    stack(
-    panel('Conditions de vie (0–100)',`<p class="muted" style="margin-top:0">Échelle sémantique : <b style="color:var(--sem-good)">vert</b> solide, <b style="color:var(--sem-warn)">ambre</b> vigilance, <b style="color:var(--sem-bad)">carmin</b> critique (inversée pour la tension sociale). Repère médian à 50.</p>${semBars}`,'Indicateurs nationaux d’Astrée','','indicators')+
+    panel('Conditions de vie (0–100)',`<div class="tierLegend"><span class="semPill is-bad">Critique &lt; 40</span><span class="semPill is-warn">Fragile 40–54</span><span class="semPill is-good">Correct 55–69</span><span class="semPill is-good">Solide 70+</span><small class="muted">(Inversé pour Tension sociale)</small></div>${semBars}`,'Indicateurs nationaux d’Astrée · cliquez « leviers » pour agir','','indicators'),
     panel('Investissements et chantiers',projectList(),'','contextCard')
    )
   )
  }
 
- // sub === 2 : Population & Migration
+ // sub === 2 : Population & Migration (barres revenus comparatives, répartition ouverte 6 régions, pastilles sémantiques, 6 mini-cartes d'action)
  const pop=people(s)
  const migPolicies=Object.values(policies).filter(p=>p.area===12)
  const intTone=d.integrationIndex>=62?'good':d.integrationIndex>=44?'warn':'bad'
+ const intWord=d.integrationIndex>=62?'Solide':d.integrationIndex>=44?'Vigilance':'Critique'
  const brdTone=d.borderControl>=62?'good':d.borderControl>=44?'warn':'bad'
+ const brdWord=d.borderControl>=62?'Maîtrisé':d.borderControl>=44?'Vigilance':'Sous tension'
+ const maxInc=Math.max(4500,...m.incomes)
+
+ const incomeBarsHtml=groups.map((g,i)=>{
+  const mass=sum(pop.filter(a=>a.k===i).map(a=>a.mass))/1e6
+  const inc=m.incomes[i],v=m.variation[i]||0
+  const vCls=v>0.05?'good':v<-0.05?'bad':'muted'
+  const vSym=v>0.05?'▲':v<-0.05?'▼':'='
+  return `<div class="semBarRow">
+   <div class="semBarHead">
+    <span><b>${esc(g)}</b> <small class="muted">(${fmt(mass,2)}\u00a0M)</small></span>
+    <span style="display:inline-flex;align-items:center;gap:8px"><strong>${fmtInt(inc)}\u00a0C/mois</strong><em class="${vCls}" style="font-style:normal;font-weight:700;font-size:.82rem">${vSym}\u00a0${signed(v)}\u00a0%</em></span>
+   </div>
+   <div class="semTrack"><i style="width:${Math.round(limit(inc/maxInc*100,12,100))}%;background:var(--navy)"></i></div>
+  </div>`
+ }).join('')
+
+ const receptionBarsHtml=REGION_DATA.map((r,j)=>{
+  const share=d.receptionSpread[j]||0
+  const hTens=regionStats(s,j).housingTension
+  const hTone=hTens>=72?'bad':hTens>=54?'warn':'good'
+  return `<div class="semBarRow">
+   <div class="semBarHead">
+    <span><b>${esc(r.name)}</b></span>
+    <span style="display:inline-flex;align-items:center;gap:7px">
+     <span class="semPill is-${hTone}">Logement ${hTens}/100</span>
+     <strong>${pct(share)}</strong>
+     ${btn('jumpRegion '+j,'Atlas →','text tinyLink')}
+    </span>
+   </div>
+   <div class="semTrack"><i style="width:${Math.round(limit(share*2.6,6,100))}%;background:${hTone==='bad'?'var(--sem-bad)':hTone==='warn'?'var(--sem-warn)':'var(--sem-good)'}"></i></div>
+  </div>`
+ }).join('')
+
+ const migCardsHtml=`<div class="migCardGrid">${migPolicies.map(p=>{
+  const active=s.laws.some(l=>l.id===p.id),pend=s.pending.some(l=>l.id===p.id)
+  const fxList=Object.entries(p.fx).slice(0,2).map(([k,v])=>(v>0?'▲ ':'▼ ')+(effects[k]||k))
+  return `<div class="migCard ${active?'isActive':''}">
+   <div class="migCardTop"><b>${esc(p.title)}</b>${infoBtn('pol-'+p.id,'Fiche · '+p.title)}</div>
+   <small>${esc(p.desc)}</small>
+   <div class="impactRow" style="margin:6px 0"><span class="impTag impCost">1\u00a0PA · ${fmt(p.cost,2)}\u00a0Md/an</span>${fxList.map(x=>`<span class="impTag ${x.startsWith('▲')?'impUp':'impDown'}">${esc(x)}</span>`).join('')}</div>
+   <div class="migCardFoot">${active?chip('En vigueur','yes'):pend?chip('Promulguée','warn'):chip('Inactif')}${btn('law '+p.id,active?'Modifier':'Étudier & voter','soft')}</div>
+  </div>`
+ }).join('')}</div>`
+
  return t+pairs(
   stack(
    panel('Démographie consolidée',`
@@ -377,21 +436,21 @@ function country(){
     ${row('Personnes ayant le droit de vote',fmt(d.voters/1e6,2)+'\u00a0millions')}
     ${row('Résidents sans droit de vote (titres temp., études, asile)',fmt(d.nonVoters/1e6,2)+'\u00a0millions')}
     ${note('Les trois ensembles sont distingués dans tous les calculs : le chômage porte sur la population active ; les scrutins et la participation portent sur le corps électoral. Aucune origine n’est associée à une opinion.')}
-   `,'Distinction résidents / actifs / électeurs','','migration')+
-   panel('Revenus disponibles par statut',groups.map((g,i)=>row(g+' · '+fmt(sum(pop.filter(a=>a.k===i).map(a=>a.mass))/1e6,2)+'\u00a0M',fmt(m.incomes[i],0)+'\u00a0C\u00a0/\u00a0mois · '+signed(m.variation[i])+'\u00a0% réel')).join(''),'Variation réelle sur le trimestre')
+   `,'Distinction résidents / actifs / électeurs','','migration'),
+   panel('Revenus disponibles par statut',incomeBarsHtml,'Barres comparatives en C / mois · variation réelle sur le trimestre'),
+   panel('Répartition territoriale de l’accueil (%)',`<p class="muted" style="margin-top:0">Part des nouveaux arrivants accueillis dans chaque région, croisée avec la tension locale du logement.</p>${receptionBarsHtml}`,'Comparatif des 6 régions · lien direct vers l’Atlas','','migration')
   ),
   stack(
    panel('Politique migratoire et accueil',`
     ${row('Solde migratoire du dernier trimestre',signed(d.netMigrationQuarter,0)+'\u00a0personnes')}
-    ${row('Visas travail / métiers en tension',fmt(d.flows.work,0)+'\u00a0/\u00a0trim.')}
-    ${row('Visas études et recherche',fmt(d.flows.study,0)+'\u00a0/\u00a0trim.')}
-    ${row('Demandes d’asile enregistrées',fmt(d.flows.asylum,0)+'\u00a0/\u00a0trim.')}
+    ${row('Visas travail / métiers en tension',fmtInt(d.flows.work)+'\u00a0/\u00a0trim.')}
+    ${row('Visas études et recherche',fmtInt(d.flows.study)+'\u00a0/\u00a0trim.')}
+    ${row('Demandes d’asile enregistrées',fmtInt(d.flows.asylum)+'\u00a0/\u00a0trim.')}
     ${row('Délai moyen d’instruction asile',fmt(d.asylumDelayMonths)+'\u00a0mois')}
-    <div class="semBarRow"><div class="semBarHead"><b>Indice d’intégration & emploi</b><strong>${fmt(d.integrationIndex,0)}/100</strong></div><div class="semTrack"><i style="width:${d.integrationIndex}%;background:var(--sem-${intTone})"></i><span class="midTick"></span></div></div>
-    <div class="semBarRow"><div class="semBarHead"><b>Contrôle des frontières</b><strong>${fmt(d.borderControl,0)}/100</strong></div><div class="semTrack"><i style="width:${d.borderControl}%;background:var(--sem-${brdTone})"></i><span class="midTick"></span></div></div>
-    <details><summary>Répartition territoriale de l’accueil (%)</summary>${REGION_DATA.map((r,j)=>row(r.name,pct(d.receptionSpread[j]))).join('')}</details>
-    <div class="eyebrow" style="margin-top:14px">Mesures migratoires jouables (6)</div>
-    <div class="btns">${migPolicies.map(p=>btn('law '+p.id,esc(p.title),'soft')).join('')}</div>
+    <div class="semBarRow"><div class="semBarHead"><b>Indice d’intégration & emploi</b><span style="display:inline-flex;align-items:center;gap:7px"><span class="semPill is-${intTone}">${intWord}</span><strong>${fmtInt(d.integrationIndex)}/100</strong></span></div><div class="semTrack"><i style="width:${d.integrationIndex}%;background:var(--sem-${intTone})"></i><span class="midTick"></span></div></div>
+    <div class="semBarRow"><div class="semBarHead"><b>Contrôle des frontières</b><span style="display:inline-flex;align-items:center;gap:7px"><span class="semPill is-${brdTone}">${brdWord}</span><strong>${fmtInt(d.borderControl)}/100</strong></span></div><div class="semTrack"><i style="width:${d.borderControl}%;background:var(--sem-${brdTone})"></i><span class="midTick"></span></div></div>
+    <div class="eyebrow" style="margin-top:14px">Leviers migratoires jouables (${migPolicies.length})</div>
+    ${migCardsHtml}
    `,'Travail, études, asile, frontières, intégration & répartition','','migration')
   )
  )

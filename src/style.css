@@ -244,6 +244,7 @@ button.partyTint:hover{transform:translateY(-1px)}
 .bipolarMid{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:#9e927d;transform:translateX(-50%)}
 .bipolarDot{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:var(--party-color,var(--navy));border:2.5px solid #fffdf8;box-shadow:0 1px 4px rgba(13,27,42,.35);transform:translate(-50%,-50%);z-index:2}
 .bipolarRing{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:#fffdf8;border:3px solid var(--gold);box-shadow:0 1px 4px rgba(13,27,42,.22);transform:translate(-50%,-50%);z-index:1}
+.bipolarMerged{position:absolute;top:50%;width:20px;height:20px;border-radius:50%;background:var(--party-color,var(--navy));border:3.5px solid var(--gold);box-shadow:0 0 0 2px #fffdf8,0 1px 5px rgba(13,27,42,.35);transform:translate(-50%,-50%);z-index:3}
 .bipolarMeta{display:flex;justify-content:space-between;align-items:center;font-size:.76rem;color:var(--ink-muted);gap:8px}
 .bipolarLegend{display:flex;gap:14px;flex-wrap:wrap;font-size:.78rem;color:var(--ink-muted);margin-bottom:8px}
 .bipolarLegend span{display:inline-flex;align-items:center;gap:5px}
@@ -315,14 +316,21 @@ button.partyTint:hover{transform:translateY(-1px)}
 .segSwitch{display:grid;grid-template-columns:1fr 1fr;gap:5px;background:var(--surface-context);padding:3px;border-radius:9px;border:1px solid #d8cebc}
 .segSwitch button{min-height:42px;border-radius:7px;padding:6px 10px;font-size:.86rem}.mapDates{display:grid;grid-template-columns:1fr 1fr;gap:6px}.mapDates button{min-height:44px;padding:6px 10px;font-size:.84rem}
 .hlBanner{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--gold-wash);border:1px solid #d5bc8a;border-radius:8px;padding:8px 12px;font-size:.88rem}
-.atlasFrame{position:relative;margin:8px 0;border-radius:12px;overflow:hidden;border:1px solid #b89143;background:#f4eee2;box-shadow:0 8px 24px rgba(19,38,58,.14)}
-.atlasControls{position:absolute;top:28px;right:28px;z-index:4;display:flex;flex-direction:column;gap:6px}
-.atlasBtn{min-width:44px;min-height:44px;padding:0;background:rgba(19,38,58,.92);color:var(--gold2);border:1px solid rgba(232,195,132,.6);border-radius:8px;font-size:1.22rem;box-shadow:0 3px 10px rgba(13,27,42,.3)}
-.atlasBtn:hover{background:#1f3f5e;color:#fff}
-.atlasTip{position:absolute;left:50%;top:28px;transform:translateX(-50%);z-index:5;background:rgba(19,38,58,.95);color:#fffdf8;border:1px solid var(--gold2);border-radius:99px;padding:5px 14px;font-size:.8rem;font-weight:700;pointer-events:none;white-space:nowrap;box-shadow:0 4px 12px rgba(13,27,42,.28)}
+.atlasFrame{position:relative;margin:6px 0 0;border-radius:12px;overflow:hidden;border:1px solid #b89143;background:#f4eee2;box-shadow:0 8px 24px rgba(19,38,58,.14)}
+.atlasCard{padding:12px 14px 14px}
+.atlasOneBar{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;padding-right:42px;margin-bottom:6px;overflow-x:auto;scrollbar-width:none}.atlasOneBar::-webkit-scrollbar{display:none}
+.compactSeg{flex-shrink:0;padding:2px;gap:3px}.compactSeg button{min-height:38px;padding:4px 9px;font-size:.8rem;white-space:nowrap}
+.atlasLayerRail{display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;padding:1px 0}.atlasLayerRail::-webkit-scrollbar{display:none}
+.compactChip{min-height:38px;padding:4px 10px;font-size:.79rem;flex-shrink:0;white-space:nowrap}
+.atlasFootBar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--navy);color:#e8dfc9;padding:5px 10px}
+.atlasControls{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.atlasBtn{min-width:36px;min-height:36px;padding:0;background:rgba(255,255,255,.1);color:var(--gold2);border:1px solid rgba(232,195,132,.45);border-radius:7px;font-size:1.1rem}
+.atlasBtn:hover{background:#234668;color:#fff}
+.atlasTip{position:absolute;left:50%;top:18px;transform:translateX(-50%);z-index:5;background:rgba(19,38,58,.95);color:#fffdf8;border:1px solid var(--gold2);border-radius:99px;padding:5px 14px;font-size:.8rem;font-weight:700;pointer-events:none;white-space:nowrap;box-shadow:0 4px 12px rgba(13,27,42,.28)}
 .atlasTip[hidden]{display:none}
 .atlasSvg{width:100%;height:auto;display:block;touch-action:none;cursor:grab;margin:0;border:0;border-radius:0}.atlasSvg:active{cursor:grabbing}
-.atlasHint{background:var(--navy);color:#e8dfc9;font-size:.77rem;padding:6px 12px;text-align:center}
+.atlasHint{font-size:.76rem;color:#e8dfc9}
+.companyHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
 .mapReg,.mapNeighbor{cursor:pointer;transition:filter .15s,opacity .15s}.mapReg:hover,.mapNeighbor:hover{filter:brightness(1.045)}
 .crisisPulse{transform-box:fill-box;transform-origin:center;animation:pulseRing 2s ease-in-out infinite}
 .crisisBorder{animation:pulseRing 2.2s ease-in-out infinite}
@@ -345,7 +353,29 @@ button.partyTint:hover{transform:translateY(-1px)}
 .hemiVoteLegend span{display:inline-flex;align-items:center;gap:5px;font-weight:600}.hemiVoteLegend i{width:10px;height:10px;border-radius:50%;display:inline-block}
 .seatWho{display:inline-flex;align-items:center;gap:9px;flex:1;min-width:0}
 .seatBarWrap{width:64px;height:6px;border-radius:99px;background:rgba(19,38,58,.1);overflow:hidden;flex-shrink:0}.seatBarWrap i{display:block;height:100%;border-radius:99px;background:var(--party-color,var(--navy))}
-.simMeter{position:relative;height:16px;border-radius:99px;background:#e4ddd0;overflow:hidden;margin:8px 0 6px}
+.simLabels{position:relative;height:18px;font-size:.74rem;font-weight:700;color:var(--navy);margin:4px 0 -4px}
+.simLabels span{position:absolute;transform:translateX(-50%);background:var(--gold-wash);border:1px solid #d5bd8c;border-radius:4px;padding:0 5px;line-height:1.35}
+.simLabels span:last-child{background:var(--sem-bad-bg);border-color:#e2b0b0;color:var(--sem-bad)}
+.simMeter{position:relative;height:16px;border-radius:99px;background:#e4ddd0;overflow:hidden;margin:6px 0}
+
+/* V5 : Guide PA, Sous-nav Pouvoir, Migration, Économie, Studio Médias */
+.paGuidePanel{background:var(--surface-context);border-color:#d5cbb8;padding:14px 16px}
+.paGuideGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.paGuideItem{background:var(--surface-decision);border:1px solid #dcd3c1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:5px}
+.paGuideItem b{font-size:.88rem;line-height:1.3}.paGuideItem small{flex:1;font-size:.78rem}
+.paTag{display:inline-block;width:fit-content;font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;padding:2px 7px;border-radius:4px;background:var(--gold-wash);color:#755219}
+.subSwitchRow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.subSwitchRow button{flex:1;min-width:220px}
+.tierLegend{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.tinyLink{min-height:32px;padding:2px 7px;font-size:.77rem;color:var(--navy);text-decoration:underline;text-underline-offset:2px}
+.migCardGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:8px}
+.migCard{background:var(--surface-context);border:1px solid #d7cdb9;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.migCard.isActive{background:var(--sem-good-bg);border-color:#b3d7c3}
+.migCardTop,.migCardFoot{display:flex;align-items:center;justify-content:space-between;gap:6px}.migCardFoot{margin-top:auto;padding-top:4px}
+.previewBox{background:var(--surface-context);border:1px solid #d6cbb7;border-left:4px solid var(--gold);border-radius:10px;padding:11px 13px}
+.previewBox.tone-good{border-left-color:var(--sem-good);background:#f3faf6}.previewBox.tone-bad{border-left-color:var(--sem-bad);background:#fdf3f3}
+.wearList{display:grid;gap:7px;margin-top:6px}.wearRow{display:flex;align-items:center;gap:9px;font-size:.82rem}.wearRow>span:first-child{min-width:130px;font-weight:600}
+.seasonTag{background:var(--gold-wash);color:#78531b;border-radius:4px;padding:1px 6px;font-weight:700;font-size:.76rem}
+.atypicalNote{background:var(--sem-warn-bg);border-left:3px solid var(--sem-warn)}
 .simFill{height:100%;border-radius:99px;transition:width .25s ease}
 .simMark51,.simMark67{position:absolute;top:0;bottom:0;width:2px;background:var(--navy)}.simMark51{left:51%}.simMark67{left:67%;background:var(--sem-bad)}
 .simGrid{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
@@ -508,7 +538,7 @@ dialog.big{width:980px}dialog::backdrop{background:rgba(13,27,42,.74);backdrop-f
 @media(max-width:980px){
  .inside{flex-wrap:wrap;gap:0;padding:6px 3% 0}.deskNav{order:3;flex:0 0 100%;justify-content:space-between;min-height:46px}
  .navbtn{flex-direction:column;gap:3px;padding:6px;min-width:72px;font-size:.84rem}
- .deskLayout,.cols,.dealgrid,.cards.twoCards,.selSlots,.fbGrid,.q4Grid,.paceStrip,.deepGrid,.pillarGrid,.toneGrid,.circleLayout,.fpGrid,.medalGrid,.friseGrid,.debateStage,.enGrid,.strongholdWrap{grid-template-columns:minmax(0,1fr)}
+ .deskLayout,.cols,.dealgrid,.cards.twoCards,.selSlots,.fbGrid,.q4Grid,.paceStrip,.deepGrid,.pillarGrid,.toneGrid,.circleLayout,.fpGrid,.medalGrid,.friseGrid,.debateStage,.enGrid,.strongholdWrap,.paGuideGrid,.migCardGrid{grid-template-columns:minmax(0,1fr)}
  .form.three{grid-template-columns:minmax(0,1fr)}.atelierSlogan,.dossierHead{flex-direction:column;align-items:stretch}.dossierHead{padding-right:42px}
 }
 
@@ -533,7 +563,7 @@ dialog.big{width:980px}dialog::backdrop{background:rgba(13,27,42,.74);backdrop-f
  .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:2px}.tabs::-webkit-scrollbar{display:none}.tab{flex-shrink:0;white-space:nowrap;font-size:.86rem;padding:9px 11px}
  .deskRegList{display:none}
  .mapToolbarRow{grid-template-columns:minmax(0,1fr)}
- .atlasControls{position:static;flex-direction:row;justify-content:flex-end;gap:6px;padding:6px 8px;background:var(--surface-context);border-bottom:1px solid #d5c8b0}
+ .atlasOneBar{flex-wrap:wrap;padding-right:36px}.compactSeg button,.compactChip,.atlasBtn,.tinyLink{min-height:44px!important;min-width:44px}
  button.partnerChip,button.miniDiploBtn{min-height:44px!important;padding:6px 10px}
 
  .cards,.stepper,.diffGrid,.miniStats,.kpiGrid,.form.two,.originGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}

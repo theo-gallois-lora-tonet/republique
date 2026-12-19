@@ -377,6 +377,8 @@ function execute(s,c){
  else if(type==='scandalAct'&&stagePhase(s.phase))scandalActCmd(s,d)
  else if(type==='leakAct'&&stagePhase(s.phase))leakActCmd(s,d)
  else if(type==='press'&&stagePhase(s.phase))answerPress(s,d)
+ else if(type==='pressStudio'&&stagePhase(s.phase))pressStudioCmd(s,d)
+ else if(type==='agora'&&stagePhase(s.phase))postAgora(s,d)
  else if(s.phase==='formation')consultCommand(s,type,d)
  else if(s.phase==='action')actions(s,type,d)
  else if(s.phase==='vote'&&type==='amend')proposeAmendment(s,d)

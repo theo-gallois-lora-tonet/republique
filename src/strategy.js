@@ -251,12 +251,38 @@ function checklistCard(){
  </section>`
 }
 
+function paGuideBlock(){
+ const p=you()
+ const pistes=[
+  {pole:'Pouvoir',icon:'parliament',title:s.phase==='formation'?'Négocier la majorité ou préparer l’opposition':p.seats>0?'Déposer une loi ou simuler une majorité':'Rencontrer une personnalité d’influence',
+   sub:s.phase==='formation'?'1\u00a0PA pour la 1re offre · gratuit pour explorer':'Consultez les '+Object.keys(policies).length+' mesures et le simulateur 51/67',
+   act:s.phase==='formation'?'deal':p.seats>0?'page pouvoir 1':'page pouvoir 3',cta:s.phase==='formation'?'Négocier':'Ouvrir'},
+  {pole:'Médias',icon:'mic',title:'Tenir une conférence de presse ou parler sur L’Agora',
+   sub:'Façonnez votre image perçue (L’Agora gratuit · 0\u00a0PA) et lisez la revue à chaud',
+   act:'page medias 0',cta:'Studio'},
+  {pole:'Atlas & Terrain',icon:'map',title:'Inspecter les 6 régions et les 4 pays voisins',
+   sub:'Débloquez des crédits locaux, apaisez une frontière ou visitez Bréval',
+   act:'page country 0',cta:'Atlas'}
+ ]
+ return `<section class="panel paGuidePanel">${small('Guide d’action · '+p.ap+'\u00a0PA disponibles ce tour')}
+  <h2 style="font-size:1.12rem;margin-bottom:8px">Que faire de vos PA ce tour ?</h2>
+  <div class="paGuideGrid">${pistes.map(x=>`<div class="paGuideItem">
+   <span class="paTag">${esc(x.pole)}</span>
+   <b>${esc(x.title)}</b>
+   <small>${esc(x.sub)}</small>
+   ${btn(x.act,ic(x.icon,15)+x.cta,'soft wide')}
+  </div>`).join('')}</div>
+ </section>`
+}
+
 function desk(){
  const g=s.gov,p=you(),pm=g?.pm,need=Math.max(0,51-p.seats)
  const nextPledge=inPower(s)?g?.pledges?.find(q=>q.status==='ouvert'):null
  const env=computeEnvergure(s)
- const roleBanner=s.president===s.me?'Chef de l’État':s.gov?.pm===s.me?'Premier ministre':inPower(s)?'Ministre':p.seats>0?'Opposition':'Hors Assemblée'
- const ribbon=`<section class="situationRibbon role-${s.president===s.me?'pres':s.gov?.pm===s.me?'pm':inPower(s)?'gov':p.seats>0?'opp':'out'}">
+ const roleKey=getPlayerRoleKey(s)
+ const roleBanner=getPlayerTitle(s)
+ const ribbonRole=roleKey==='president'?'pres':roleKey==='pm'?'pm':roleKey==='gov'?'gov':roleKey==='out'?'out':'opp'
+ const ribbon=`<section class="situationRibbon role-${ribbonRole}">
   <div class="ribCol ribParty">
    ${partyPortrait(s,s.me,44)}
    <div>
@@ -292,7 +318,7 @@ function desk(){
  </section>`
 
  return `<div class="deskStack">${ribbon}${turnPaceStrip()}${advisorWidget()}<div class="deskLayout">
-   <div class="deskMain">${v4UrgentCards()}${dossierBrief()}${roleQuickActions()}${inboxBlock()}</div>
+   <div class="deskMain">${v4UrgentCards()}${dossierBrief()}${roleQuickActions()}${inboxBlock()}${paGuideBlock()}</div>
    <div class="deskSide">${checklistCard()}${miniAtlasPanel}${compactMetrics()}${!s.profile?.advisorOn?btn('toggleAdvisor','Afficher la conseillère de cabinet','text wide'):''}</div>
   </div></div>`
 }
@@ -446,10 +472,30 @@ function tabs(list){
  return '<div class="tabs" role="tablist">'+list.map((x,i)=>btn('tab '+i,x,'tab '+(sub===i?'on':''))).join('')+'</div>'
 }
 
-function parliamentView(tabIdx=sub){
+function parliamentView(tabIdx=0){
  const queue=s.queue.map(b=>`<div class="item"><div><b>${partyName(b.actor,true)} · ${esc(billTitle(b))}</b><small>Éligible dès ${date(b.ready)} · ${funds[b.fund]}</small></div>${b.actor===s.me&&s.phase==='action'?actionsBar(btn('pact '+b.id,'Négocier soutien'),btn('drop '+b.id,'Retirer','text')):''}</div>`).join('')
- if(tabIdx===0)return pairs(seatPanel(),stack(majoritySimPanel()+panel('Ordre du jour',queue||'<p class="muted">Aucun texte en file d’attente : utilisez un projet recommandé ci-dessus ou recherchez parmi les 54 mesures.</p>','Session · '+date(s.t),'contextCard','voteRule')+
-  (s.parties.some(p=>rebels(p,{}))?panel('Discipline de groupe',s.parties.filter(p=>rebels(p,{})).map(p=>note(esc(p.tag)+' · '+rebels(p,{})+' députés pourraient s’abstenir sur un vote favorable.',true)).join(''),'Cohésion parlementaire','contextCard'):'')))
- if(tabIdx===2)return panel('Registre des votes',s.votes.map((v,i)=>`<div class="item"><div><b>${esc(v.title)}</b><small>${date(v.t)} · ${v.yes} pour · ${v.no} contre · ${v.abstain} abst.</small></div>${btn('voteDetails '+i,v.pass?'Adopté':'Rejeté',v.pass?'green':'red')}</div>`).join('')||'Aucun scrutin enregistré.','','','voteRule')
- return panel('Catalogue et recherche de mesures',measurePicker({mode:'catalog'}),Object.keys(policies).length+' mesures · 13 domaines · recherche gratuite','','picker')
+ const recentVotes=s.votes.slice(0,6).map((v,i)=>`<div class="item"><div><b>${esc(v.title)}</b><small>${date(v.t)} · ${v.yes}\u00a0pour · ${v.no}\u00a0contre · ${v.abstain}\u00a0abst.</small></div>${btn('voteDetails '+i,v.pass?'Adopté':'Rejeté',v.pass?'green':'red')}</div>`).join('')
+ const nextWindows=`<div class="kpiGrid smallKpi" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:6px 0">
+  <div class="kpiTile"><span>Scrutins tenus</span><strong>${s.votes.length}</strong></div>
+  <div class="kpiTile"><span>Lois en vigueur</span><strong>${s.laws.length}</strong></div>
+  <div class="kpiTile"><span>Législatives</span><strong>${date(s.leg-1)}</strong></div>
+ </div>`
+ if(tabIdx===0)return pairs(
+  seatPanel(),
+  stack(
+   majoritySimPanel(),
+   panel('Ordre du jour & Derniers scrutins',`
+    ${queue||'<p class="muted" style="margin-top:0">Aucun texte en file d’attente : cliquez « Simuler » sur un projet recommandé ou explorez le catalogue des mesures.</p>'}
+    <div class="eyebrow" style="margin-top:12px">Fenêtres parlementaires & registre des scrutins</div>
+    ${nextWindows}
+    ${recentVotes||'<p class="muted">Les votes en séance apparaîtront ici dès la clôture du premier trimestre.</p>'}
+   `,'Session · '+date(s.t),'contextCard','voteRule'),
+   s.parties.some(p=>rebels(p,{}))?panel('Discipline de groupe',s.parties.filter(p=>rebels(p,{})).map(p=>note(esc(p.tag)+' · '+rebels(p,{})+' députés pourraient s’abstenir sur un vote favorable.',true)).join(''),'Cohésion parlementaire','contextCard'):''
+  )
+ )
+ // tabIdx === 1 : Lois & Mesures (Catalogue unifié + Projets & lois en cours d'exécution)
+ return stack(
+  panel('Catalogue et recherche de mesures',measurePicker({mode:'catalog'}),Object.keys(policies).length+' mesures · recherche gratuite par domaine, mot-clé ou synonyme','','picker'),
+  panel('Lois en vigueur & chantiers actifs ('+(s.pending.length+s.laws.length)+')',projectList()+note('Capacité de chantier · '+capacity(s)+'\u00a0unités par trimestre. Les anciens chantiers passent en premier ; les autres sont décalés sans facturation.'),'Suivi d’exécution et décrets','contextCard','budget')
+ )
 }

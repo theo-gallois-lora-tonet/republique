@@ -99,17 +99,23 @@ function majoritySimPanel(){
  return panel('Simulateur de majorité',`
   <p class="muted" style="margin-top:0">Cochez ou décochez des groupes parlementaires pour tester en direct les seuils de <b>51</b> et <b>67\u00a0voix</b>.</p>
   <div class="line" style="border:0;padding:4px 0"><span>Voix assemblées</span><strong>${total}\u00a0/\u00a0100 · <span class="semPill ${tone}">${stateLbl}</span></strong></div>
+  <div class="simLabels"><span style="left:51%">51</span><span style="left:67%">67</span></div>
   <div class="simMeter"><div class="simFill" style="width:${limit(total,0,100)}%;background:${total>=51?'var(--sem-good)':'var(--sem-warn)'}"></div><span class="simMark51" title="Seuil 51 voix"></span><span class="simMark67" title="Seuil 67 voix"></span></div>
   <div class="simGrid">${s.parties.filter(q=>q.seats>0).map(q=>{
    const on=activeIds.includes(q.id)
    return `<button type="button" class="simChip partyTint ${on?'on':''}" style="--party-color:${esc(q.color)}" data-a="simToggle ${q.id}">${partyPortrait(s,q.id,24)}${esc(q.tag)} <b>${q.seats}</b></button>`
   }).join('')}</div>
-  ${actionsBar(btn('simReset','Réinitialiser','text'),btn('page pouvoir 1',ic('search')+'Explorer les 54 mesures','primary'))}
+  ${actionsBar(btn('simReset','Réinitialiser','text'),btn('page pouvoir 1',ic('search')+'Explorer les '+Object.keys(policies).length+' mesures','primary'))}
  `,'Outil parlementaire en direct · 0\u00a0PA','','hemicycle')+
  panel('Projets recommandés pour votre session',`
   ${recs.map(id=>{
    const pol=policies[id]
-   return `<div class="item"><div><b>${esc(pol.title)}</b><small>${esc(areas[pol.area])} · ${measureCostLabel(pol)}</small></div>${actionsBar(infoBtn('pol-'+id,'Fiche · '+pol.title),btn('law '+id,'Simuler','soft'))}</div>`
-  }).join('')||'<p class="muted">Explorez le catalogue complet des 54 mesures.</p>'}
+   const topFx=Object.entries(pol.fx).filter(([,v])=>v>0).slice(0,1).map(([k])=>effects[k]||k)[0]||areas[pol.area]
+   const costChip=pol.cost<0?'+'+fmt(Math.abs(pol.cost),1)+'\u00a0Md/an':'−'+fmt(pol.cost,1)+'\u00a0Md'+(pol.once?'':'/an')
+   const alliesFav=s.parties.filter(q=>q.id!==s.me&&q.seats>0&&q.x[pol.axis]*pol.side>=0).slice(0,2).map(q=>q.tag).join('/')
+   return `<div class="item"><div><b>${esc(pol.title)}</b><small>${esc(areas[pol.area])}</small>
+    <div class="impactRow" style="margin:5px 0 0"><span class="impTag impUp">▲ ${esc(topFx)}</span><span class="impTag ${pol.cost<0?'impUp':'impCost'}">${costChip}</span>${alliesFav?`<span class="impTag impUp">👍 ${esc(alliesFav)}</span>`:''}</div>
+   </div>${actionsBar(infoBtn('pol-'+id,'Fiche · '+pol.title),btn('law '+id,'Simuler','soft'))}</div>`
+  }).join('')||'<p class="muted">Explorez le catalogue complet des mesures.</p>'}
  `,'Adaptés à vos priorités et à la conjoncture')
 }

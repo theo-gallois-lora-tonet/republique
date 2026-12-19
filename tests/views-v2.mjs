@@ -15,8 +15,8 @@ function verify(html,label=''){
  screens++
 }
 function tour(){
- // 5 pôles V4 : bureau(1), country/Atlas(3), pouvoir(8), medias(3), carriere(5)
- for(const [j,n] of [1,3,8,3,5].entries()){
+ // 5 pôles V5 : bureau(1), country/Atlas(3), pouvoir(5), medias(3), carriere(5)
+ for(const [j,n] of [1,3,5,3,5].entries()){
   page=nav[j][0]
   for(sub=0;sub<n;sub++)verify(layout(),page+':'+sub)
  }
@@ -58,8 +58,9 @@ for(const cfg of [
  mapLayer='party'
  for(const nb of NEIGHBORS){atlasNeighbor=nb.id;verify(layout(),'neighbor:'+nb.id)}
  atlasNeighbor=''
- page='pouvoir';sub=6;figureView='circle';verify(layout(),'figures:circle');figureView='grid'
- page='pouvoir';sub=7;verify(layout(),'coulisses')
+ page='pouvoir';sub=3;figureView='circle';verify(layout(),'figures:circle');figureView='grid'
+ page='pouvoir';sub=4;verify(layout(),'coulisses')
+ page='pouvoir';sub=2;govSub=1;verify(layout(),'budget');govSub=0
  page='medias';sub=2;tvDebateState=null;verify(layout(),'tvDebate');stepTvDebate(s,'facts');stepTvDebate(s,'trap');stepTvDebate(s,'vision');verify(layout(),'tvDebate:done');tvDebateState=null
  page='carriere';sub=4;verify(layout(),'chronicle')
  // Jouer jusqu'au bilan législatif

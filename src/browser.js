@@ -188,12 +188,12 @@ function dispatch(type,d=null,stay=false){
  else if(messages[type])notify(messages[type])
 }
 function goto(p,j=0){
- // Aliasing rétrocompatible vers les 5 pôles unifiés (Bureau, Atlas, Pouvoir, Médias, Carrière)
- if(p==='parliament'){p='pouvoir'}
- else if(p==='gov'){p='pouvoir';j=3+(j||0)}
+ // Aliasing rétrocompatible vers les 5 pôles unifiés (Bureau, Atlas, Pouvoir[5], Médias[3], Carrière[5])
+ if(p==='parliament'){p='pouvoir';j=j===1?1:0}
+ else if(p==='gov'){p='pouvoir';govSub=j===1?1:0;j=j===2?1:2}
  else if(p==='journal'){p='medias';j=1}
  else if(p==='party'){
-  const map=[[ 'carriere',0 ],[ 'carriere',1 ],[ 'pouvoir',6 ],[ 'medias',0 ],[ 'carriere',2 ],[ 'carriere',3 ]]
+  const map=[['carriere',0],['carriere',1],['pouvoir',3],['medias',0],['carriere',2],['carriere',3]]
   const m=map[j]||['carriere',0]
   p=m[0];j=m[1]
  }
@@ -609,6 +609,8 @@ function click(a,trigger=null){
   render(false);break}
  case 'simReset':simSelected=[];render(false);break
  case 'journalCat':journalCat=j;render(false);break
+ case 'govSub':govSub=j;render(false);break
+ case 'jumpArea':mArea=j;mSearch='';mTag='';goto('pouvoir',1);break
  case 'diploAct':dispatch('diploAct',{nbId:v,kind:w},true);break
  case 'regionCredit':dispatch('regionCredit',j,true);break
  case 'ruptureChoice':dispatch('ruptureAct',v,true);break

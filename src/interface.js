@@ -1,6 +1,6 @@
 const $=q=>document.querySelector(q),root=$('#root'),modal=$('#modal'),helpPop=$('#helpPop'),helpBackdrop=$('#helpBackdrop')
 let s=null,page='home',sub=0,edit=null,options=null,setupStep=1,quizAnswers=[1,1,1,1,1,0],settings={volume:25,sound:false,size:1,reduced:false,fast:false,tips:true}
-let picking=0,guide=0,activeGroup=0,localError='',mapMode='poll',mapLayer='party',mapDisplayMode='map',mapHighlightLaw='',mSearch='',mArea=-1,mTag='',pickerTarget=null,foundDraft=null,feedbackPage='bureau',portraitFilter='all',figureFilter='all',figureView='grid',pressTone='pedagogique',studioFormat='conference',studioTheme=0,studioAngle=0,studioRegion=0,simSelected=[],journalCat=0
+let picking=0,guide=0,activeGroup=0,localError='',mapMode='poll',mapLayer='party',mapDisplayMode='map',mapHighlightLaw='',mSearch='',mArea=-1,mTag='',pickerTarget=null,foundDraft=null,feedbackPage='bureau',portraitFilter='all',figureFilter='all',figureView='grid',pressTone='pedagogique',studioFormat='conference',studioTheme=0,studioAngle=0,studioRegion=0,simSelected=[],journalCat=0,govSub=0
 
 let seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]||1
 const icons={
@@ -49,7 +49,7 @@ const note=(body,danger=false)=>`<div class="note ${danger?'danger':''}">${body}
 const chip=(v,c='')=>`<span class="chip ${c}">${v}</span>`
 const small=t=>`<div class="eyebrow">${t}</div>`
 const row=(k,v,c='')=>`<div class="line ${c}"><span>${k}</span><strong>${v}</strong></div>`
-const stack=v=>'<div class="stack">'+v+'</div>'
+const stack=(...v)=>'<div class="stack">'+v.filter(Boolean).join('')+'</div>'
 const actionsBar=(...v)=>'<div class="btns">'+v.filter(Boolean).join('')+'</div>'
 const panel=(title,body,sup='',cls='',helpKey='')=>`<section class="panel ${cls}">${helpKey?`<div class="panelHelp">${infoBtn(helpKey,'Explication · '+(HELP[helpKey]?.title||title))}</div>`:''}${sup?small(sup):''}${title?'<h2>'+title+'</h2>':''}${body}</section>`
 const pairs=(a,b,c='')=>`<div class="cols ${c}">${a}${b}</div>`
@@ -69,21 +69,23 @@ const pa=(a,l,n=1,cls='primary',err='')=>{
 // Navigation unifiée en 5 pôles respirants (Desktop & Dock mobile)
 const nav=[['bureau','Bureau','Bureau'],['country','Atlas','Atlas'],['pouvoir','Pouvoir','Pouvoir'],['medias','Médias','Médias'],['carriere','Carrière','Carrière']]
 
-// Jauge bipolaire -3..+3 (pastille pleine = ligne officielle, anneau creux = image perçue)
+// Jauge bipolaire -3..+3 (pastille pleine = ligne officielle, anneau creux = image perçue ; fusion concentrique si confondus)
 function bipolarBar(axisIdx,val,perceived=null,partyColor='#13263a',showHelp=true){
  const pos=round(((limit(val,-3,3)+3)/6)*100)
  const pPos=perceived!==null?round(((limit(perceived,-3,3)+3)/6)*100):null
  const lbl=axisLabel(axisIdx,val)
  const pLbl=perceived!==null?axisLabel(axisIdx,perceived):''
+ const merged=perceived!==null&&Math.abs(perceived-val)<.18
  const gap=perceived!==null&&Math.abs(perceived-val)>=.45
  return `<div class="bipolarRow" style="--party-color:${esc(partyColor)}">
   <div class="bipolarHead"><span>${esc(axes[axisIdx][0])}</span>${showHelp?infoBtn(`axis-${axisIdx}-${limit(Math.round(val),-3,3)+3}`,'Détail '+lbl):''}<span>${esc(axes[axisIdx][1])}</span></div>
   <div class="bipolarTrack" role="img" aria-label="${esc(axes[axisIdx].join(' / '))} : ${esc(lbl)}">
    <span class="bipolarMid"></span>
-   ${pPos!==null?`<span class="bipolarRing" style="left:${pPos}%" title="Image perçue : ${esc(pLbl)}"></span>`:''}
-   <span class="bipolarDot" style="left:${pos}%" title="Ligne officielle : ${esc(lbl)}"></span>
+   ${merged
+    ?`<span class="bipolarMerged" style="left:${pos}%" title="Ligne officielle et image perçue alignées : ${esc(lbl)}"></span>`
+    :`${pPos!==null?`<span class="bipolarRing" style="left:${pPos}%" title="Image perçue : ${esc(pLbl)}"></span>`:''}<span class="bipolarDot" style="left:${pos}%" title="Ligne officielle : ${esc(lbl)}"></span>`}
   </div>
-  <div class="bipolarMeta"><span>Officiel : <b>${esc(lbl)}</b></span>${gap?`<span>Image perçue : <b>${esc(pLbl)}</b></span>`:''}</div>
+  <div class="bipolarMeta"><span>Officiel : <b>${esc(lbl)}</b></span>${merged?'<span class="good">Image alignée ●</span>':gap?`<span>Image perçue : <b>${esc(pLbl)}</b></span>`:''}</div>
  </div>`
 }
 
@@ -278,6 +280,7 @@ function setupScreen(){
      <div class="eyebrow" style="margin-top:14px">Parcours d’origine</div>
      <div class="originGrid">${ORIGINS.map(og=>`<button type="button" class="originBtn ${curOrig===og.id?'chosen':''}" data-a="pickOrigin ${og.id}"><b>${esc(og.name)}</b><small>${esc(og.tag)}</small></button>`).join('')}</div>
      <p class="note"><b>${esc(origSpec.name)} :</b> ${esc(origSpec.desc)} <i>${esc(origSpec.bonus)}</i></p>
+     ${(()=>{const at=atypicalProfileNote(curOrig,c.x);return at?`<div class="note atypicalNote"><span class="semPill is-warn">${esc(at.badge)}</span> ${esc(at.text)}</div>`:''})()}
      <div class="form two">
       ${input('name','Nom du parti',c.name)}
       ${input('tag','Sigle (5 car. max)',c.tag,5)}
@@ -357,13 +360,14 @@ function layout(){
  const navHit=nav.find(a=>a[0]===page)||nav[0]
  const title=page==='bureau'&&!stage()?({duel:'Présidentielle',présidence:'Résultats présidentiels',bilan:'Législatives',rapport:'Fin du trimestre',vote:you().seats?'Séance publique':'Séance (observateur)',signature:'Présidence',résultat:'Résultat du vote'})[s.phase]:navHit[1]
  const p=you()
- const roleLabel=s.phase==='formation'?(p.seats>0?'Consultations':'Hors Assemblée'):s.gov?.pm===s.me?'Premier ministre':inPower(s)?'Ministre':p.seats>0?'Opposition':'Hors Assemblée'
+ const roleLabel=getPlayerTitle(s)
+ const season=quarterSeason(s.t)
  const mainHtml=page==='bureau'?(stage()?desk():procedure())
   :page==='country'?country()
   :page==='pouvoir'?pouvoirView()
   :page==='medias'?mediasView()
   :carriereView()
- return header()+`<div class="wrap viewEnter"><div class="heading"><div><div class="meta">${date(s.t)}<i></i>${modes[s.mode]} (${esc(DIFFS[diffKey(s.diff)].name)})<i></i>${partyName(s.me,true)} · ${p.seats}\u00a0siège${p.seats>1?'s':''} · <b>${roleLabel}</b></div><h1>${title}</h1></div><div class="right deskRight">${stage()?`<span class="actioncount" title="Points d’action restants ce trimestre"><span>${[0,1,2].map(j=>'<i class="'+(p.ap>j?'full':'')+'"></i>').join('')}</span>${p.ap}\u00a0PA</span>`:''}${stage()||page!=='bureau'?turnButton():''}</div></div>
+ return header()+`<div class="wrap viewEnter"><div class="heading"><div><div class="meta">${date(s.t)} · <span class="seasonTag">${esc(season.short)}</span><i></i>${modes[s.mode]} (${esc(DIFFS[diffKey(s.diff)].name)})<i></i>${partyName(s.me,true)} · ${p.seats}\u00a0siège${p.seats>1?'s':''} · <b>${esc(roleLabel)}</b></div><h1>${title}</h1></div><div class="right deskRight">${stage()?`<span class="actioncount" title="Points d’action restants ce trimestre"><span>${[0,1,2].map(j=>'<i class="'+(p.ap>j?'full':'')+'"></i>').join('')}</span>${p.ap}\u00a0PA</span>`:''}${stage()||page!=='bureau'?turnButton():''}</div></div>
  ${localError?note(localError,true):''}
  ${s.learn?lesson():''}
  ${feedbackStrip()}

@@ -16,7 +16,79 @@ function seededRng(seed){
 }
 function random(s,k='world'){let t=s.rng[k]=(Math.imul(1664525,s.rng[k])+1013904223)>>>0;t=Math.imul(t^(t>>>16),0x7feb352d);t=Math.imul(t^(t>>>15),0x846ca68b);return ((t^(t>>>16))>>>0)/4294967296}
 const noise=(s,k)=>(random(s,k)-.5)*2
-const fmt=(n,d=1)=>Number(n).toFixed(d).replace('.',','), signed=(n,d=1)=>(n>0?'+':'')+fmt(n,d), date=t=>'T'+(t%4+1)+' '+(2027+Math.floor(t/4))
+// Formateur français UNIQUE : espaces insécables des milliers, virgule décimale, vrai signe moins (−)
+function fmt(n,d=1){
+ const num=Number(n)
+ if(!Number.isFinite(num))return '0'
+ const eps=Math.pow(10,-d)/2
+ const neg=num<0&&Math.abs(num)>=eps
+ const fixed=Math.abs(num)<eps?(0).toFixed(d):Math.abs(num).toFixed(d)
+ const [intPart,decPart]=fixed.split('.')
+ const spaced=intPart.replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0')
+ return (neg?'−':'')+spaced+(decPart!==undefined?','+decPart:'')
+}
+const signed=(n,d=1)=>{
+ const v=Number(n),eps=Math.pow(10,-d)/2
+ if(!Number.isFinite(v)||Math.abs(v)<eps)return fmt(0,d)
+ return (v>0?'+':'')+fmt(v,d)
+}
+const fmtInt=n=>fmt(Math.round(Number(n)||0),0)
+const fmtBudgetImpact=cost=>{
+ const v=Number(cost)||0
+ if(Math.abs(v)<.005)return '0,0\u00a0Md\u00a0C'
+ return v>0?'−'+fmt(v,1)+'\u00a0Md\u00a0C de coût':'+'+fmt(Math.abs(v),1)+'\u00a0Md\u00a0C de recettes'
+}
+const date=t=>'T'+(t%4+1)+' '+(2027+Math.floor(t/4))
+const SEASONS=[
+ {code:'T1',name:'Vœux & session d’hiver',short:'Session d’hiver'},
+ {code:'T2',name:'Bilan social & sommets',short:'Sommets & social'},
+ {code:'T3',name:'Préparation PLF & rentrée',short:'Rentrée & PLF'},
+ {code:'T4',name:'Budget, congrès & grands scrutins',short:'Budget & scrutins'}
+]
+const quarterSeason=t=>SEASONS[((t%4)+4)%4]
+
+// Source de vérité UNIQUE pour le rôle du joueur (jamais « Chef de l’État » à 13 sièges en Consultations)
+function getPlayerRoleKey(s){
+ if(!s||!s.parties?.[s.me])return 'out'
+ const p=s.parties[s.me]
+ if(p.seats===0)return 'out'
+ if(s.phase==='formation'){
+  const maxSeats=Math.max(...s.parties.map(q=>q.seats))
+  if(p.seats>=25||(p.seats>=18&&p.seats===maxSeats))return 'formateur'
+  return p.seats>=5?'chef_groupe':'noninscrit'
+ }
+ if(s.president===s.me&&s.t>s.start)return 'president'
+ if(s.gov?.pm===s.me)return 'pm'
+ if(s.gov&&s.gov.members.includes(s.me))return 'gov'
+ if(p.seats>=5){
+  const opp=s.parties.filter(q=>q.seats>0&&(!s.gov||(!s.gov.members.includes(q.id)&&!s.gov.outside.includes(q.id))))
+  const topOpp=opp.length?Math.max(...opp.map(q=>q.seats)):0
+  return s.gov&&p.seats===topOpp&&p.seats>=10?'chef_opp':'chef_groupe'
+ }
+ return 'noninscrit'
+}
+function getPlayerTitle(s){
+ return ({
+  president:'Président de la République',
+  pm:'Premier ministre',
+  gov:'Ministre de coalition',
+  formateur:'Chef de la majorité (formateur)',
+  chef_opp:'Chef de l’opposition',
+  chef_groupe:'Chef de file parlementaire',
+  noninscrit:'Député non-inscrit',
+  out:'Hors Assemblée'
+ })[getPlayerRoleKey(s)]||'Chef de file parlementaire'
+}
+function atypicalProfileNote(originId,x){
+ if(!originId||!Array.isArray(x))return null
+ if(originId==='syndicat'&&x[0]>=1)return {badge:'Profil atypique',text:'Un ancien responsable syndical portant une ligne pro-marché : la presse et les syndicats commentent vivement ce parcours hybride.'}
+ if(originId==='entrepreneur'&&x[0]<=-2)return {badge:'Profil atypique',text:'Un dirigeant de PME converti à une redistribution forte : un profil singulier qui intrigue les éditorialistes.'}
+ if(originId==='associatif'&&x[1]>=2)return {badge:'Profil atypique',text:'Issu du milieu associatif tout en prônant la fermeté sécuritaire : une synthèse inattendue sur L’Agora.'}
+ if(originId==='haut_fonc'&&x[4]<=-2)return {badge:'Profil atypique',text:'Un haut fonctionnaire champion de la démocratie participative : votre style détonne à Val-Royal.'}
+ if(originId==='maire'&&x[4]>=2)return {badge:'Profil atypique',text:'Ancien maire défendant un exécutif très centralisé : vos anciens pairs élus locaux vous attendent au tournant.'}
+ if(originId==='universitaire'&&x[2]>=2)return {badge:'Profil atypique',text:'Économiste universitaire privilégiant les coûts immédiats sur la transition : vos confrères débattent vivement de vos choix.'}
+ return null
+}
 
 // Formats et difficultés à identifiants stables
 const modes=['Initiation','Express','Mandat','Carrière','Percée']

@@ -133,6 +133,55 @@ function openPressQuarter(s){
   })
  }
 
+ // 4. Garantie déterministe (0 appel RNG) : au moins 1 sollicitation presse dès le Tour 1 et à chaque trimestre calme !
+ if(!items.length){
+  const atyp=atypicalProfileNote(s.profile?.originId,me.x)
+  if(s.t===s.start){
+   items.push({
+    id:'itw_open_'+s.t,kind:'interview',media:'Le Courrier d’Astrée',topic:'ouverture',createdAt:s.t,
+    title:atyp?'Grand entretien · Un « profil atypique » à l’Assemblée':'Grand entretien d’ouverture · Votre cap pour Astrée',
+    context:date(s.t)+' · '+getPlayerTitle(s)+' · '+me.seats+'\u00a0siège'+(me.seats>1?'s':''),
+    prompt:atyp
+     ?`« ${atyp.text} Comment assumez-vous ce décalage entre votre parcours et la ligne de ${me.name} ? »`
+     :`« Vous ouvrez la session avec ${me.seats}\u00a0siège${me.seats>1?'s':''} (${getPlayerTitle(s)}). Quelle est votre priorité absolue face à une inflation à ${fmt(s.m.inflation)}\u00a0% et un chômage à ${fmt(s.m.unemployment)}\u00a0% ? »`,
+    canDefer:true,status:'open',apCost:0,
+    options:[
+     {label:'Défendre le pouvoir d’achat et les services publics',axis:0,dir:-1,cred:2,pop:1,
+      quote:'« Notre cap est clair : protéger les ménages, soutenir nos hôpitaux et agir vite. »',reply:'Un démarrage lisible qui mobilise les électeurs attentifs aux services publics.'},
+     {label:'Mettre en avant la maîtrise des comptes et l’activité',axis:0,dir:1,cred:2,pop:1,
+      quote:'« La crédibilité budgétaire et le soutien aux entreprises sont la clé d’une croissance durable. »',reply:'Les milieux économiques et les partenaires modérés saluent votre pragmatisme.'},
+     {label:'Rester vague et promettre un diagnostic dans quelques mois',dodge:true,axis:4,dir:1,cred:-2,pop:-1,
+      quote:'« Il faut d’abord laisser les consultations avancer avant de dévoiler nos arbitrages. »',
+      followup:{
+       prompt:'Relance d’Élodie Chassagne : « Les électeurs veulent connaître votre priorité dès cette session : protection sociale ou redressement des comptes ? »',
+       options:[
+        {label:'Trancher : la priorité est au pouvoir d’achat et aux services',axis:0,dir:-1,cred:1,pop:1,quote:'« Soyons clairs : nous défendrons d’abord le pouvoir d’achat et les services publics. »'},
+        {label:'Trancher : la priorité est à l’emploi et à la maîtrise de la dette',axis:0,dir:1,cred:1,pop:0,quote:'« Soyons clairs : nous rétablirons les comptes pour relancer l’investissement. »'}
+       ]
+      }}
+    ]
+   })
+  }else{
+   const highInfl=s.m.inflation>=4.2,highDebt=debtPct(s.m)>=90
+   items.push({
+    id:'itw_actu_'+s.t,kind:'question',media:'Radio Astrée · Matinale',topic:highInfl?'prix':highDebt?'budget':'services',createdAt:s.t,
+    title:highInfl?'Matinale · Hausse des prix ('+fmt(s.m.inflation)+'\u00a0%)':highDebt?'Matinale · Trajectoire de la dette ('+fmt(debtPct(s.m))+'\u00a0%)':'Matinale · État des services publics ('+fmtInt(s.m.services)+'/100)',
+    context:date(s.t)+' · Point d’actualité économique et sociale',
+    prompt:highInfl
+     ?`« Avec une inflation à ${fmt(s.m.inflation)}\u00a0%, les ménages s’inquiètent. Qu’allez-vous proposer dès ce trimestre ? »`
+     :highDebt
+     ?`« La dette atteint ${fmt(debtPct(s.m))}\u00a0% du PIB. Faut-il freiner la dépense ou lever de nouvelles recettes ? »`
+     :`« Les services publics sont évalués à ${fmtInt(s.m.services)}/100 et la tension sociale à ${fmtInt(s.m.tension)}/100. Quelle réponse portez-vous ? »`,
+    canDefer:true,status:'open',apCost:0,
+    options:[
+     {label:'Défendre un plan ciblé et chiffré au Parlement',axis:0,dir:-1,cred:2,pop:1,quote:'« Nous portons des mesures concrètes, financées et vérifiables devant l’Assemblée. »',reply:'Ton jugé sérieux et responsable par la rédaction.'},
+     {label:'Appeler à la rigueur et au soutien des entreprises',axis:0,dir:1,cred:2,pop:0,quote:'« Protéger la croissance et tenir les comptes publics reste le meilleur bouclier. »',reply:'Les créanciers et le patronat apprécient la constance du cap.'},
+     {label:'Appeler au dialogue territorial avec les maires et syndicats',axis:4,dir:-1,cred:1,pop:1,quote:'« Aucune réforme ne réussit sans les maires, les régions et les corps intermédiaires. »',reply:'Signal d’ouverture bien reçu dans les territoires.'}
+    ]
+   })
+  }
+ }
+
  s.press.inbox=items
  // Usure qui décroît lentement chaque trimestre
  for(const k of Object.keys(s.press.lastTopics)){
