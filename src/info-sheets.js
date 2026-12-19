@@ -166,7 +166,7 @@ function getInfoSheet(s,key){
    return {
     key,title:p.title,
     short:p.desc+' ('+areas[p.area]+' · '+zNames+').',
-    example:`Coût réf. : ${p.cost<0?'+'+fmt(Math.abs(p.cost))+' Md C recette':fmt(p.cost)+' Md C'+(p.once?' unique':'/an')} · Délai : ${p.lag?p.lag+' trim.':'immédiat'}.`,
+    example:`Coût réf. : ${p.cost<0?'+'+fmt(Math.abs(p.cost))+' Md C recette':fmt(p.cost)+' Md C'+(p.once?' unique':'/an')} · Délai : ${p.lag?p.lag+' trim.':'immédiat'}`,
     pros,cons,
     outcomes:`Une fois déposée (1 PA) puis votée à l’Assemblée${p.revision?' (67 voix)':' (quorum 51)'}, la mesure s’applique sur ${zNames}${p.life?' pendant '+p.life+' trimestres':' de façon pérenne'}.`,
     reactors:`Bénéficiaires directs : ${groups[p.focus]}.${nearParties.length?' Favorables probables : '+nearParties.join(', ')+'.':''}${farParties.length?' Opposants probables : '+farParties.join(', ')+'.':''}`,

@@ -1,8 +1,32 @@
-# République V2 · Journal d’avancement
+# République V3 · Journal d’avancement
 
-## Statut : V2.1 livrée, vérifiée et prête au déploiement Vercel (`dist/`)
+## Statut : République V3 livrée, vérifiée et poussée sur `main` (déploiement continu Vercel `dist/`)
 
-### Chantiers V2.1 (Polish UX/Mobile, Rythme de jeu & Finitions Web)
+### Chantiers V3 livrés (4 jalons internes validés)
+- [x] **Jalon 1 · Socle V3 idempotent, ergonomie mobile, Conseillère, Checklist, `vercel.json` & Carte PNG V3** :
+  - Migration idempotente `ensureV3(s)` dans `src/figures.js` (stockage `astree.v3.`, `version: 3`, zéro mutation de `s.rng`, 100 % compatible V1 et V2).
+  - Conseillère de cabinet discrète (**Maëlys Laurent**, portrait SVG Ligne Claire, active par défaut en Découverte/Initiation, masquable/réactivable à volonté) et **Checklist du trimestre** mettant en avant les actions obligatoires.
+  - Carte de bilan HD `<canvas>` (`1200×630` PNG dans `src/share.js`) enrichie avec **portrait du dirigeant dessiné sur Canvas**, **niveau d’envergure**, **surnom de presse**, **3 meilleurs jalons débloqués** et **graine reproductible**, plus partage `navigator.share` / presse-papiers.
+  - Garde-fou statique [`vercel.json`](vercel.json) (en-têtes de cache et sécurité pour `dist/`).
+- [x] **Jalon 2 · Atlas géopolitique interactif (Astrée + 4 voisins) & 16 Portraits SVG « Ligne Claire Politique »** :
+  - [`src/atlas.js`](src/atlas.js) : atlas éditorial gravé (6 régions d’Astrée, fleuve Valois, corridor ferroviaire, reliefs Hautes-Terres, rose des vents, villes, alertes/projets dont Bréval) entouré des **4 pays voisins cliquables** (*Lydor, Valmont, Maréa, Sévérie*) avec frontières pointillées et blasons minimalistes ; zoom (`+`/`−`/molette/pincement), pan, recentrage, 9 couches, vue liste (6 régions + 4 voisins) et tiroir d’inspection unifié.
+  - [`src/portraits.js`](src/portraits.js) : galerie de **16 portraits sélectionnables** (8 femmes, 8 hommes, filtrables) + **6 parcours d’origine** à l’étape 3 de création, et visages persistants pour les 9 chefs de partis, journalistes, acteurs de terrain et personnalités.
+- [x] **Jalon 3 · Système `ⓘ` → « En savoir plus » à 2 niveaux, Studio Médias, Atelier du Programme & Frise d’échéances** :
+  - [`src/info-sheets.js`](src/info-sheets.js) : aperçus d’impact avant action (PA, budget, `▲`/`▼`, risques) et fiches `ⓘ` à 2 niveaux (Niveau 1 : résumé + `En savoir plus →` ; Niveau 2 : **POUR**, **CONTRE**, **CE QUI VA SE PASSER**, **QUI RÉAGIT** + **Conseil tactique**) sur toutes les notions, échéances, 35 axes et **54 mesures**.
+  - [`src/press-studio.js`](src/press-studio.js) : Studio Médias (*Conférence de presse*, *Grand entretien*, *Tribune*, *Discours terrain*, *L’Agora*) avec choix du fond + du ton (*Pédagogique*, *Rassembleur*, *Offensif*), relances sur promesses, **Revue de presse à chaud** signée des 3 journalistes nommés ; **Atelier du Programme** (slogan modifiable, 3 piliers phares, diagnostic en direct, Congrès, 4 traits dynamiques, surnom de presse) ; **Frise chronologique des échéances structurantes**.
+- [x] **Jalon 4 · Échiquier des 22 personnalités, Hémicycle SVG vivant, La Une du Courrier & Ascension** :
+  - Échiquier des **22 personnalités nommées** (9 chefs de partis + 3 institutions + 4 barons territoriaux + 3 syndicats/patronat + 3 médias) avec **Trombinoscope filtrable**, vue **Cercle d’influence** concentrique cliquable, fiches relationnelles (confiance 0–100, proximité, mémoire datée) et actions directes (`figureAct`).
+  - [`src/hemicycle.js`](src/hemicycle.js) : hémicycle SVG vivant (100 sièges colorés, votes Pour/Contre/Abstention, repères visuels **51 · Maj.** et **67 · Const.**, portraits des chefs de groupes).
+  - **La Une du Courrier d’Astrée** chaque trimestre + **6 vignettes illustrées SVG** (*Parlement*, *Crise/Bréval*, *Médias*, *Diplomatie*, *Campagne*, *Budget*).
+  - **Ascension** : **5 niveaux d’envergure** (adaptant le bandeau du Bureau selon le rôle) et **15 médailles SVG** débloquées automatiquement avec notification toast.
+- [x] **Validation complète V3** :
+  - `node build.mjs` → `dist/index.html` autonome (`1 564 Ko`), `og-image.png`, `manifest.webmanifest`, icônes & `vercel.json`.
+  - `node tests/check-v2.mjs` → **28/28 tests moteur & V3 passés**.
+  - `node tests/views-v2.mjs` → **716 rendus dynamiques V3 contrôlés**, 100 % des `data-a` vérifiés.
+  - Intégrité SHA-256 de `passation/reference-v1/` (10/10 fichiers) : **OK**.
+  - Chrome réel (`1440×900`, `390×844`, `375×667`) : **19 écrans audités**, **0 cible `< 44×44 px`**, **0 px de débordement horizontal**, inspection visuelle de toutes les captures et génération réelle de la carte PNG V3 (`1200×630`).
+
+### Chantiers V2.1 (intégrés dans le socle V3)
 - [x] **Chantier 1 · Ergonomie mobile irréprochable (`390×844` et `375×667`)** :
   - Zones tactiles `≥ 44×44 px` généralisées sur tous les boutons, onglets, filtres, fermetures de modales, blason d’en-tête et aides `ⓘ` (audit Chrome automatisé sur 17 écrans : **0 cible < 44 px** et **0 px de débordement horizontal**).
   - Barre supérieure collante mobile (compteur `PA` + bouton d’action de tour compact) et barre de navigation basse fixe au pouce (6 onglets), masquée automatiquement à l’ouverture d’une modale ou du clavier virtuel (`input:focus` / `select:focus`).

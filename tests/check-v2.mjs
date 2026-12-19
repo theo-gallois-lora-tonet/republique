@@ -342,10 +342,12 @@ test('D’Hondt, contrôle de proportionnalité, une seule nouvelle lecture, pla
  assert.throws(()=>pass(so,'negotiate',so.offer));eq(so.parties[0].ap,2)
 })
 
-test('Carte de bilan partageable : archétypes réels, résumé texte et graine reproductible',()=>{
- const s=normal({seed:4242})
+test('Carte de bilan partageable : archétypes réels, portrait, envergure, jalons et graine',()=>{
+ const s=normal({seed:4242,portraitId:'p04',originId:'universitaire'})
  const a1=computeBilanArchetype(s)
  assert(a1.title&&a1.sub)
+ const d=bilanSummaryData(s)
+ eq(d.portraitId,'p04');assert(d.envergure.level>=1&&d.envergure.level<=5)
  const txt=bilanShareText(s)
  assert(txt.includes('#4242')&&txt.includes(s.parties[s.me].name)&&txt.includes(a1.title))
  // Cas Percée historique (démarré à 0 siège puis entré à l'Assemblée)
@@ -354,7 +356,80 @@ test('Carte de bilan partageable : archétypes réels, résumé texte et graine 
  eq(computeBilanArchetype(sp).title,'Percée historique')
 })
 
-console.log(total+' tests moteur V2 passés')
+test('V3 · 16 portraits SVG Ligne Claire (8 F / 8 H), casting persistant et échappement XSS',()=>{
+ eq(PORTRAIT_GALLERY.length,16)
+ eq(PORTRAIT_GALLERY.filter(p=>p.gender==='F').length,8)
+ eq(PORTRAIT_GALLERY.filter(p=>p.gender==='H').length,8)
+ for(const p of PORTRAIT_GALLERY){
+  const svg=portraitSvg(p.id,{size:48,label:'<img src=x>'})
+  assert(svg.startsWith('<svg')&&svg.includes('</svg>')&&!svg.includes('<img src=x>'))
+ }
+ assert(portraitSvg('advisor',{size:50}).includes('<svg'))
+ for(let i=0;i<9;i++)assert(CAST_PORTRAITS['party_'+i])
+})
+
+test('V3 · Système ⓘ à 2 niveaux (POUR/CONTRE/Ce qui va se passer/Qui réagit/Conseil) sur notions, axes & 54 lois',()=>{
+ const s=normal({seed:111})
+ for(const k of [...Object.keys(HELP),'deadline_leg','deadline_pres','deadline_budget']){
+  const sh=getInfoSheet(s,k)
+  assert(sh.title&&sh.short&&sh.pros.length>=1&&sh.cons.length>=1&&sh.outcomes&&sh.reactors&&sh.tip,'Fiche incomplète : '+k)
+ }
+ for(const pid of Object.keys(policies)){
+  const sh=getInfoSheet(s,'pol-'+pid)
+  assert(sh.title===policies[pid].title&&sh.pros.length>=1&&sh.cons.length>=1&&sh.outcomes&&sh.reactors&&sh.tip,'Fiche loi incomplète : '+pid)
+ }
+ const ax=getInfoSheet(s,'axis-0-0')
+ assert(ax.pros.length>=1&&ax.cons.length>=1)
+})
+
+test('V3 · Studio Médias (ton + fond + revue de presse à chaud + usure) & Atelier du programme',()=>{
+ const s=normal({seed:212})
+ const prevCred=s.parties[s.me].cred
+ pass(s,'pressStudio',{formatId:'conference',themeIdx:0,angleIdx:0,toneId:'pedagogique',regionIdx:0})
+ assert(s.press.lastReview&&s.press.lastReview.items.length===3)
+ assert(s.press.studioCount===1)
+ assert(s.parties[s.me].cred>=prevCred)
+ assert.throws(()=>pass(s,'pressStudio',{formatId:'tribune',themeIdx:1,angleIdx:0,toneId:'rassembleur',regionIdx:0}))
+ pass(s,'updateProgram',{slogan:'Cap sur les territoires et la justice',pillars:['hopital','rail','niches']})
+ eq(s.profile.slogan,'Cap sur les territoires et la justice')
+ eq(s.profile.pillars,['hopital','rail','niches'])
+ const tn=computeTraitsAndNickname(s)
+ eq(tn.traits.length,4);assert(tn.nickname.length>4)
+})
+
+test('V3 · Échiquier des 22 personnalités, consultation, appui direct et mémoire datée',()=>{
+ const s=normal({seed:313})
+ const figs=allFigures(s)
+ eq(figs.length,22)
+ eq(figs.filter(f=>f.isParty).length,9)
+ eq(figs.filter(f=>!f.isParty).length,13)
+ const before=s.figures.fig_nord.trust
+ pass(s,'figureAct',{id:'fig_nord',kind:'consult'})
+ assert(s.figures.fig_nord.trust>before)
+ assert(s.figures.fig_nord.mem.length>=2)
+ assert.throws(()=>pass(s,'figureAct',{id:'fig_nord',kind:'consult'}))
+})
+
+test('V3 · Ascension (5 envergures), 15 médailles SVG, Une du Courrier & migration idempotente V1 → V3',()=>{
+ eq(ENVERGURES.length,5)
+ eq(MEDALS.length,15)
+ const s=normal({seed:414})
+ const env=computeEnvergure(s)
+ assert(env.level>=1&&env.level<=5&&env.title)
+ checkMilestones(s)
+ assert(s.milestones.unlocked.includes('coalition_builder'))
+ for(const md of MEDALS)assert(medalSvg(md.icon,md.tone,true,40).includes('<svg'))
+ for(const th of ['parlement','crise','medias','diplomatie','campagne','budget'])assert(themeVignetteSvg(th).includes('<svg'))
+ const fp=frontPageHeadline(s)
+ assert(fp.title&&fp.lead&&fp.theme)
+ // Migration idempotente des 6 sauvegardes V1 en V3
+ for(const c of v1Cases){
+  const m=unpack(c.data)
+  assert(m.profile&&m.figures&&m.milestones&&allFigures(m).length>=19)
+ }
+})
+
+console.log(total+' tests moteur V3 passés')
 `
 
 new Function('assert','v1Cases',engine+testCode)(assert,v1Cases)
@@ -362,14 +437,17 @@ const output=read('dist/index.html','utf8')
 // Vérifie qu'aucun script ou lien externe n'est chargé à l'exécution (hors balises SEO statiques <meta> dans <head>)
 const bodyAndScript=output.slice(output.indexOf('</head>'))
 assert.ok(!/<script src=|https?:\/\/fonts|fetch\(/i.test(bodyAndScript.replace(/\/\*[\s\S]*?\*\//g,'')))
-// Vérifie les balises SEO, Open Graph, Twitter Card, Favicon, Apple Touch Icon et PWA Manifest
+// Vérifie les balises SEO, Open Graph, Twitter Card, Favicon, Apple Touch Icon, PWA Manifest et vercel.json
 for(const token of ['<meta name="description"','property="og:title"','property="og:description"','property="og:image"','property="og:type"','name="twitter:card"','summary_large_image','rel="icon"','apple-touch-icon','manifest.webmanifest']){
  assert.ok(output.includes(token),'Balise web manquante dans dist/index.html : '+token)
 }
-for(const f of ['dist/og-image.png','dist/favicon.svg','dist/favicon.png','dist/apple-touch-icon.png','dist/icon-192.png','dist/icon-512.png','dist/manifest.webmanifest']){
- assert.ok(existsSync(f),'Asset web manquant : '+f)
+for(const f of ['dist/og-image.png','dist/favicon.svg','dist/favicon.png','dist/apple-touch-icon.png','dist/icon-192.png','dist/icon-512.png','dist/manifest.webmanifest','vercel.json']){
+ assert.ok(existsSync(f),'Asset ou config web manquant : '+f)
 }
 const man=JSON.parse(read('dist/manifest.webmanifest','utf8'))
 assert.equal(man.display,'standalone')
 assert.ok(man.icons.length>=2)
-console.log('HTML autonome V2.1, balises SEO/OG, icônes et PWA manifest vérifiés')
+const vc=JSON.parse(read('vercel.json','utf8'))
+assert.equal(vc.outputDirectory,'dist')
+assert.ok(output.length<2200000,'dist/index.html doit rester léger (< 2,2 Mo), actuel : '+output.length)
+console.log('HTML autonome V3 ('+Math.round(output.length/1024)+' Ko), SEO/OG, PWA manifest & vercel.json vérifiés')

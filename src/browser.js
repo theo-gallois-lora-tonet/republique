@@ -199,6 +199,48 @@ function relDetailsView(i){
   ${s.phase==='action'?pa('mediate '+i,'Engager une médiation',1,'primary wide'):''}
  `,true)
 }
+function figureModal(id){
+ ensureV3(s)
+ const f=allFigures(s).find(x=>x.id===id)
+ if(!f)return
+ if(f.isParty){relDetailsView(f.partyId);return}
+ popup='figure'
+ const st=s.figures[f.id],used=st.lastAct>=s.t,a=s.phase==='action'
+ const tone=f.trust>=65?'green':f.trust>=45?'amber':'red'
+ show(esc(f.name)+' · '+esc(f.role),`
+  <div class="partyHero">${portraitSvg(f.portrait,{size:68,accent:f.color,label:f.name})}<div>
+   <b>${esc(f.name)}</b><small>${esc(f.role)} · ${REGION_DATA[f.region].name}</small>
+   <p style="margin:4px 0 0">${esc(f.bio)}</p>
+  </div></div>
+  <p class="fact"><b>Zone d’influence :</b> ${esc(f.influence)}</p>
+  <div class="cols">
+   <div class="relBox">${small('Confiance envers vous')}
+    ${row('Niveau actuel',`<b>${f.trust}/100</b>`)}
+    <div class="tgBar wideBar tone-${tone}"><i style="width:${f.trust}%"></i></div>
+   </div>
+   <div class="relBox">${small('Proximité de valeurs')}
+    ${row('Alignement estimé',`<b>${f.proximity}/100</b>`)}
+    <div class="tgBar wideBar tone-${f.proximity>=65?'green':f.proximity>=45?'amber':'red'}"><i style="width:${f.proximity}%"></i></div>
+   </div>
+  </div>
+  <h3>Actions directes</h3>
+  ${used?note('Vous avez déjà sollicité '+esc(f.name)+' ce trimestre. Revenez au '+date(s.t+1)+'.'):a?`
+   <div class="project">
+    ${impactPreview({ap:1,up:['Confiance +2 à +10','Crédibilité +1,2']})}
+    ${pa('actFigure '+f.id+' consult','Mener une consultation privée',1,'primary wide')}
+   </div>
+   <div class="project">
+    ${impactPreview({ap:1,up:['Appui concret ('+f.circle+')','Confiance +4'],risk:f.trust<48?'Requiert confiance ≥ 48':''})}
+    ${pa('actFigure '+f.id+' rallySupport','Solliciter un appui dans son cercle',1,'soft wide',f.trust<48?'Confiance ≥ 48 requise (consultez d’abord).':'')}
+   </div>
+   <div class="project">
+    ${impactPreview({ap:1,up:['Dynamique +2'],risk:'Peut faire baisser sa confiance si divergence'})}
+    ${pa('actFigure '+f.id+' pressBrief','Interpeller publiquement sur son dossier',1,'soft wide')}
+   </div>`:note('Actions relationnelles ouvertes pendant la phase d’action.')}
+  <h3>Mémoire des faits (${f.mem.length})</h3>
+  ${f.mem.length?f.mem.map(m=>row(date(m.t)+' · '+esc(m.why),m.d?signed(m.d,0)+' pts':'Contact')).join(''):'<p class="muted">Aucun échange marquant encore enregistré.</p>'}
+ `,true)
+}
 function inspectMember(i){
  const p=s.parties[i]
  show(partyName(i,false,true),`<div class="partyHero">${partyPortrait(s,i,62)}<div><b>${esc(p.leader)}</b><small><b>${p.seats} sièges</b> · ${partyStatus(p)}</small></div></div>
@@ -442,6 +484,10 @@ function click(a,trigger=null){
  case 'tab':goto(page,j);break
  case 'profile':inspectMember(j);break
  case 'relDetails':relDetailsView(j);break
+ case 'openFigure':figureModal(v);break
+ case 'figureCircle':figureFilter=v||'all';render(false);break
+ case 'figureMode':figureView=v||'grid';render(false);break
+ case 'actFigure':dispatch('figureAct',{id:v,kind:w},true);break
  case 'guide':guide=j;render(false);break
  case 'compare':compare();break
  case 'dismissFeedback':if(s)s.feedback=null;render(false);break
@@ -596,7 +642,7 @@ document.addEventListener('touchmove',e=>{
 document.addEventListener('touchend',()=>{atlasPinchDist=0})
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&helpPop&&!helpPop.hidden){e.preventDefault();closeInfo();return}
- if((e.key==='Enter'||e.key===' ')&&e.target?.matches?.('.mapReg[data-a], .mapNeighbor[data-a]')){
+ if((e.key==='Enter'||e.key===' ')&&e.target?.matches?.('.mapReg[data-a], .mapNeighbor[data-a], .ringNode[data-a], .chamber circle[data-a]')){
   e.preventDefault();try{click(e.target.dataset.a,e.target)}catch(err){reportError(err)}
  }
 })

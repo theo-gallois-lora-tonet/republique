@@ -11,7 +11,7 @@ export function build(){
  let style=read('src/style.css','utf8').replace(/ASSET\(([\w.-]+)\)/g,(_,name)=>'url(data:'+(name.endsWith('webp')?'image/webp':'font/woff')+';base64,'+read('assets/'+name).toString('base64')+')')
  const licenses=['dm-sans','lora'].map(font=>read('assets/'+font+'-OFL.txt','utf8')).join('\n')
  style+='\n/* '+licenses+' */'
- const code=engine+'\n'+['atlas','press-studio','interface','strategy','screens','browser'].map(js).join('\n')
+ const code=engine+'\n'+['hemicycle','atlas','press-studio','interface','strategy','screens','browser'].map(js).join('\n')
  new Function(code)
 
  const title='République · Jeu de stratégie politique dans la République d’Astrée'

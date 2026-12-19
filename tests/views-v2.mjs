@@ -2,7 +2,7 @@ import {readFileSync as read} from 'node:fs'
 import assert from 'node:assert/strict'
 import {engine} from '../build.mjs'
 
-const views=['atlas','press-studio','interface','strategy','screens'].map(name=>read('src/'+name+'.js','utf8')).join('\n')
+const views=['hemicycle','atlas','press-studio','interface','strategy','screens'].map(name=>read('src/'+name+'.js','utf8')).join('\n')
 const actionSources=read('src/browser.js','utf8')
 
 const check=`
@@ -15,7 +15,7 @@ function verify(html,label=''){
  screens++
 }
 function tour(){
- for(const [j,n] of [1,3,3,4,5,8].entries()){
+ for(const [j,n] of [1,3,3,4,6,8].entries()){
   page=nav[j][0]
   for(sub=0;sub<n;sub++)verify(layout(),page+':'+sub)
  }
@@ -41,11 +41,14 @@ for(const cfg of [
   else execute(s,command(s,'oppose'))
  }
  tour()
- // Tester les 54 fiches politiques et les couches de la carte
+ // Tester les 54 fiches politiques, les 9 couches de l'atlas, les 4 voisins et le cercle d'influence
  for(const p of Object.values(policies)){edit=draft(p.id,s.me);verify(policyEditor(),'pol:'+p.id)}
  page='country';sub=2
  for(const layer of MAP_LAYERS){mapLayer=layer.id;verify(layout(),'map:'+layer.id)}
  mapLayer='party'
+ for(const nb of NEIGHBORS){atlasNeighbor=nb.id;verify(layout(),'neighbor:'+nb.id)}
+ atlasNeighbor=''
+ page='party';sub=2;figureView='circle';verify(layout(),'figures:circle');figureView='grid'
  // Jouer jusqu'au bilan législatif
  for(let i=0;i<360;i++){
   page='bureau';verify(layout(),'phase:'+s.phase)

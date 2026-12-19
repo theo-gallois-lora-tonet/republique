@@ -1,10 +1,10 @@
-# Bilan de vérification · République V2.1
+# Bilan de vérification · République V3
 
 Ce bilan distingue explicitement les **tests du moteur**, les **vérifications de rendu**, les **simulations d’équilibre** et les **parcours réellement joués dans Chrome**.
 
-## 1. Tests du moteur et finitions web (`node tests/check-v2.mjs`)
+## 1. Tests du moteur et systèmes V3 (`node tests/check-v2.mjs`)
 
-- **23 groupes de tests moteur V2.1 passés** (couvrant l’ensemble des règles historiques V1, les systèmes V2 et les ajouts V2.1) :
+- **28 groupes de tests moteur V3 passés** (couvrant l’ensemble des règles historiques V1, les systèmes V2, les finitions V2.1 et toutes les nouveautés V3) :
   - 9 partis (6 historiques + couleurs conservées + 3 nouveaux), 100 sièges, distinction parti / groupe parlementaire (≥ 5 sièges), interdiction de dépôt/vote à 0 siège.
   - 5 axes × 7 niveaux (`-3..+3`), 35 aides, effet réel des extrêmes sous contrôle constitutionnel.
   - 54 politiques (48 historiques + 6 migratoires), recherche insensible aux accents et synonymes (`hopital`, `redistribution`, `écologie`, `migration`, `Bréval`), exécution de l’ensemble des 54 mesures et clause emploi (+12 %).
@@ -16,12 +16,13 @@ Ce bilan distingue explicitement les **tests du moteur**, les **vérifications d
   - Démographie consolidée (résidents / actifs / corps électoral), 4 voisins, archivage réel du scrutin régional.
   - **Migration et compatibilité des 6 sauvegardes JSON V1** (`01` à `06` de `passation/reference-v1/cas/`) : exactitude de la dette, de la date, de la phase et des sièges, exécution de la commande suivante, passage `diff: 2 → expert`, ré-export V2 (`version: 3`), rechargement identique et rejet de la double commande ; refus strict des imports invalides sans mutation de la partie active.
   - Combinaisons des 4 difficultés × 5 formats (dont `Percée` et `Situation aléatoire` par défaut).
-  - **Carte de bilan partageable & finitions web V2.1** : calcul des archétypes réels (`Percée historique`, `Bâtisseur de coalition`, `Gardien des comptes`, `Réformateur contesté`, etc.), résumé texte partageable avec graine reproductible, balises SEO/OG/Twitter, favicons SVG/PNG, `apple-touch-icon`, `og-image.png` et `manifest.webmanifest` dans `dist/`.
-- **Autonomie applicative** : `dist/index.html` vérifié sans aucun `<script src=` ni dépendance CDN tierce (les balises SEO/OG pointent uniquement vers `SITE_URL` configuré dans `build.mjs`).
+  - **Carte de bilan partageable & finitions web V2.1 / V3** : archétypes réels, portrait joueur sur Canvas, niveau d’envergure, meilleurs jalons, graine reproductible, SEO/OG/Twitter, favicons SVG/PNG, `apple-touch-icon`, `og-image.png`, `manifest.webmanifest` et `vercel.json`.
+  - **Nouveaux systèmes V3 vérifiés** : 16 portraits SVG Ligne Claire (8 F / 8 H, zéro XSS) + casting persistant ; système `ⓘ` à 2 niveaux (`POUR / CONTRE / CE QUI VA SE PASSER / QUI RÉAGIT / Conseil`) sur toutes les notions, échéances, 35 axes et 54 mesures ; Studio Médias (ton + fond + revue de presse à chaud + usure) ; Atelier du Programme (slogan + 3 piliers + 4 traits dynamiques + surnom) ; échiquier des 22 personnalités (`allFigures`, `figureAct`, mémoire datée) ; 5 niveaux d’envergure, 15 médailles SVG, Une du Courrier, 6 vignettes SVG et migration idempotente `ensureV3` des 6 sauvegardes V1.
+- **Autonomie applicative & poids** : `dist/index.html` (`1 564 Ko`) vérifié sans aucun `<script src=` ni dépendance CDN distante.
 
 ## 2. Vérifications de rendu HTML (`node tests/views-v2.mjs`)
 
-- **692 rendus dynamiques V2 contrôlés** (sans DOM navigateur) couvrant : les 3 étapes de création, l’échappement XSS (`<img src=x>`), les 54 fiches politiques, les 9 couches de la carte, l’alternance intentions/élections archivées, le mode Percée (0 siège), la négociation, les amendements et une législature complète.
+- **716 rendus dynamiques V3 contrôlés** (sans DOM navigateur) couvrant : les 3 étapes de création (avec 16 portraits & 6 origines), l’échappement XSS (`<img src=x>`), les 54 fiches politiques, les 9 couches de l’atlas + les 4 pays voisins, l’alternance intentions/élections archivées, le mode Percée (0 siège), l’hémicycle vivant, l’échiquier des 22 personnalités (trombinoscope & cercle d’influence), le Studio Médias, l’Atelier du Programme, l’Ascension (15 médailles), La Une du Courrier et une législature complète.
 - Contrôle systématique : aucun `NaN`, `undefined`, `Infinity` et **100 % des commandes `data-a` présentes dans `src/browser.js`**.
 
 ## 3. Simulation d’équilibre (`node tests/simulate-v2.mjs 100`)
@@ -65,10 +66,10 @@ Exécutés dans Google Chrome (mode headless CDP avec inspection visuelle des ca
 1. **Création & mandat complet (1440 × 900)** : création en 3 étapes, tirage aléatoire par défaut, questionnaire d’arbitrages, 7 niveaux d’axes, ouverture/fermeture clavier (`Escape`) des aides `ⓘ`, négociation et investiture de coalition avec jauges 0–100, recherche instantanée (`hopital` → 7 résultats exacts), dépôt de loi, amendement en séance, présidentielle, législatives, consultation de la **carte électorale archivée** (motifs accessibles + sélection clavier `Enter` sur une région SVG), couches thématiques, population/migration, 4 voisins, relations détaillées, L’Agora et poursuite en carrière.
 2. **Parcours Opposition, Extrêmes & Fondation** : difficulté `Difficile`, extrême `Participation extrême (−3)` + aide `ⓘ`, passage en opposition, ouverture du projet de fondation → **tentative échouée documentée** → préparation locale sur deux trimestres → **fondation réussie** avec maintien autonome de l’ancien parti.
 3. **Parcours Bréval, Presse & Percée (0 siège)** : mode Percée à 0 siège, arbitrage du dossier de Bréval (FerroNord), ouverture de l’interview presse, esquive déclenchant la **relance immédiate du journaliste**, réponse finale.
-4. **Audit complet V2.1 mobile (`375 × 667` iPhone SE & `390 × 844` iPhone 14) et carte de bilan PNG** :
-   - **17 écrans audités** (Accueil, Création étapes 1–3, Bureau T1, Parlement, Catalogue 54 mesures, Carte vectorielle + sélection tactile directe de `Côte d’Azurine` sur SVG, Liste des 6 régions, Gouvernement, Mon parti, Relations, L’Agora, Fondation/Scission, Journal, Bilan et Modale de partage) : **0 px de débordement horizontal** (`scrollWidth === innerWidth`) et **0 zone tactile < 44 × 44 px**.
-   - **Verrouillage de scroll & fermeture en un geste** vérifiés sur les fiches `ⓘ` (`#helpBackdrop`) et sur les modales (`dialog#modal`).
-   - **Partie Express complète jouée jusqu’aux Législatives** puis ouverture de la modale de partage, génération réelle de la **carte de bilan PNG (`1200 × 630`)** côté client sur `<canvas>` et inspection visuelle de l’image rendue.
+4. **Audit complet V3 desktop (`1440 × 900`) et mobile (`390 × 844` & `375 × 667`)** :
+   - **19 écrans V3 audités** (Accueil, Création étapes 2–3 avec 16 portraits & 6 origines, Bureau avec Conseillère & Checklist, Hémicycle vivant 51/67, Fiche `ⓘ` Niveau 2 sur `Équipes hospitalières`, Gouvernement & Frise d’échéances, Atlas géopolitique zoom + clic sur la République du Lydor, Atelier du Programme, Échiquier 22 personnalités en mode Trombinoscope et Cercle d’influence + consultation directe, Studio Médias avec conférence de presse + revue de presse à chaud, Ascension & 15 médailles SVG, La Une du Courrier d’Astrée, et carte de bilan PNG V3) : **0 px de débordement horizontal** et **0 zone tactile `< 44 × 44 px`**.
+   - **Inspection visuelle des captures** : correction en cours de passe du décalage angulaire des nœuds sur le Cercle d’influence, de la mise en page mobile de la carte Conseillère et d’un double point typographique sur les fiches `ⓘ`.
+   - **Partie Express complète jouée jusqu’aux Législatives** puis génération et inspection visuelle de la **carte de bilan PNG V3 (`1200 × 630`)** intégrant le portrait choisi sur Canvas, le niveau d’envergure, le surnom de presse et les médailles débloquées.
 
 ## 5. Limites restantes (documentées avec transparence)
 

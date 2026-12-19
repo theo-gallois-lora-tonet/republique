@@ -1,19 +1,20 @@
-# République · V2.1
+# République · V3
 
-**Jeu web de stratégie politique dans la République d’Astrée.** Direction d’un parti ou fondation d’un mouvement, négociations parlementaires, 54 lois, 6 territoires vivants, presse, L’Agora, élections et carte de bilan partageable, jouable sur ordinateur comme sur mobile (PWA légère installable sur écran d’accueil).
+**Jeu web de stratégie politique dans la République d’Astrée.** Direction d’un parti ou fondation d’un mouvement, atlas géopolitique interactif (Astrée + 4 voisins), 16 portraits SVG Ligne Claire, échiquier de 22 personnalités, hémicycle vivant, 54 lois, Studio Médias, Atelier du Programme, Ascension (5 envergures & 15 médailles) et carte de bilan PNG partageable, jouable sur ordinateur et mobile (PWA installable).
 
 ## Lancer le jeu
 
-Déployé statiquement depuis le dossier **[dist/](dist/)** (ou en ouvrant **[dist/index.html](dist/index.html)** dans un navigateur moderne). Les polices (DM Sans, Lora), l’illustration d’Astrée, le moteur complet et la reprise des sauvegardes V1 sont embarqués sans dépendance externe. Pour configurer un nom de domaine personnalisé pour les aperçus Open Graph et la carte de bilan, définir la variable d’environnement `SITE_URL` avant `node build.mjs` (ou éditer `SITE_URL` en tête de `build.mjs`).
+Déployé statiquement sur Vercel depuis **[dist/](dist/)** (avec [`vercel.json`](vercel.json)) ou directement en ouvrant **[dist/index.html](dist/index.html)** dans un navigateur moderne. Les polices (DM Sans, Lora), l’illustration d’Astrée, tous les portraits/atlas/médailles SVG, le moteur complet et la reprise des sauvegardes V1/V2 sont intégrés sans dépendance externe. Pour personnaliser l’URL des aperçus Open Graph et de la carte de bilan, définir `SITE_URL` avant `node build.mjs`.
 
 Pour lancer la V1 originale intacte, ouvrir `passation/reference-v1/Republique.html`.
 
-## Nouveautés V2.1 (UX Mobile, Rythme & Finitions Web)
+## Nouveautés majeures de la V3
 
-- **Ergonomie mobile au pouce (`≥ 44×44 px`, 0 débordement)** : barre d’action collante (PA + bouton de tour), navigation basse fixe à 6 onglets (masquée pendant la saisie ou les modales), bascule `Carte` / `Liste des 6 régions` et rails horizontaux tactiles pour les couches cartographiques et les filtres de lois.
-- **Lancement fluide & rythme des premiers tours** : démarrage en 1 clic (`Jouer maintenant` / `Partie rapide`), Dossier prioritaire affiché au-dessus de la ligne de flottaison sur mobile, fil conducteur en 3 étapes lors des premiers trimestres et bandeau post-décision contextuel.
-- **Carte de bilan partageable (`<canvas>` HD `1200×630`)** : accessible en fin de scrutin ou depuis `Mon parti`, génère une image PNG téléchargeable avec archétype de bilan réel, indicateurs clés, barre des 100 sièges et graine reproductible, plus partage natif / copie du résumé.
-- **Finitions Web & PWA** : balises SEO/Open Graph/Twitter Card, aperçu `dist/og-image.png`, favicons SVG + PNG, `apple-touch-icon.png` et `dist/manifest.webmanifest`.
+- **Atlas géopolitique interactif (`src/atlas.js`)** : style atlas éditorial / gravure (bleu nuit, ivoire, or) réunissant les 6 régions d’Astrée, le fleuve Valois, le rail, les reliefs, la rose des vents, les alertes (Bréval) et les **4 voisins cliquables** (*Lydor, Valmont, Maréa, Sévérie*) avec blasons, zoom/pan/pincement, 9 couches, vue liste équivalente et tiroir d’inspection.
+- **Portraits SVG « Ligne Claire Politique » (`src/portraits.js`)** : galerie de **16 portraits sélectionnables** (8 femmes, 8 hommes) et **6 parcours d’origine** à la création, plus visages persistants pour les 9 chefs de partis, la Conseillère de cabinet, les journalistes et les personnalités.
+- **Système `ⓘ` à 2 niveaux & aperçus d’impact (`src/info-sheets.js`)** : aperçu PA / coût / `▲▼` / risque avant action et fiches `ⓘ` → `En savoir plus →` structurées (**POUR**, **CONTRE**, **CE QUI VA SE PASSER**, **QUI RÉAGIT**, **Conseil tactique**) sur toutes les notions, échéances, 35 axes et **54 mesures**.
+- **Studio Médias, Atelier du Programme & Frise d’échéances (`src/press-studio.js`)** : choix du fond + du ton, *Conférence de presse*, *Grand entretien*, *Tribune*, *Discours terrain*, *L’Agora*, **Revue de presse à chaud** ; slogan modifiable, 3 piliers phares avec diagnostic en direct, 4 traits dynamiques et surnom de presse ; frise chronologique des échéances.
+- **Échiquier des 22 personnalités, Hémicycle vivant, La Une & Ascension (`src/figures.js`, `src/hemicycle.js`)** : trombinoscope filtrable + **Cercle d’influence** concentrique + actions directes ; hémicycle 100 sièges avec seuils **51** et **67** ; **La Une du Courrier d’Astrée** + 6 vignettes SVG ; **5 niveaux d’envergure** et **15 médailles SVG** repris sur la **carte de bilan PNG (`1200×630`)**.
 
 ## Nouveautés principales de la V2
 

@@ -15,7 +15,7 @@ function procedure(){
    panel(p.seats>0?'Votre consigne':'Séance parlementaire (0 siège)',p.seats>0
     ?actionsBar(btn('cast 0','Pour','green'),btn('cast 1','Contre','red'),btn('cast 2','Abstention'))+`<p class="muted">${esc(d.why)}. Voter ne coûte aucun point.</p>`
     :note('Votre mouvement compte 0 siège à l’Assemblée : vous ne pouvez pas voter en séance. Suivez le scrutin pour réagir dans la presse.')+btn('cast 2','Suivre le scrutin','primary wide'),'','','voteRule')),
-   panel('Rapport de force',chamber(d)+supportTable(d),p.seats>0?'Si votre groupe vote pour':'Projection des groupes siégeant','','hemicycle'))
+   panel('Rapport de force',chamber(d,!!pol?.revision)+supportTable(d),p.seats>0?'Si votre groupe vote pour':'Projection des groupes siégeant','','hemicycle'))
  }
  if(s.phase==='résultat')return pairs(panel(esc(v.title),`<h2 class="${v.pass?'good':'bad'}">${v.pass?'Adopté':'Rejeté'}</h2><p>${esc(s.message)}</p>${btn('next',s.after==='vote'?'Revenir au texte':s.after==='signature'?'Passer à la présidence':s.agenda.length>1?'Scrutin suivant':'Résoudre le trimestre','primary wide')}`,date(s.t)),panel('Détail du vote',voteHistory(v),'','','voteRule'))
  if(s.phase==='signature')return panel(billTitle(b),`<p>Vous occupez la présidence. La Cour contrôle la procédure, la compétence et les garanties de liberté. Une seule nouvelle lecture est permise.</p>${court(s,b)?note(court(s,b),true):''}${actionsBar(btn('sign 0','Promulguer','primary',court(s,b)),btn('sign 1','Nouvelle lecture'),btn('sign 2','Saisir la Cour'))}`)
@@ -257,21 +257,124 @@ function goalSummary(){
 }
 function campaignError(cost){return you().money<cost?'Fonds insuffisants.':you().spent+cost>6?'Plafond trimestriel (6 M C) atteint.':''}
 
-function partyView(){
- const p=you(),a=s.phase==='action',t=tabs(['Programme & Profil','Campagne','Relations','Studio Médias & L’Agora','Sondages'])
+function figuresBoardView(){
+ ensureV3(s)
+ const a=s.phase==='action',figs=allFigures(s)
+ const shown=figs.filter(f=>!f.isMe&&(figureFilter==='all'||f.circle===figureFilter))
+ const alliesRing=shown.filter(f=>f.trust>=65)
+ const pivotRing=shown.filter(f=>f.trust>=45&&f.trust<65)
+ const rivalRing=shown.filter(f=>f.trust<45)
 
+ // Vue « Cercle d'influence » (radar SVG concentrique + anneaux cliquables sans chevauchement)
+ const renderRingNodes=(arr,r,offset)=>{
+  if(!arr.length)return ''
+  return arr.map((f,idx)=>{
+   const ang=-Math.PI/2+offset+(2*Math.PI*idx)/arr.length
+   const x=260+r*Math.cos(ang),y=210+r*Math.sin(ang)
+   const act=f.isParty?'relDetails '+f.partyId:'openFigure '+f.id
+   const shortName=f.name.split(' ').slice(-1)[0]
+   return `<g class="ringNode" data-a="${act}" tabindex="0" role="button" aria-label="${esc(f.name)} · Confiance ${f.trust}/100">
+    <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="19" fill="#fffdf7" stroke="${f.color}" stroke-width="3"/>
+    <text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="middle" fill="#10283f" font-size="10.5" font-weight="700">${esc(f.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</text>
+    <text x="${x.toFixed(1)}" y="${(y+30).toFixed(1)}" text-anchor="middle" fill="#233b54" font-size="9.5" font-weight="700" paint-order="stroke" stroke="#fffdf8" stroke-width="3">${esc(shortName)} (${f.trust})</text>
+   </g>`
+  }).join('')
+ }
+
+ const circleHtml=`<div class="circleLayout">
+  <div class="circleSvgWrap">
+   <svg viewBox="0 0 520 420" class="circleSvg" role="img" aria-label="Cercle d’influence des personnalités d’Astrée">
+    <circle cx="260" cy="210" r="174" fill="#fdf5f6" stroke="#e4c5cb" stroke-dasharray="4 4"/>
+    <circle cx="260" cy="210" r="122" fill="#fdfaf0" stroke="#e3d2ab" stroke-dasharray="4 4"/>
+    <circle cx="260" cy="210" r="70" fill="#edf7f2" stroke="#b6dccb"/>
+    <circle cx="260" cy="210" r="27" fill="#10283f" stroke="#e8c384" stroke-width="2.5"/>
+    <text x="260" y="214" text-anchor="middle" fill="#f3d396" font-size="11" font-weight="700">${esc(you().tag)}</text>
+    ${renderRingNodes(alliesRing.slice(0,6),70,.52)}
+    ${renderRingNodes(pivotRing.slice(0,8),122,.26)}
+    ${renderRingNodes(rivalRing.slice(0,8),174,.14)}
+   </svg>
+   <div class="hemiVoteLegend"><span><i style="background:#146653"></i>Proches ≥ 65</span><span><i style="background:#c58921"></i>Pivots 45–64</span><span><i style="background:#a63246"></i>Distants &lt; 45</span></div>
+  </div>
+  <div class="ringGroups">
+   <div class="ringBox isPro"><b>Cercle proche · Confiance ≥ 65 (${alliesRing.length})</b><div class="btns">${alliesRing.map(f=>btn(f.isParty?'relDetails '+f.partyId:'openFigure '+f.id,esc(f.name)+' · '+f.trust,'soft')).join('')||'<small>Aucun allié solide dans ce filtre.</small>'}</div></div>
+   <div class="ringBox isMid"><b>Cercle pivot · 45–64 (${pivotRing.length})</b><div class="btns">${pivotRing.map(f=>btn(f.isParty?'relDetails '+f.partyId:'openFigure '+f.id,esc(f.name)+' · '+f.trust,'soft')).join('')||'<small>Aucun pivot dans ce filtre.</small>'}</div></div>
+   <div class="ringBox isFar"><b>Cercle distant · &lt; 45 (${rivalRing.length})</b><div class="btns">${rivalRing.map(f=>btn(f.isParty?'relDetails '+f.partyId:'openFigure '+f.id,esc(f.name)+' · '+f.trust,'soft')).join('')||'<small>Aucun rival dans ce filtre.</small>'}</div></div>
+  </div>
+ </div>`
+
+ const gridHtml=`<div class="cards">${shown.map(f=>{
+  const tone=f.trust>=65?'green':f.trust>=45?'amber':'red'
+  const act=f.isParty?'relDetails '+f.partyId:'openFigure '+f.id
+  return `<section class="panel figureCard">
+   <div class="partyHero">${portraitSvg(f.portrait,{size:54,accent:f.color,label:f.name})}<div><b>${esc(f.name)}</b><small>${esc(f.role)}</small></div></div>
+   <p class="muted" style="margin:4px 0 8px">${esc(f.bio)}</p>
+   <div class="tgTop"><span class="tgLbl">Confiance</span><span class="tgMeta"><b>${f.trust}/100</b> · Prox. ${f.proximity}/100</span></div>
+   <div class="tgBar tone-${tone}"><i style="width:${f.trust}%"></i></div>
+   <div class="btns" style="margin-top:10px">
+    ${btn(act,'Fiche & actions','primary')}
+    ${f.isParty?btn('profile '+f.partyId,'Parti','soft'):''}
+    ${f.isParty&&a?pa('mediate '+f.partyId,'Médiation',1,'soft'):''}
+   </div>
+  </section>`
+ }).join('')}</div>`
+
+ return panel('Échiquier des 22 personnalités d’Astrée',`
+  <div class="figToolbar">
+   <div class="segSwitch" role="group" aria-label="Vue trombinoscope ou cercle d’influence">
+    ${btn('figureMode grid',ic('list',16)+'Trombinoscope',figureView==='grid'?'primary':'soft')}
+    ${btn('figureMode circle',ic('party',16)+'Cercle d’influence',figureView==='circle'?'primary':'soft')}
+   </div>
+   <div class="chipRow chipRail">${FIGURE_CIRCLES.map(c=>btn('figureCircle '+c.id,c.label,'chipBtn '+(figureFilter===c.id?'on':''))).join('')}</div>
+  </div>
+  ${figureView==='circle'?circleHtml:gridHtml}
+ `,'9 chefs de partis · 3 institutions · 4 territoires · 3 syndicats/patronat · 3 médias','','trust')
+}
+
+function ascensionView(){
+ ensureV3(s)
+ const env=computeEnvergure(s),unlocked=s.milestones?.unlocked||[],tn=computeTraitsAndNickname(s)
+ return pairs(
+  stack(
+   panel('Ascension & Envergure politique',`
+    <div class="partyHero">${partyPortrait(s,s.me,72)}<div>
+     <div class="eyebrow">Niveau ${env.level} / 5</div>
+     <h3 style="margin:0">${esc(env.title)}</h3>
+     <small>Surnom de presse : <b>« ${esc(tn.nickname)} »</b> · Score d’envergure : ${env.score} pts</small>
+    </div></div>
+    <p>${esc(env.sub)}</p>
+    <div class="track" style="height:10px;margin:10px 0"><i style="width:${env.progress}%;--c:${env.badge}"></i></div>
+    <small class="muted">${env.next?`Prochain palier : ${env.next.title} (${env.next.minScore} pts requis)`:'Palier maximal atteint : Figure historique de la République d’Astrée.'}</small>
+    <div class="envLadder">${ENVERGURES.map(lv=>`<div class="envStep ${env.level>=lv.level?'reached':''} ${env.level===lv.level?'current':''}">
+     <span class="envNum" style="background:${env.level>=lv.level?lv.badge:'#cbd4dc'}">${lv.level}</span>
+     <div><b>${esc(lv.title)}</b><small>${esc(lv.sub)}</small></div>
+    </div>`).join('')}</div>
+    ${btn('openShare',ic('download')+'Générer ma carte de bilan (PNG)','primary wide')}
+   `,'5 niveaux d’envergure · adapte le bandeau du Bureau')
+  ),
+  stack(
+   panel('Jalons & Médailles de carrière ('+unlocked.length+' / '+MEDALS.length+')',`
+    <p class="muted">Chaque médaille se débloque automatiquement sur des faits réels de votre partie et s’affiche sur votre carte de bilan partageable.</p>
+    <div class="medalGrid">${MEDALS.map(m=>{
+     const ok=unlocked.includes(m.id)
+     return `<div class="medalCard ${ok?'unlocked':''}">
+      ${medalSvg(m.icon,m.tone,ok,44)}
+      <div><b>${esc(m.title)}</b><small>${esc(m.desc)}</small></div>
+     </div>`
+    }).join('')}</div>
+   `,'15 médailles SVG · progression permanente de la partie')
+  )
+ )
+}
+
+function partyView(){
+ const p=you(),a=s.phase==='action',t=tabs(['Programme & Profil','Campagne','Personnalités (22)','Studio Médias & L’Agora','Sondages','Ascension & Jalons'])
+
+ if(sub===5)return t+ascensionView()
  if(sub===4)return t+pairs(panel('Intentions de vote',bars(s.poll.pct)+row('Participation estimée (corps électoral)',pct(s.poll.turnout))+note('Parmi les suffrages exprimés, hors abstention. Incertitude indicative de ± '+fmt(diffSpec(s).pollErr)+' points ('+DIFFS[diffKey(s.diff)].name+'), sans garantie du résultat.'),date(s.t),'','indicators'),stack(panel('Votre trajectoire',spark('pct')+regionTable(s.poll))+panel('Débat public',climateDisplay())))
 
  if(sub===3)return t+pressStudioView()
 
- if(sub===2){
-  return t+`<div class="cards">${s.parties.filter(q=>q.id!==s.me).map(q=>panel(esc(q.name)+' ('+esc(q.orientation||'')+')',
-   `<div class="partyHero">${partyPortrait(s,q.id,50)}<div><b>${esc(q.leader)}</b><small>${q.seats} sièges · ${partyStatus(q)}</small></div></div>
-   ${trustGauge(q.id)}
-   ${row('Proximité idéologique',closeness(p,q)+' / 100')}
-   ${actionsBar(btn('relDetails '+q.id,'Causes & dialogue','soft'),btn('profile '+q.id,'Fiche parti','soft'))}
-   ${a?pa('mediate '+q.id,'Médiation',1,'primary wide'):''}`,'','','trust')).join('')}</div>`
- }
+ if(sub===2)return t+figuresBoardView()
 
  if(sub===1){
   return t+pairs(
@@ -314,7 +417,23 @@ function newsList(items){
 }
 function journal(){
  const ls=['Tout','accord','loi','vote','élection','société','parti','pays']
- return tabs(['Tout','Accords','Textes','Votes','Élections','Société','Partis','Pays'])+`<section class="gazette"><h1>Le Courrier d’Astrée</h1>${newsList(s.news.filter(n=>!sub||n.type===ls[sub]))}</section>`
+ const fp=frontPageHeadline(s)
+ const frontPage=!sub?`<div class="frontPage">
+  <div class="fpMasthead"><span>RÉPUBLIQUE D’ASTRÉE · ÉDITION DU ${date(s.t).toUpperCase()}</span><span>N° ${s.t+101}</span></div>
+  <div class="fpGrid">
+   <div class="fpMain">
+    ${small(fp.kicker)}
+    <h2>${esc(fp.title)}</h2>
+    <p class="fpLead">${esc(fp.lead)}</p>
+    <div class="fpByline">${portraitSvg('fig_courrier',{size:38,accent:'#9c6d27',label:'Élodie Chassagne'})}<span><b>Élodie Chassagne</b> · Rédactrice en chef</span></div>
+   </div>
+   <div class="fpSide">
+    ${themeVignetteSvg(fp.theme,220,136)}
+    <div class="fpBriefs"><div class="eyebrow">En bref ce trimestre</div>${fp.subNews.map(n=>`<p><b>${esc(n.title)}</b> — ${esc(n.body.slice(0,95))}${n.body.length>95?'…':''}</p>`).join('')}</div>
+   </div>
+  </div>
+ </div>`:''
+ return tabs(['Tout','Accords','Textes','Votes','Élections','Société','Partis','Pays'])+`<section class="gazette"><h1>Le Courrier d’Astrée</h1>${frontPage}${newsList(s.news.filter(n=>!sub||n.type===ls[sub]))}</section>`
 }
 function climateDisplay(){
  return '<p>La conjoncture et les débats de société déplacent les attentes des électeurs. Chaque groupe conserve aussi ses préférences.</p>'+s.climate.map((v,j)=>row(axes[j].join(' / '),Math.abs(v)<.45?'Partagé':(Math.abs(v)>1.65?'Fort · ':'')+axes[j][v>0?1:0])).join('')

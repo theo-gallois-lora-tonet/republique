@@ -8,35 +8,7 @@ function trustGauge(otherId,compact=false){
  </button>`
 }
 
-function chamber(splits=null){
- const ordered=[...s.parties].filter(p=>p.seats>0).sort((a,b)=>(a.x[0]*3+a.x[1]*1.5+a.x[3]*.7)-(b.x[0]*3+b.x[1]*1.5+b.x[3]*.7))
- const list=[]
- for(const p of ordered)for(let n=0;n<p.seats;n++)list.push(p.id)
- const points=[]
- ;[12,16,20,24,28].forEach((total,k)=>{
-  const r=64+k*25
-  for(let j=0;j<total;j++){
-   const a=Math.PI*(j+.5)/total
-   points.push({x:180-r*Math.cos(a),y:181-r*Math.sin(a),a})
-  }
- })
- let pos=0
- const dots=points.sort((a,b)=>a.a-b.a).map(({x,y},z)=>{
-  const i=list[z]??0
-  let color=s.parties[i]?.color||'#9aa4ab'
-  if(splits)color=z<splits.yes?'#20816c':z<splits.yes+splits.no?'#ae4152':z<100-splits.away?'#c2984f':'#9aa4ab'
-  return `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="6.8" fill="${color}" ${splits?'':`data-a="profile ${i}"`} style="--j:${pos++%20}"/>`
- }).join('')
- return `<div class="chamber ${splits?'reveal':''}"><svg viewBox="0 0 360 189" aria-hidden="true">${dots}</svg><div><b>${splits?splits.yes:you().seats}</b><small>${splits?'pour':'vos sièges'}</small></div></div>`
-}
-
-function seatPanel(){
- const p=you(),need=Math.max(0,51-p.seats)
- return panel('L’Assemblée',chamber()+
-  `<div class="legend">${s.parties.map((q,i)=>btn('profile '+i,`<span>${partyName(i,false,true)}<small class="seatSub">${partyStatus(q)}</small></span><b>${q.seats}</b>`,'seat '+(i===s.me?'meSeat':''))).join('')}</div>`+
-  row('Majorité absolue','51 / 100 · '+(p.seats>=51?'Atteinte':p.seats>0?'Manque '+need+' voix':'Hors Assemblée'))+
-  btn('page parliament','Examiner les textes et votes','soft wide'),'Législature en cours · 100 sièges','','hemicycle')
-}
+// L'hémicycle SVG vivant (chamber, seatPanel) est centralisé dans src/hemicycle.js.
 
 function compactMetrics(){
  const m=s.m,last=s.last?.old
@@ -80,8 +52,8 @@ function dossierBrief(){
   const need=Math.max(0,51-p.seats)
   return `<section class="dossierCard">
    <div class="panelHelp">${infoBtn('coalition','Négocier une majorité')}</div>
-   ${small('Dossier prioritaire · Consultations présidentielles')}
-   <h2>${p.seats>=51?'Former votre gouvernement majoritaire':p.seats>0?`Bâtir une majorité (${need} voix à trouver)`:'Hors Assemblée : préparer la percée'}</h2>
+   <div class="dossierHead">${themeVignetteSvg('parlement',116,72)}<div>${small('Dossier prioritaire · Consultations présidentielles')}
+   <h2>${p.seats>=51?'Former votre gouvernement majoritaire':p.seats>0?`Bâtir une majorité (${need} voix à trouver)`:'Hors Assemblée : préparer la percée'}</h2></div></div>
    <div class="q4Grid">
     <div><span class="qLbl">Situation & compétence</span><p>${p.seats>=51?`Avec ${p.seats} sièges, vous pouvez gouverner seul ou ouvrir un pacte.`:p.seats>0?`Vous dirigez <b>${esc(p.name)}</b> (${p.seats} sièges · ${partyStatus(p)}). L’investiture exige <b>51 oui</b> à l’Assemblée.`:`Votre mouvement compte <b>0 siège</b> : vous ne pouvez ni investir un cabinet ni voter en séance, mais vous agissez sur le terrain.`}</p></div>
     <div><span class="qLbl">Partenaires accessibles</span><p>${p.seats>0&&reachable.length?reachable.map(i=>`${partyName(i,true)} (${s.parties[i].seats} s. · conf. ${Math.round(s.parties[i].trust[s.me])}/100)`).join(' · '):'Construisez votre base électorale pour atteindre 4 % aux prochaines législatives.'}</p></div>
@@ -97,8 +69,8 @@ function dossierBrief(){
   const promised=hasBrevalPromise(s)
   return `<section class="dossierCard">
    <div class="panelHelp">${infoBtn('dossier','Comprendre ce dossier')}</div>
-   ${small('Dossier prioritaire · Bassin du Nord · Bréval · Étape '+br.stage+'/4')}
-   <h2>Aciéries de Bréval · 1 450 emplois menacés</h2>
+   <div class="dossierHead">${themeVignetteSvg('crise',116,72)}<div>${small('Dossier prioritaire · Bassin du Nord · Bréval · Étape '+br.stage+'/4')}
+   <h2>Aciéries de Bréval · 1 450 emplois menacés</h2></div></div>
    <div class="q4Grid">
     <div><span class="qLbl">Qui demande quoi & compétence</span><p><b>FerroNord SA</b> envisage la fermeture de deux lignes à <b>Bréval</b> (aucun licenciement effectif à ce stade). Les salariés réclament des garanties ; toute aide budgétaire exige une loi votée par l’Assemblée.</p></div>
     <div><span class="qLbl">Origine & promesse</span><p>Dossier territorial et industriel. ${promised?'<b>Attention :</b> vous avez pris un engagement public sur ces emplois ; la presse vous demandera des comptes.':'Aucune promesse préalable enregistrée sur Bréval.'}</p></div>
@@ -112,10 +84,11 @@ function dossierBrief(){
  if(e){
   const regName=e.region>=0?REGION_DATA[e.region].name:'Tout le pays'
   const compTxt=e.competence==='locale'?'Compétence communale (subvention, norme ou médiation)':e.competence==='mixte'?'Compétence partagée État / collectivités':'Compétence nationale'
+  const vigTheme=e.id.includes('gaz')||e.id.includes('frontiere')?'diplomatie':e.id.includes('prime')||e.id.includes('panier')?'budget':'crise'
   return `<section class="dossierCard">
    <div class="panelHelp">${infoBtn('dossier','Lire un dossier')}</div>
-   ${small('Dossier du trimestre · '+esc(e.actor)+(e.step?' · Étape '+e.step:'')+' · '+regName)}
-   <h2>${esc(e.title)}</h2>
+   <div class="dossierHead">${themeVignetteSvg(vigTheme,116,72)}<div>${small('Dossier du trimestre · '+esc(e.actor)+(e.step?' · Étape '+e.step:'')+' · '+regName)}
+   <h2>${esc(e.title)}</h2></div></div>
    <p class="dossierLead">${esc(e.text)} ${c.extra?'<b>'+esc(c.extra)+'</b>':''}</p>
    <div class="q4Grid">
     <div><span class="qLbl">Compétence & rôle</span><p>${compTxt}. Vous agissez comme <b>${s.gov?.pm===s.me?'Premier ministre':inPower(s)?'membre de la majorité':p.seats>0?'opposition parlementaire (influence publique)':'mouvement hors Assemblée'}</b>.</p></div>

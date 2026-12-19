@@ -278,7 +278,37 @@ p{margin:8px 0 13px}small,.muted,.block{color:var(--dim);font-size:.875rem;line-
 .reminders,.lesson{gap:10px;flex-wrap:wrap}.reminder{color:#794828;background:#fffbf3;border:1px solid #e6d6ba;font-size:.92rem}.lesson{background:#e5edf2;padding:13px 16px;border-radius:10px;margin-bottom:16px;justify-content:space-between}.lesson>div:first-child{flex:1;min-width:220px}
 .btns{flex-wrap:wrap;gap:9px}.line,.item,.shelf{justify-content:space-between;gap:10px}.line,.item{padding:10px 0;border-bottom:1px solid #ecece8}.line{font-size:.94rem}.line strong{text-align:right}.line small{font-weight:400}.item small,.response small{margin-top:3px}.line:last-child{border-bottom:0}
 .dot{display:inline-block;width:11px;height:11px;margin-right:7px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px #0002}.chip{display:inline-block;font-size:.79rem;font-weight:700;background:#edf1f4;border-radius:5px;padding:3px 8px;margin-bottom:3px}.chip.yes{background:#e2f4ed;color:var(--green)}.chip.no{background:#f9e9eb;color:var(--red)}
-.chamber{position:relative;margin:12px auto 16px;width:100%;max-width:385px}.chamber svg{display:block;width:100%;overflow:visible}.chamber>div{position:absolute;bottom:0;left:50%;transform:translateX(-50%);text-align:center}.chamber b{font:700 1.8rem var(--serif);display:block;line-height:1}.chamber small{font-size:.8rem;margin-top:3px}.chamber circle[data-a]:hover{stroke:#162c46;stroke-width:3}
+.dossierHead{display:flex;align-items:center;gap:14px;margin-bottom:8px;padding-right:42px}.dossierHead h2{padding-right:0;margin:2px 0 0}
+/* Hémicycle vivant, Échiquier 22 personnalités, Une du Courrier & Médailles SVG */
+.chamberWrap{margin:8px 0 14px}
+.chamber{position:relative;margin:4px auto 8px;width:100%;max-width:420px}.chamber svg{display:block;width:100%;overflow:visible}
+.chamberCenter{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);text-align:center}.chamberCenter b{font:700 1.8rem var(--serif);display:block;line-height:1}.chamberCenter small{font-size:.78rem;margin-top:2px}
+.chamber circle[data-a]{cursor:pointer;transition:r .15s}.chamber circle[data-a]:hover{stroke:#10283f;stroke-width:2.5}
+.hemiThresholds,.hemiVoteLegend{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 16px;font-size:.8rem;color:var(--dim);margin-top:4px}
+.hemiVoteLegend span{display:inline-flex;align-items:center;gap:5px;font-weight:600}.hemiVoteLegend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.seatWho{display:inline-flex;align-items:center;gap:9px}
+.figToolbar{display:grid;gap:10px;margin-bottom:14px}
+.figureCard{display:flex;flex-direction:column}
+.circleLayout{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:start}
+.circleSvgWrap{background:#fffdf8;border:1px solid #dfd6c1;border-radius:12px;padding:8px}
+.circleSvg{width:100%;height:auto;display:block}.ringNode{cursor:pointer}.ringNode:hover circle{stroke-width:4}
+.ringGroups{display:grid;gap:10px}
+.ringBox{border-radius:10px;padding:12px;border:1px solid var(--border);background:#fff}.ringBox b{display:block;font-size:.88rem;margin-bottom:8px}
+.ringBox.isPro{background:#eef8f4;border-color:#b8dece}.ringBox.isMid{background:#fdf9ed;border-color:#e5d6b2}.ringBox.isFar{background:#fdf3f4;border-color:#ebc7ce}
+.envLadder{display:grid;gap:8px;margin:14px 0}
+.envStep{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:9px;border:1px solid var(--border);background:#f9fafb;opacity:.72}
+.envStep.reached{opacity:1;background:#fff}.envStep.current{border-color:var(--gold);background:#fffbf1;box-shadow:inset 0 0 0 1px var(--gold)}
+.envNum{width:28px;height:28px;flex-shrink:0;border-radius:50%;color:#fff;font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-size:.86rem}
+.medalGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.medalCard{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#f8f9fa}
+.medalCard.unlocked{background:#fffdf6;border-color:#d8c498;box-shadow:0 2px 6px #9c6d2712}
+.frontPage{background:linear-gradient(180deg,#fcf8ee 0%,#fffdf7 100%);border:2px solid var(--ink);border-radius:10px;padding:16px 18px;margin:16px 0 22px}
+.fpMasthead{display:flex;justify-content:space-between;gap:10px;font-size:.73rem;font-weight:700;letter-spacing:.14em;color:#7a5620;border-bottom:2px solid var(--ink);padding-bottom:7px;margin-bottom:14px;flex-wrap:wrap}
+.fpGrid{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;align-items:start}
+.fpMain h2{font-size:clamp(1.38rem,2.3vw,1.9rem);margin:4px 0 10px}.fpLead{font-size:1rem;line-height:1.55;color:#22384e}
+.fpByline{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:.86rem;color:var(--dim)}
+.fpSide{display:grid;gap:10px}.fpSide .vignetteSvg{width:100%;height:auto;border-radius:8px;border:1px solid #d7ccb5}
+.fpBriefs{background:#f5f1e4;border-radius:8px;padding:10px 12px;font-size:.85rem}.fpBriefs p{margin:6px 0 0}
 .reveal circle{animation:appear .24s both;animation-delay:calc(var(--j)*24ms)}@keyframes appear{from{opacity:0}to{opacity:1}}
 .legend{display:grid;gap:2px}.seat{padding:8px 9px;text-align:left;justify-content:space-between;min-height:44px;font-size:.9rem;font-weight:400}.seat.meSeat{background:#eef4f9;border-color:#c6d7e6}.seatSub{font-size:.76rem;color:var(--dim)}
 .stat strong{display:block;font:700 1.9rem var(--serif)}.stat{margin:14px 0 9px}.track{overflow:hidden;height:7px;border-radius:5px;background:#e8edf0}.track i{display:block;background:var(--c);height:100%;transition:width .35s cubic-bezier(.2,.8,.2,1)}.bars .line{border:0}.trend{width:100%;display:block;margin:10px 0}
@@ -303,8 +333,9 @@ dialog.big{width:960px}dialog::backdrop{background:#0b1c2ed1;backdrop-filter:blu
 @media(max-width:980px){
  .inside{flex-wrap:wrap;gap:0;padding:6px 3% 0}.deskNav{order:3;flex:0 0 100%;justify-content:space-between;min-height:48px}
  .navbtn{flex-direction:column;gap:4px;padding:6px;min-width:72px;font-size:.85rem}
- .deskLayout,.cols,.dealgrid,.cards.twoCards,.selSlots,.fbGrid,.q4Grid,.paceStrip,.deepGrid,.pillarGrid,.toneGrid{grid-template-columns:minmax(0,1fr)}
- .atelierSlogan{flex-direction:column;align-items:stretch}
+ .deskLayout,.cols,.dealgrid,.cards.twoCards,.selSlots,.fbGrid,.q4Grid,.paceStrip,.deepGrid,.pillarGrid,.toneGrid,.circleLayout,.fpGrid,.medalGrid{grid-template-columns:minmax(0,1fr)}
+ .atelierSlogan,.dossierHead{flex-direction:column;align-items:stretch}
+ .dossierHead{padding-right:42px}
  .form.three{grid-template-columns:minmax(0,1fr)}
 }
 
@@ -324,7 +355,7 @@ dialog.big{width:960px}dialog::backdrop{background:#0b1c2ed1;backdrop-filter:blu
  h1{font-size:1.58rem}
  /* Sur mobile : Dossier prioritaire EN PREMIER au-dessus de la ligne de flottaison */
  .deskStack .paceStrip{order:1}.deskStack .advisorCard{order:2}.deskStack .deskLayout{order:3}.deskStack .situationRibbon{order:4}
- .advisorCard{flex-wrap:wrap;gap:10px;padding:12px}.advHide{margin-left:auto}
+ .advisorCard{flex-wrap:wrap;align-items:flex-start;gap:10px;padding:12px}.advBody{flex:1 1 200px}.advHide{margin-left:auto;padding:6px 12px}
  .situationRibbon{grid-template-columns:repeat(2,minmax(0,1fr));padding:13px 14px;gap:10px}
  .ribParty{grid-column:1 / -1}
  .ribCol strong{font-size:.93rem}.ribCol small{font-size:.78rem}
