@@ -263,23 +263,67 @@ function answerPress(s,payload){
  setFeedback(s,'Prise de parole publiée','Immédiat : '+opt.reply+(toneSpec?' (Ton '+toneSpec.label.toLowerCase()+')':'')+(wear>=2?' Attention : thème répété, usure constatée.':'')+' (Une déclaration ne modifie aucune loi.)','En attente : votre image perçue et la revue de presse à chaud sont visibles dans Studio Médias & L’Agora.','Mon parti → Presse & L’Agora')
 }
 
-// Publication directe sur le réseau social fictif et local « L'Agora »
+// 12 sujets médias vivants (3 positions nuancées chacun) — reliés à l'actualité réelle de la partie
 const AGORA_THEMES=[
- {id:'prix',label:'Pouvoir d’achat et factures',axis:0,angles:[
-  {label:'Défendre les ménages modestes et les services publics',dir:-1,text:'Face aux prix qui pèsent sur les familles, la solidarité nationale et les services publics restent notre priorité.'},
-  {label:'Défendre le travail, les PME et la maîtrise des comptes',dir:1,text:'Le meilleur remède contre la vie chère, c’est l’activité, des PME solides et une dette maîtrisée.'}
+ {id:'prix',label:'Pouvoir d’achat & factures',axis:0,angles:[
+  {label:'Protéger les ménages modestes et revaloriser les salaires',dir:-1,text:'Face aux prix qui pèsent sur les familles, la solidarité nationale, les bas salaires et les services publics restent notre priorité.'},
+  {label:'Cibler les aides tout en gardant un budget maîtrisé',dir:0,text:'Soutenir les foyers les plus exposés oui, mais avec des dispositifs financés qui ne relancent pas l’inflation.'},
+  {label:'Soutenir le travail, les PME et baisser les prélèvements',dir:1,text:'Le vrai remède contre la vie chère, c’est l’activité économique, des PME compétitives et une fiscalité allégée.'}
  ]},
- {id:'breval',label:'Emploi industriel et territoires',axis:3,angles:[
-  {label:'Exiger des garanties de réindustrialisation locale',dir:1,text:'Nos bassins industriels, à Bréval comme ailleurs, méritent des commandes publiques et des garanties d’emploi.'},
-  {label:'Miser sur la formation et les partenariats européens',dir:-1,text:'Préparons l’avenir industriel par la formation, l’innovation du Val des Sources et des partenariats équilibrés.'}
+ {id:'dette',label:'Dette, impôts & PLF',axis:0,angles:[
+  {label:'Financer les services par une fiscalité plus juste',dir:-1,text:'Plafonner les niches fiscales et taxer les superprofits permet d’investir dans nos services sans étouffer les classes moyennes.'},
+  {label:'Tenir un cap d’équilibre crédible devant la Banque d’Astrée',dir:0,text:'Chaque dépense nouvelle doit être gagée : ni austérité aveugle, ni dérive incontrôlée des comptes publics.'},
+  {label:'Réduire la dépense publique pour ramener la dette sous 85 %',dir:1,text:'Le poids des intérêts menace nos marges futures : il est urgent de freiner la dépense et libérer l’investissement privé.'}
  ]},
- {id:'climat',label:'Énergie, rail et climat',axis:2,angles:[
-  {label:'Accélérer la transition énergétique et ferroviaire',dir:-1,text:'Chaque retard sur l’isolation, le solaire et le rail prolonge notre dépendance énergétique.'},
-  {label:'Protéger d’abord le pouvoir d’achat et les coûts immédiats',dir:1,text:'La transition ne peut pas se faire au prix de factures insupportables pour les ménages et les usines.'}
+ {id:'sante',label:'Hôpitaux & déserts médicaux',axis:0,angles:[
+  {label:'Recruter aux urgences et réguler l’installation médicale',dir:-1,text:'Il faut des postes stables à l’hôpital et des garanties d’accès aux soins dans les Hautes-Terres comme dans les métropoles.'},
+  {label:'Combiner prévention, télémédecine et coopération avec Valmont',dir:0,text:'L’efficacité hospitalière passe autant par la prévention et l’organisation territoriale que par les budgets.'},
+  {label:'Faire confiance à la médecine libérale et simplifier l’hôpital',dir:1,text:'Dégageons les soignants de la bureaucratie et incitons à l’installation sans coercition administrative.'}
  ]},
- {id:'institutions',label:'Démocratie, justice et frontières',axis:1,angles:[
-  {label:'Garantir les libertés publiques et le contrôle citoyen',dir:-1,text:'La force de la République tient à l’État de droit, à la transparence et au dialogue avec les citoyens.'},
-  {label:'Affirmer l’ordre républicain et la maîtrise des frontières',dir:1,text:'La confiance revient lorsque l’État fait respecter les règles, les délais d’asile et la sécurité quotidienne.'}
+ {id:'breval',label:'Aciéries de Bréval & industrie',axis:3,angles:[
+  {label:'Conditionner toute aide publique à des garanties d’emploi',dir:1,text:'Nos bassins industriels, à Bréval comme ailleurs, méritent des commandes ferroviaires et des clauses écrites de maintien des postes.'},
+  {label:'Réindustrialiser avec un fonds souverain et des filières vertes',dir:0,text:'Modernisons les sites industriels vers l’acier bas-carbone et les batteries tout en accompagnant chaque salarié.'},
+  {label:'Miser sur la formation et les partenariats ouverts',dir:-1,text:'Préparons l’avenir par la reconversion qualifiante, l’innovation du Val des Sources et des marchés ouverts.'}
+ ]},
+ {id:'climat',label:'Énergie, nucléaire & climat',axis:2,angles:[
+  {label:'Accélérer renouvelables, isolation et rail du quotidien',dir:-1,text:'Chaque retard sur la rénovation thermique, le solaire et le fret ferroviaire prolonge notre vulnérabilité.'},
+  {label:'Allier nucléaire pilotable, hydroélectricité et sobriété',dir:0,text:'Pour une énergie abondante et décarbonée, combinons nucléaire nouvelle génération, barrages et économies d’énergie.'},
+  {label:'Protéger d’abord les factures des ménages et des usines',dir:1,text:'La transition ne doit jamais se faire au prix de factures insupportables ou de fermetures d’usines.'}
+ ]},
+ {id:'voisins',label:'Tensions frontalières & voisins',axis:3,angles:[
+  {label:'Renforcer les traités de coopération avec nos voisins',dir:-1,text:'La prospérité d’Astrée repose sur des accords stables d’énergie, de rail et de recherche avec Lydor, Valmont et Maréa.'},
+  {label:'Défendre une diplomatie de réciprocité exigeante',dir:0,text:'Dialogue ouvert avec nos voisins, mais fermeté immédiate face à toute surtaxe ou pression frontalière.'},
+  {label:'Affirmer la souveraineté économique et énergétique',dir:1,text:'Réduisons nos dépendances extérieures en constituant nos propres réserves stratégiques et protections douanières.'}
+ ]},
+ {id:'securite',label:'Sécurité, justice & libertés',axis:1,angles:[
+  {label:'Investir dans la justice, les médiateurs et les libertés',dir:-1,text:'Un État de droit solide repose sur des tribunaux dotés, la médiation de quartier et le respect absolu des libertés.'},
+  {label:'Allier police de proximité, moyens judiciaires et contrôle',dir:0,text:'Sécurité quotidienne et garanties constitutionnelles avancent ensemble grâce à des magistrats et brigades de proximité.'},
+  {label:'Rétablir l’autorité publique et durcir la réponse pénale',dir:1,text:'Les citoyens attendent de l’ordre, des contrôles efficaces et des sanctions exécutées sans faiblesse.'}
+ ]},
+ {id:'logement',label:'Logement & loyers',axis:0,angles:[
+  {label:'Construire du logement social et encadrer les loyers tendus',dir:-1,text:'Se loger à Val-Royal ou sur la côte ne peut plus absorber la moitié d’un salaire : construisons et plafonnons.'},
+  {label:'Convertir les bureaux vacants et réhabiliter les friches',dir:0,text:'Augmentons l’offre sans bétonner les terres agricoles en réhabilitant copropriétés et bureaux vides.'},
+  {label:'Relancer la construction privée et le prêt à taux zéro',dir:1,text:'La crise du logement vient du manque d’offre : sécurisons les bailleurs et aidons les primo-accédants.'}
+ ]},
+ {id:'ecole',label:'École, universités & jeunesse',axis:0,angles:[
+  {label:'Revaloriser les enseignants et réduire les classes',dir:-1,text:'L’école publique est le premier ascenseur républicain : investissons massivement dans les professeurs et bourses.'},
+  {label:'Développer lycées pro, alternance et résidences étudiantes',dir:0,text:'Donnons à chaque jeune une formation concrète, un logement accessible et des débouchés dans son territoire.'},
+  {label:'Exiger l’excellence académique et l’autonomie des campus',dir:1,text:'Recentrons l’école sur les fondamentaux et lions davantage universités et entreprises innovantes.'}
+ ]},
+ {id:'agriculture',label:'Agriculture, eau & ruralité',axis:3,angles:[
+  {label:'Instaurer des prix planchers et défendre nos filières',dir:1,text:'Nos agriculteurs des Plaines doivent vivre de leur travail, protégés contre la concurrence déloyale.'},
+  {label:'Soutenir les circuits courts et le plan national de l’eau',dir:0,text:'Accompagnons la transition agroécologique, réparons les réseaux d’eau et sécurisons les récoltes.'},
+  {label:'Ouvrir des débouchés export et moderniser les exploitations',dir:-1,text:'Donnons à nos filières rurales la simplification, la fibre et les marchés internationaux dont elles ont besoin.'}
+ ]},
+ {id:'migration',label:'Immigration, visas & accueil',axis:3,angles:[
+  {label:'Accélérer l’asile, l’intégration et la répartition communale',dir:-1,text:'Organisons un accueil digne, rapide et réparti sur le territoire en répondant aux métiers en tension.'},
+  {label:'Allier fermeté frontalière et visas ciblés sur nos besoins',dir:0,text:'Contrôlons nos frontières avec Sévérie tout en ouvrant des titres ciblés pour nos hôpitaux et campus.'},
+  {label:'Maîtriser strictement les flux et renforcer les frontières',dir:1,text:'La capacité d’accueil n’est pas illimitée : priorité absolue au contrôle frontalier et aux accords de réadmission.'}
+ ]},
+ {id:'institutions',label:'Affaires, transparence & institutions',axis:4,angles:[
+  {label:'Renforcer contre-pouvoirs, conventions et probité',dir:-1,text:'La confiance démocratique passe par le contrôle parlementaire, l’encadrement du lobbying et la participation citoyenne.'},
+  {label:'Protéger les maires et clarifier le dialogue social',dir:0,text:'Des institutions respectées reposent sur des élus locaux soutenus et une concertation sincère avec les corps intermédiaires.'},
+  {label:'Garantir un exécutif clair capable de décider vite',dir:1,text:'Les citoyens attendent des résultats : un gouvernement cohérent qui assume ses arbitrages devant l’Assemblée.'}
  ]}
 ]
 

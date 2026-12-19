@@ -357,7 +357,19 @@ function measurePicker(ctx){
   </div>
   <div class="chipRow chipRail">${quickTags.map(([k,lbl])=>btn('mtag '+k,lbl,'chipBtn '+(mTag===k?'on':''))).join('')}</div>
   <div class="chipRow chipRail areasRow">${btn('marea -1','Tous ('+Object.keys(policies).length+')','chipBtn '+(mArea===-1?'on':''))}${areas.map((a,i)=>btn('marea '+i,a,'chipBtn '+(mArea===i?'on':''))).join('')}</div>
-  <div class="pickerCount"><span>${list.length} mesure${list.length>1?'s':''}</span>${mSearch||mArea>=0||mTag?btn('mclear','Effacer','text'):''}</div>
+  <div class="pickerCount"><span>${list.length} mesure${list.length>1?'s':''}</span>${mSearch||mArea>=0||mTag?btn('mclear','Effacer les filtres','text'):''}</div>
+  ${mode==='catalog'&&!mSearch&&mArea===-1&&!mTag?`<div class="recStrip">
+   <div class="eyebrow">Recommandées pour votre situation (5 pistes clés)</div>
+   <div class="btns">${(()=>{
+    const rec=[],meP=you()
+    if(s.m.inflation>=4.2)rec.push('aide','superprofits')
+    if(s.m.services<55)rec.push('hopital','urgences_lits')
+    if(s.terr?.breval?.stage>=1&&!s.terr.breval.resolved)rec.push('rail','fonds_reindus')
+    if(s.m.housing<52)rec.push('hlm','ptz_primo')
+    for(const g of meP.goals){const f=Object.values(policies).find(x=>x.area===g&&!rec.includes(x.id));if(f)rec.push(f.id)}
+    return [...new Set(rec)].filter(id=>policies[id]).slice(0,5).map(id=>btn('law '+id,esc(policies[id].title),'soft')).join('')
+   })()}</div>
+  </div>`:''}
   <div class="measureList">${list.map(p=>{
    const inLaw=s.laws.some(l=>l.id===p.id),inPending=s.pending.some(l=>l.id===p.id)
    const isSel=sel.includes(p.id)

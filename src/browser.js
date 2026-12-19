@@ -584,7 +584,8 @@ function click(a,trigger=null){
  case 'studioTheme':studioTheme=j;studioAngle=0;render(false);break
  case 'studioAngle':studioAngle=j;render(false);break
  case 'studioReg':studioRegion=j;render(false);break
- case 'launchStudio':dispatch('pressStudio',{formatId:studioFormat,themeIdx:studioTheme,angleIdx:studioAngle,toneId:pressTone,regionIdx:studioRegion},true);break
+ case 'studioRival':studioRival=j;render(false);break
+ case 'launchStudio':dispatch('pressStudio',{formatId:studioFormat,themeIdx:studioTheme,angleIdx:studioAngle,toneId:pressTone,regionIdx:studioRegion,rivalId:studioRival},true);break
  case 'saveSlogan':{
   const val=$('[data-k="sloganEdit"]')?.value||''
   dispatch('updateProgram',{slogan:val},true);break}

@@ -428,12 +428,13 @@ const STUDIO_FORMATS=[
 const STUDIO_TONES=[
  {id:'pedagogique',label:'Pédagogique',desc:'Chiffré et posé : crédibilité en hausse, faible polarisation.',cred:2,pop:.5,drive:.9,trustDelta:1},
  {id:'rassembleur',label:'Rassembleur',desc:'Main tendue au compromis : améliore la confiance des partenaires.',cred:1,pop:1,drive:1,trustDelta:2.5},
- {id:'offensif',label:'Offensif',desc:'Combatif et clivant : forte mobilisation, mais crispe les adversaires.',cred:-1,pop:1.8,drive:2.1,trustDelta:-2}
+ {id:'offensif',label:'Offensif',desc:'Combatif et clivant : forte mobilisation, mais crispe les adversaires.',cred:-1,pop:1.8,drive:2.1,trustDelta:-2},
+ {id:'direct',label:'Direct / Terrain',desc:'Franc et concret : renforce l’ancrage local et parle aux ménages.',cred:1,pop:1.4,drive:1.5,trustDelta:0}
 ]
 
 function pressStudioCmd(s,payload){
  ensureV3(s)
- const {formatId,themeIdx,angleIdx,toneId,regionIdx}=payload||{}
+ const {formatId,themeIdx,angleIdx,toneId,regionIdx,rivalId}=payload||{}
  const fmtSpec=STUDIO_FORMATS.find(f=>f.id===formatId)
  const tone=STUDIO_TONES.find(t=>t.id===toneId)||STUDIO_TONES[0]
  const theme=AGORA_THEMES[themeIdx],angle=theme?.angles?.[angleIdx]
@@ -449,8 +450,8 @@ function pressStudioCmd(s,payload){
  const wf=wear>=2?.35:wear>=1?.7:1
  s.press.lastTopics[wearKey]=wear+1
 
- shiftImage(me,theme.axis,angle.dir*.5*wf)
- const aligned=Math.sign(me.x[theme.axis])===angle.dir||me.x[theme.axis]===0
+ if(angle.dir!==0)shiftImage(me,theme.axis,angle.dir*.5*wf)
+ const aligned=angle.dir===0||Math.sign(me.x[theme.axis])===angle.dir||me.x[theme.axis]===0
  const credGain=round((tone.cred+(aligned?1:-2))*wf)
  const popGain=round(tone.pop*wf)
  me.cred=limit(me.cred+credGain)
@@ -458,7 +459,13 @@ function pressStudioCmd(s,payload){
  me.drive=(me.drive||0)+tone.drive*wf
 
  const reg=int(regionIdx,0,5)?regionIdx:(me.homeRegion??0)
- if(formatId==='terrain')me.local[reg]+=2.4*wf
+ if(formatId==='terrain'||tone.id==='direct')me.local[reg]+=(formatId==='terrain'?2.4:1.1)*wf
+ const rival=int(rivalId,0,s.parties.length-1)&&rivalId!==s.me?s.parties[rivalId]:null
+ if(rival){
+  rival.trust[s.me]=limit((rival.trust[s.me]??50)-4,2,96)
+  memory(s,rival.id,s.me,-4,'Interpellé publiquement dans les médias')
+  me.drive=(me.drive||0)+.9*wf
+ }
  // Impact léger sur la confiance des personnalités médias et partis proches/opposés
  const jFig=s.figures[fmtSpec.journalist]
  if(jFig){

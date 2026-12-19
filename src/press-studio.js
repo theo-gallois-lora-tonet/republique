@@ -226,9 +226,9 @@ function pressStudioView(){
     <div class="chipRow chipRail">${themesList.map((th,ti)=>btn('studioTheme '+ti,th.label,'chipBtn '+(studioTheme===ti?'on':''))).join('')}</div>
     ${wear>=2?note('Thème déjà très répété récemment : usure médiatique active (portée réduite).',true):''}
     <div class="quizOpts" style="margin:8px 0 12px">${curTheme.angles.map((ang,ai)=>`<button type="button" class="quizOpt ${studioAngle===ai?'chosen':''}" data-a="studioAngle ${ai}"><span>${esc(ang.label)}</span><small>« ${esc(ang.text)} »</small></button>`).join('')}</div>
-    ${studioFormat==='terrain'?`<div class="eyebrow">Région du discours</div><div class="chipRow chipRail" style="margin-bottom:10px">${REGION_DATA.map((rg,ri)=>btn('studioReg '+ri,rg.short,'chipBtn '+(studioRegion===ri?'on':''))).join('')}</div>`:''}
-    <div class="eyebrow">3. Ton de l’intervention</div>
-    <div class="toneGrid">${STUDIO_TONES.map(tn=>`<button type="button" class="toneBtn ${pressTone===tn.id?'chosen':''}" data-a="setTone ${tn.id}"><b>${esc(tn.label)}</b><small>${esc(tn.desc)}</small></button>`).join('')}</div>
+    ${studioFormat==='terrain'?`<div class="eyebrow">Région du discours</div><div class="chipRow chipRail" style="margin-bottom:10px">${REGION_DATA.map((rg,ri)=>btn('studioReg '+ri,rg.short,'chipBtn '+(studioRegion===ri?'on':''))).join('')}</div>`:`<div class="eyebrow">Rival interpellé (optionnel)</div><div class="chipRow chipRail" style="margin-bottom:10px">${btn('studioRival -1','Aucun','chipBtn '+(studioRival===-1?'on':''))}${s.parties.filter(q=>q.id!==s.me&&q.seats>0).slice(0,5).map(q=>btn('studioRival '+q.id,esc(q.tag)+' · '+esc(q.leader.split(' ')[0]),'chipBtn '+(studioRival===q.id?'on':''))).join('')}</div>`}
+    <div class="eyebrow">3. Ton de l’intervention (4 tons)</div>
+    <div class="toneGrid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${STUDIO_TONES.map(tn=>`<button type="button" class="toneBtn ${pressTone===tn.id?'chosen':''}" data-a="setTone ${tn.id}"><b>${esc(tn.label)}</b><small>${esc(tn.desc)}</small></button>`).join('')}</div>
     ${impactPreview({
      ap:curFmt.ap,
      money:curFmt.cost?fmt(curFmt.cost,2)+'\u00a0M\u00a0C':'',

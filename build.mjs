@@ -3,7 +3,7 @@ import {readFileSync as read, writeFileSync, mkdirSync, copyFileSync, existsSync
 // URL publique de base (modifiable ici ou via la variable d'environnement SITE_URL lors du passage sur domaine personnalisé)
 export const SITE_URL=(process.env.SITE_URL||'https://republique-kappa.vercel.app').replace(/\/+$/,'')
 
-const modules=['legacy-v1','data','content','economy','opinion','coalition','parliament','territories','press','events','stories','bots','portraits','figures','info-sheets','scandals','governance','game','share']
+const modules=['legacy-v1','data','content','economy','opinion','coalition','parliament','territories','press','events','stories','content-v5','bots','portraits','figures','info-sheets','scandals','governance','game','share']
 const js=name=>read('src/'+name+'.js','utf8')
 export const engine=modules.map(js).join('\n')
 
@@ -15,7 +15,7 @@ export function build(){
  new Function(code)
 
  const title='République · Jeu de stratégie politique dans la République d’Astrée'
- const desc='Dirigez un parti ou fondez votre mouvement en Astrée : négociez des coalitions, votez 54 lois, gérez 6 territoires vivants, affrontez la presse et gagnez les élections.'
+ const desc='Dirigez un parti ou fondez votre mouvement en Astrée : négociez des coalitions, votez 110 lois, gérez 6 territoires vivants, affrontez la presse et gagnez les élections.'
  const ogImg=SITE_URL+'/og-image.png'
 
  const headMeta=[

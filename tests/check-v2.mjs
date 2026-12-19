@@ -45,10 +45,10 @@ test('5 axes × 7 niveaux (−3..+3) avec 35 aides complètes et libellés exact
  }
 })
 
-test('48 politiques historiques conservées + 6 politiques migratoires (54 total) et recherche',()=>{
- eq(Object.keys(policies).length,54)
- for(let j=0;j<12;j++)eq(Object.values(policies).filter(p=>p.area===j).length,4)
- eq(Object.values(policies).filter(p=>p.area===12).length,6)
+test('48 politiques historiques + 6 migratoires + 56 V5 (110 total) et recherche',()=>{
+ eq(Object.keys(policies).length,110)
+ for(let j=0;j<12;j++)assert(Object.values(policies).filter(p=>p.area===j).length>=7)
+ assert(Object.values(policies).filter(p=>p.area===12).length>=8)
  for(const [id,p] of Object.entries(policies)){
   assert(p.id===id&&p.life>=0&&(p.life===0||p.lag<p.life)&&p.title&&p.desc&&groups[p.focus]&&p.cost)
   if(p.conflict)eq(policies[p.conflict].conflict,id)
@@ -59,16 +59,20 @@ test('48 politiques historiques conservées + 6 politiques migratoires (54 total
  assert(searchPolicies('redistribution').some(p=>p.id==='aide'&&p.id!=='none'))
  assert(searchPolicies('ecologie').some(p=>p.id==='isoler'))
  assert(searchPolicies('écologie').some(p=>p.id==='rail'))
- assert(searchPolicies('migration').length>=6)
- assert(searchPolicies('breval').some(p=>p.id==='usines'||p.id==='former'))
+ assert(searchPolicies('migration').length>=8)
+ assert(searchPolicies('nucleaire').some(p=>p.id==='nucleaire_new'))
+ assert(searchPolicies('breval').some(p=>p.id==='usines'||p.id==='former'||p.id==='fonds_reindus'))
 })
 
-test('36 événements historiques + 6 chaînes de 4 étapes + 2 dossiers migration',()=>{
+test('36 événements historiques + 6 chaînes 4 étapes + 8 nouveaux arcs V5 (14 arcs multi-étapes)',()=>{
  const histEvents=events.filter(e=>e.historic)
- eq(histEvents.length,36);assert(events.length>=38);assert(unique(events.map(e=>e.id)))
+ eq(histEvents.length,36);assert(events.length>=62);assert(unique(events.map(e=>e.id)))
  const paths=events.filter(e=>e.next&&!events.some(t=>t.next===e.id))
- eq(paths.length,6)
- for(let e of paths){let n=0;while(e){assert(n++<5);e=events.find(p=>p.id===e.next)}eq(n,4)}
+ eq(paths.length,14)
+ for(const head of paths){
+  let e=head,n=0;while(e){assert(n++<5);e=events.find(p=>p.id===e.next)}
+  assert(n===3||n===4,'Arc multi-étapes doit compter 3 ou 4 actes : '+head.id)
+ }
 })
 
 // --- 2. Institutions, votes, budget, comptabilité ---
@@ -485,7 +489,55 @@ test('V4 · Diplomatie frontalière, barons hostiles, ministre en rupture, scand
  eq(unpack(JSON.stringify(pack(s4))),s4)
 })
 
-console.log(total+' tests moteur V4 passés')
+test('V5 · Formateur FR unique, getPlayerTitle (jamais Chef de l’État à 13 s.), 7 ministres, PLF, 5 corps, 4 traités, opposition & 12 sujets médias',()=>{
+ // Formateur français strict
+ eq(fmt(2631,0),'2\u00a0631')
+ eq(fmt(18000,0),'18\u00a0000')
+ eq(fmt(-6.3,1),'−6,3')
+ eq(signed(1.2,1),'+1,2')
+ assert(fmtBudgetImpact(6.3).startsWith('−6,3'))
+ assert(fmtBudgetImpact(-4).startsWith('+4,0'))
+ // Rôle joueur unique : UC (me=3, 10 sièges, president=3 en Scénario A) en phase Consultations ne doit JAMAIS être Chef de l'État !
+ const sUC=create({scenario:0,me:3,diff:'standard',seed:91})
+ eq(sUC.phase,'formation')
+ assert(!/Chef de l’État|Président/i.test(getPlayerTitle(sUC)),'Un parti à 10 sièges en Consultations ne doit pas être intitulé Chef de l’État : '+getPlayerTitle(sUC))
+ eq(getPlayerTitle(sUC),'Chef de file parlementaire')
+ // Sollicitation presse garantie dès le T1 + Studio Médias actif en phase formation !
+ assert(sUC.press.inbox.length>=1,'Au moins 1 sollicitation presse dès le Tour 1')
+ eq(AGORA_THEMES.length,12)
+ eq(STUDIO_TONES.length,4)
+ pass(sUC,'pressStudio',{formatId:'conference',themeIdx:2,angleIdx:1,toneId:'direct',regionIdx:0,rivalId:0})
+ assert(sUC.press.lastReview&&sUC.press.lastReview.items.length===3)
+ // 7 ministres, remaniement, PLF, 5 corps intermédiaires, 4 traités & décrets
+ const sG=normal({seed:818})
+ eq(sG.v5.ministers.length,7)
+ eq(Object.keys(sG.v5.socialGroups).length,5)
+ eq(Object.keys(sG.v5.treaties).length,4)
+ pass(sG,'plfAdjust',{idx:1,val:1})
+ eq(sG.v5.plfEnvelopes[1],1)
+ pass(sG,'reshuffle',{portId:'sante',partyId:sG.me})
+ pass(sG,'concert','syndicats')
+ assert(sG.v5.socialGroups.syndicats.mood>=65)
+ const sT=normal({seed:819})
+ pass(sT,'treaty',{treatyId:'marea_research',action:'sign'})
+ assert(sT.v5.treaties.marea_research.active)
+ eq(unpack(JSON.stringify(pack(sT))),sT)
+ // Stratégie d'opposition (Cabinet fantôme, Contre-budget, Enquête parlementaire)
+ const sOpp=start({seed:820});pass(sOpp,'oppose')
+ assert(!inPower(sOpp))
+ pass(sOpp,'shadowCabinet')
+ assert(sOpp.v5.shadowCabinet)
+ pass(sOpp,'counterBudget',1)
+ pass(sOpp,'inquiry')
+ eq(unpack(JSON.stringify(pack(sOpp))),sOpp)
+ // Couverture ⓘ 2.0 (4 blocs + toutes les nouvelles fiches oubliées)
+ for(const k of ['tresorerie','studio_format','studio_ecart','traites','amendement','remaniement','corps_intermediaires','opposition','envergure','trait_stratege','trait_pragmatisme','trait_fermete','trait_proximite','guide_gagner']){
+  const sh=getInfoSheet(sG,k)
+  assert(sh.title&&sh.short&&sh.howToAct&&sh.outcomes&&sh.reactors,'Fiche ⓘ 2.0 incomplète : '+k)
+ }
+})
+
+console.log(total+' tests moteur V5 passés')
 `
 
 new Function('assert','v1Cases',engine+testCode)(assert,v1Cases)

@@ -392,6 +392,8 @@ button.partyTint:hover{transform:translateY(-1px)}
 .plfRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:9px;background:var(--surface-context);border:1px solid #d7cdb9;flex-wrap:wrap}
 .plfRow b{display:block;font-size:.86rem}.plfRow small{font-size:.75rem}
 .amendQuickBox{background:var(--gold-wash);border:1px solid #dbc496;border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.recStrip{background:var(--gold-wash);border:1px solid #dbc496;border-radius:10px;padding:10px 12px;margin:4px 0 6px}
+.recStrip .eyebrow{margin-bottom:6px;color:#78531b}
 .simFill{height:100%;border-radius:99px;transition:width .25s ease}
 .simMark51,.simMark67{position:absolute;top:0;bottom:0;width:2px;background:var(--navy)}.simMark51{left:51%}.simMark67{left:67%;background:var(--sem-bad)}
 .simGrid{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
