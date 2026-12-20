@@ -1,8 +1,6 @@
 # République · Journal d’avancement
 
-## Statut : Grande Refonte (V6 local) terminée et vérifiée localement sur `main` (**aucun `git push` ni déploiement Vercel effectué**)
-
-> **Note de publication** : conformément à la section 01 du cahier des charges (`Republique-Antigravity-Refonte.md`), aucune publication GitHub/Vercel, aucun envoi réseau et aucune collecte de données n’ont été effectués. Tous les changements sont commités localement sur `main` et compilés dans `dist/index.html` pour inspection locale préalable.
+## Statut : Grande Refonte (V6) validée et publiée sur `origin/main` (déploiement continu Vercel `https://republique-kappa.vercel.app`)
 
 ### Grande Refonte (6 Lots · Moteur & Rôles, DA Palais d’Astrée, Lois & Bréval, Médias & Débat TV, Atlas & Coulisses, Soirée 20h00 & Livre d’Histoire)
 - [x] **Lot 1 · Moteur, règles de rôle, cohérence budget/votes & zéro doublon (`src/refonte.js`, `src/governance.js`, `src/parliament.js`, `src/scandals.js`, `src/territories.js`, `src/game.js`)** :

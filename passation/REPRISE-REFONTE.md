@@ -6,7 +6,7 @@ Ce document permet à tout développeur ou session ultérieure de reprendre, aud
 
 ## 1. Lancement local & état de publication
 
-- **Publication** : **aucun `git push` vers GitHub ni déploiement Vercel** n’a été exécuté pour cette refonte. Toutes les modifications résident localement sur `main` dans `/Users/theo/.gemini/antigravity/scratch/Republique-Antigravity`.
+- **Publication** : publiée sur `origin/main` après validation et feu vert utilisateur (déploiement continu Vercel sur `https://republique-kappa.vercel.app`).
 - **Lancement direct (hors-ligne, 0 dépendance)** :
   ```bash
   open /Users/theo/.gemini/antigravity/scratch/Republique-Antigravity/dist/index.html
