@@ -2736,13 +2736,16 @@ function searchPoliciesRanked(query='',areaFilter=-1,quickTag='',regionFilter=-1
 
   const isLocalSite=queryRegion>=0&&(p.region===queryRegion||(p.zones.length<6&&p.zones.includes(queryRegion)))
   const exactTitle=tokens.some(t=>titleNorm.includes(t)||tagsNorm.includes(t))
-  let score=matchedStrong*18+matchedSyn*7+(isLocalSite?28:0)+(exactTitle?14:0)+(p.zones.length<6?6:0)
-  if(isLocalSite||(matchedStrong>=tokens.length)||(exactTitle&&p.zones.length<6)){
-   const reason=isLocalSite?'Ciblé sur '+REGION_DATA[queryRegion].name+(exactTitle?' et le thème recherché':''):exactTitle?'Correspondance directe (titre ou mot-clé)':'Effet direct sur le sujet'
-   direct.push({p,score,tier:isLocalSite?1:2,reason})
-  }else if(queryRegion>=0&&p.zones.length===6){
-   // Mesure nationale uniquement rattachée par synonyme lors d'une recherche locale (ex: Bréval)
-   indirect.push({p,score,tier:3,reason:'Mesure nationale à effet indirect'})
+  const exactDesc=tokens.some(t=>descNorm.includes(t))
+  const coreDirectHit=exactTitle||exactDesc||(p.region===queryRegion)
+  let score=matchedStrong*18+matchedSyn*7+(p.region===queryRegion?36:isLocalSite?16:0)+(exactTitle?24:exactDesc?14:0)+(p.zones.length<6?5:0)
+  if(coreDirectHit||(matchedStrong>=tokens.length&&!queryRegion)){
+   const reason=p.region===queryRegion?'Ciblé directement sur '+REGION_DATA[queryRegion].name:exactTitle?'Correspondance directe (titre ou mot-clé)':isLocalSite?'Zone directe ('+REGION_DATA[queryRegion].short+')':'Effet direct sur le sujet'
+   direct.push({p,score,tier:p.region===queryRegion||exactTitle?1:2,reason})
+  }else if(isLocalSite&&matchedSyn>0){
+   direct.push({p,score,tier:2,reason:'Effet local direct ('+REGION_DATA[queryRegion].short+')'})
+  }else if(queryRegion>=0){
+   indirect.push({p,score,tier:3,reason:p.zones.length===6?'Mesure nationale à effet indirect':'Mesure régionale connexe ('+REGION_DATA[queryRegion].short+')'})
   }else if(matchedStrong>0){
    direct.push({p,score,tier:2,reason:'Effet direct ('+areas[p.area]+')'})
   }else{
@@ -4073,6 +4076,7 @@ function recordPressPledge(s,topic,label){
   s.press.pledges.unshift({t:s.t,actor:s.me,topic,label})
   s.press.pledges.length=Math.min(20,s.press.pledges.length)
  }
+ if(typeof recordCommitment==='function')recordCommitment(s,{id:'press_'+topic+'_'+s.t,source:'Déclaration presse',kind:'moyen',dueT:s.t+4,label,quote:label,status:'Promis'})
 }
 
 function addAgoraPost(s,actorId,topic,text,tone='neutre',reactions=[]){
@@ -4098,30 +4102,36 @@ function openPressQuarter(s){
  const br=s.terr?.breval
  if(br&&br.stage>=1&&!br.resolved&&!items.some(x=>x.topic==='breval')&&s.t-(s.seen['press_breval']??-10)>=2){
   s.seen['press_breval']=s.t
-  const promised=hasBrevalPromise(s)
-  const prompt=promised
-   ?'« Vous aviez promis de protéger ces emplois à Bréval. Quelle garantie concrète avez-vous obtenue auprès de FerroNord ? »'
+  const promised=hasBrevalPromise(s)||br.stance===1
+  const defendedOrder=br.stance===1
+  const prompt=defendedOrder
+   ?'« Vous avez défendu une commande pour Bréval. Combien d’emplois sont aujourd’hui garantis par écrit auprès de FerroNord ? »'
+   :promised
+   ?'« Vous aviez promis de protéger les emplois à Bréval. Quelle garantie écrite avez-vous obtenue auprès de FerroNord ? »'
    :'« FerroNord envisage de fermer deux lignes à Bréval (1 450 emplois menacés). Quelle réponse défendez-vous face aux salariés du Nord ? »'
+  const brevalOpts=[
+   {label:'Exiger une clause de maintien de l’emploi avant toute aide',axis:0,dir:-1,cred:2,pop:1,local:1,pledge:'Protéger les emplois des aciéries de Bréval par clause écrite',
+    quote:'« Aucun crédit public ne doit partir sans clause écrite de maintien des lignes à Bréval. »',reply:'Les syndicats saluent la fermeté ; les libéraux pointent un risque de blocage industriel.'},
+   ...(promised?[{label:'Répondre franchement : « Aucun à ce stade »',axis:4,dir:-1,cred:3,pop:0,local:1,
+    quote:'« Aucun emploi n’est garanti par écrit à ce stade : tout dépend du vote parlementaire et de la signature de FerroNord. »',reply:'Votre franchise évite toute contradiction ultérieure et renforce votre crédibilité.'}]:[]),
+   {label:'Défendre la compétitivité et une reconversion vers de nouveaux métiers',axis:0,dir:1,cred:1,pop:0,local:1,
+    quote:'« Nous ne pouvons pas subventionner à perte : la priorité, c’est la formation et la reconversion durable. »',reply:'La Chambre du Nord note votre réalisme ; l’opposition de gauche critique un abandon des hauts-fourneaux.'},
+   {label:'Esquiver et renvoyer au calendrier des discussions',dodge:true,axis:4,dir:1,cred:-2,pop:-1,
+    quote:'« Les discussions techniques sont en cours, il est trop tôt pour commenter les chiffres. »',
+    followup:{
+     prompt:'Relance d’Élodie Chassagne : « Les 1 450 salariés de Bréval attendent une position claire ce trimestre. Y a-t-il oui ou non des emplois garantis ? »',
+     options:[
+      {label:'Clarifier : nous défendrons des garanties écrites devant l’Assemblée',axis:0,dir:-1,cred:1,pop:0,pledge:'Défendre une clause écrite sur les emplois de Bréval',quote:'« Oui, nous défendrons des garanties écrites conditionnant toute commande publique. »'},
+      {label:'Reconnaître qu’aucun emploi n’est encore garanti par écrit',axis:4,dir:-1,cred:2,pop:0,quote:'« Non, aucun poste n’est encore garanti par écrit tant que l’entreprise et le Parlement n’ont pas tranché. »'}
+     ]
+    }}
+  ]
   items.push({
    id:'itw_breval_'+s.t,kind:'interview',media:'Le Courrier d’Astrée',topic:'breval',createdAt:s.t,
-   title:promised?'Relance sur votre promesse à Bréval':'Interview · L’avenir des aciéries de Bréval',
+   title:promised?'Relance sur Bréval · Combien d’emplois garantis ?':'Interview · L’avenir des aciéries de Bréval',
    context:'Bassin du Nord · FerroNord SA · '+date(s.t),
    prompt,promised,canDefer:true,status:'open',apCost:0,
-   options:[
-    {label:'Exiger une clause de maintien de l’emploi avant toute aide',axis:0,dir:-1,cred:2,pop:1,local:1,pledge:'Protéger les emplois des aciéries de Bréval',
-     quote:'« Aucun euro public ne doit partir sans clause écrite de maintien des lignes à Bréval. »',reply:'Les syndicats saluent la fermeté ; les libéraux pointent un risque de blocage industriel.'},
-    {label:'Défendre la compétitivité et une reconversion vers de nouveaux métiers',axis:0,dir:1,cred:1,pop:0,local:1,
-     quote:'« Nous ne pouvons pas subventionner à perte : la priorité, c’est la formation et la reconversion durable. »',reply:'La Chambre du Nord note votre réalisme ; l’opposition de gauche critique un abandon des hauts-fourneaux.'},
-    {label:'Esquiver et renvoyer la responsabilité au calendrier européen et aux acteurs locaux',dodge:true,axis:4,dir:1,cred:-2,pop:-1,
-     quote:'« Les discussions techniques sont en cours, il est trop tôt pour commenter les chiffres. »',
-     followup:{
-      prompt:'Relance du journaliste : « Les 1 450 salariés de Bréval attendent une position claire ce trimestre. Allez-vous oui ou non conditionner l’aide publique ? »',
-      options:[
-       {label:'Clarifier : oui, nous défendrons des garanties écrites',axis:0,dir:-1,cred:1,pop:0,pledge:'Protéger les emplois des aciéries de Bréval',quote:'« Oui, nous exigeons des garanties chiffrées sur les postes. »'},
-       {label:'Maintenir la prudence : pas de chèque en blanc du Trésor',axis:0,dir:1,cred:1,pop:-1,quote:'« Non, le Trésor ne peut pas se substituer à l’industriel. »'}
-      ]
-     }}
-   ]
+   options:brevalOpts
   })
  }
 
@@ -4150,22 +4160,60 @@ function openPressQuarter(s){
      }}
    ]
   })
- }else if(recentVote&&s.t-(s.seen['press_vote_'+recentVote.t]??-10)>=2&&random(s,'world')<.55){
+ }else if(recentVote&&s.t-(s.seen['press_vote_'+recentVote.t]??-10)>=2&&(recentVote.author===s.me||random(s,'world')<.55)){
   s.seen['press_vote_'+recentVote.t]=s.t
+  const isAuthor=recentVote.author===s.me
   const myBallot=recentVote.ballots?.[s.me]
   const myStance=myBallot===0?'pour':myBallot===1?'contre':'abstention'
-  items.push({
-   id:'qs_vote_'+s.t,kind:'question',media:'Sortie de l’hémicycle',topic:'vote',createdAt:s.t,
-   title:'Micro tendu · Suite au scrutin « '+recentVote.title+' »',
-   context:date(recentVote.t)+' · '+(recentVote.pass?'Adopté':'Rejeté')+' ('+recentVote.yes+' pour, '+recentVote.no+' contre)',
-   prompt:'« Votre formation a choisi « '+myStance+' » sur « '+recentVote.title+' ». Assumez-vous les conséquences de ce scrutin devant les électeurs ? »',
-   canDefer:false,status:'open',apCost:0,
-   options:[
-    {label:'Expliquer pédagogiquement votre vote avec les chiffres du dossier',axis:4,dir:-1,cred:2,pop:1,quote:'« Notre choix répond aux faits économiques et à notre ligne : nous l’assumons pleinement. »',reply:'Une explication claire consolide votre crédibilité.'},
-    {label:'Tendre la main pour un compromis sur les prochains textes',axis:0,dir:0,cred:1,pop:1,quote:'« Au-delà de ce scrutin, la porte reste ouverte pour construire des majorités utiles. »',reply:'Les formations modérées accueillent favorablement le ton.'},
-    {label:'Durcir le ton et dénoncer la manœuvre du camp opposé',axis:1,dir:1,cred:-1,pop:2,quote:'« Ce scrutin montre clairement qui défend les citoyens et qui cède aux calculs d’appareil. »',reply:'Votre socle militant se mobilise, les partenaires potentiels se crispent.'}
-   ]
-  })
+  if(isAuthor&&recentVote.pass&&(recentVote.billId==='tva'||recentVote.amended)){
+   const isTva=recentVote.billId==='tva'
+   items.push({
+    id:'qs_vote_'+s.t,kind:'interview',media:'Le Courrier d’Astrée',topic:'vote',createdAt:s.t,
+    title:'Élodie Chassagne · Suite à l’adoption de « '+recentVote.title+' »',
+    context:date(recentVote.t)+' · Vous êtes l’auteur du texte ('+recentVote.yes+' pour, '+recentVote.no+' contre'+(recentVote.abstain?', '+recentVote.abstain+' abst.':'')+') · '+getPlayerTitle(s),
+    prompt:isTva
+     ?'« Vous avez fait adopter la baisse de TVA en changeant son financement. Si les enseignes gardent la différence, comment les familles s’en apercevront-elles ? »'
+     :'« Vous avez fait adopter « '+recentVote.title+' » après amendement en séance. Comment les ménages vérifieront-ils que l’effet arrive concrètement sur le terrain ? »',
+    canDefer:true,status:'open',apCost:0,
+    options:[
+     {label:'« Nous publierons le prix d’un panier comparable dans chaque région. »',axis:4,dir:-1,cred:2,pop:1,
+      pledge:inPower(s)?'Publier un relevé comparatif des prix par région':'Demander au gouvernement un relevé comparatif des prix par région',
+      quote:'« Nous publierons le prix d’un panier comparable dans chaque région pour vérifier la répercussion. »',
+      reply:'Engagement concret de suivi inscrit au registre ; la presse suivra le calendrier des relevés.'},
+     {label:'« J’ai accepté cette contribution pour obtenir une majorité. »',axis:0,dir:0,cred:2,pop:0,
+      quote:'« J’ai accepté ce changement de financement pour réunir une majorité large sur un texte utile aux familles. »',
+      reply:'Votre franchise rassure vos partenaires de vote, mais inquiète une partie de votre aile la plus fiscale.'},
+     {label:'« Si la baisse n’arrive pas en rayon, je proposerai une aide ciblée. »',axis:0,dir:-1,cred:1,pop:1,
+      pledge:'Proposer une aide ciblée conditionnelle si les prix ne baissent pas',
+      quote:'« Si la baisse n’arrive pas en rayon après les premiers relevés, je proposerai une aide ciblée (sans dépense automatique). »',
+      reply:'Une alternative conditionnelle est inscrite dans votre registre d’engagements.'},
+     {label:'« Il est trop tôt pour conclure. Je reviendrai après les premiers relevés. »',dodge:true,axis:4,dir:0,cred:0,pop:0,
+      quote:'« Il est trop tôt pour conclure avant l’entrée en vigueur. Je reviendrai devant vous après les premiers relevés. »',
+      followup:{
+       prompt:'Relance d’Élodie Chassagne : « Vous acceptez de revenir au trimestre prochain dès la publication des premiers chiffres ? »',
+       options:[
+        {label:'« Oui, je reviendrai commenter les chiffres dès leur publication. »',axis:4,dir:-1,cred:2,pop:0,quote:'« Oui, je reviendrai commenter les premiers relevés en toute transparence. »'},
+        {label:'« Nous jugerons sur deux trimestres complets, pas sur un instantané. »',axis:4,dir:1,cred:1,pop:-1,quote:'« Une réforme fiscale se mesure sur deux trimestres complets, pas sur un sondage à chaud. »'}
+       ]
+      }}
+    ]
+   })
+  }else{
+   items.push({
+    id:'qs_vote_'+s.t,kind:'question',media:'Sortie de l’hémicycle',topic:'vote',createdAt:s.t,
+    title:'Micro tendu · Suite au scrutin « '+recentVote.title+' »',
+    context:date(recentVote.t)+' · '+(recentVote.pass?'Adopté':'Rejeté')+' ('+recentVote.yes+' pour, '+recentVote.no+' contre) · '+getPlayerTitle(s),
+    prompt:isAuthor
+     ?'« Vous étiez l’auteur de « '+recentVote.title+' » ('+(recentVote.pass?'adopté':'rejeté')+'). Quelle suite donnez-vous maintenant à ce vote ? »'
+     :'« Votre formation a voté « '+myStance+' » sur « '+recentVote.title+' ». Assumez-vous les conséquences de ce scrutin devant les électeurs ? »',
+    canDefer:false,status:'open',apCost:0,
+    options:[
+     {label:'Expliquer votre position avec les chiffres du dossier',axis:4,dir:-1,cred:2,pop:1,quote:'« Notre choix répond aux faits économiques et à notre ligne : nous l’assumons pleinement. »',reply:'Une explication claire consolide votre crédibilité.'},
+     {label:'Tendre la main pour un compromis sur les prochains textes',axis:0,dir:0,cred:1,pop:1,quote:'« Au-delà de ce scrutin, la porte reste ouverte pour construire des majorités utiles. »',reply:'Les formations modérées accueillent favorablement le ton.'},
+     {label:'Durcir le ton et contester la stratégie adverse',axis:1,dir:1,cred:-1,pop:2,quote:'« Ce scrutin montre clairement qui défend les citoyens et qui cède aux calculs d’appareil. »',reply:'Votre socle militant se mobilise, les partenaires potentiels se crispent.'}
+    ]
+   })
+  }
  }
 
  // 3. Invitation meeting / débat ou conférence de presse (en période calme ou pré-électorale)
@@ -4406,10 +4454,13 @@ function postAgora(s,payload){
 
 function buildBotReactions(s,axis,dir,topic){
  const me=s.parties[s.me]
+ const topicGroupMap={prix:'Travailleurs modestes',dette:'Contribuables et PME',sante:'Collectif hospitalier',breval:'Salariés de Bréval',climat:'Associations locales',voisins:'Entreprises frontalières',securite:'Riverains et magistrats',logement:'Locataires et familles',ecole:'Enseignants et étudiants',agriculture:'Exploitants des Plaines',migration:'Communes d’accueil',institutions:'Collectifs citoyens',vote:'Électeurs concernés',coalition:'Observateurs parlementaires'}
+ const grpName=topicGroupMap[topic]||'Citoyens concernés'
+ const grpReaction={actor:-1,tag:'Terrain',color:'#80571e',agree:dir<=0,text:grpName+' : « Nous attendons de voir si cette prise de position se traduit concrètement au vote et sur le terrain. »'}
  const others=s.parties.filter(q=>q.id!==s.me)
  const scored=by(others,q=>Math.abs((q.x[axis]||0)-dir*2)+(q.seats*.15))
  const pick=scored.slice(0,2)
- return pick.map(q=>{
+ return [grpReaction,...pick.map(q=>{
   const agree=q.x[axis]*dir>0||(q.x[axis]===0&&q.trust[s.me]>=60)
   if(agree)memory(s,q.id,s.me,1,'Convergence publique')
   else if(Math.abs(q.x[axis]-dir*2)>=3)memory(s,q.id,s.me,-1,'Polémique publique')
@@ -4417,7 +4468,7 @@ function buildBotReactions(s,axis,dir,topic){
    ?q.leader+' ('+q.tag+') : « '+me.tag+' va dans le bon sens sur ce dossier ; passons maintenant aux actes en séance. »'
    :q.leader+' ('+q.tag+') : « Discours en décalage avec la réalité du pays ; nous défendrons une autre voie. »'
   return {actor:q.id,tag:q.tag,color:q.color,agree,text:msg}
- })
+ })]
 }
 
 const events=[]
@@ -6625,21 +6676,30 @@ function leakActCmd(s,choice){
 }
 
 function tvDebateCmd(s,payload){
- ensureV4(s)
- const {rivalId,momentum}=payload||{}
+ ensureV4(s);if(typeof ensureV6==='function')ensureV6(s)
+ const {rivalId,momentum,quote,promiseLabel}=payload||{}
  const me=s.parties[s.me],rival=s.parties[rivalId]
  check(rival&&int(momentum,0,100),'Résultat de débat invalide.')
- check(!me.debated,'Vous avez déjà participé au Grand Débat télévisé ce trimestre.')
+ check(!me.debated&&!(s.v6?.liveDebate?.t===s.t&&s.v6.liveDebate.done),'Vous avez déjà participé au Grand Débat télévisé ce trimestre.')
  spend(s,s.me,1,.5)
  me.debated=true
  const won=momentum>=52
- me.pop=limit(me.pop+(won?3.2:-1.6))
- me.cred=limit(me.cred+(won?2.4:-1.2))
- me.drive=(me.drive||0)+(won?3.6:-1)
- s.v4.debates.unshift({t:s.t,rivalName:rival.leader,rivalTag:rival.tag,score:momentum,won})
- log(s,'Grand Débat TV · '+me.tag+' vs '+rival.tag,won?`Sondage express : ${momentum}\u00a0% jugent ${me.leader} plus convaincant que ${rival.leader}.`:`Sondage express : ${rival.leader} devance ${me.leader} (${100-momentum}\u00a0% contre ${momentum}\u00a0%).`,'parti')
- addChronicle(s,'debat','Grand Débat face à '+rival.leader,won?'Victoire télévisée ('+momentum+'\u00a0%) face à '+rival.name+'.':'Débat disputé ('+momentum+'\u00a0%) face à '+rival.name+'.')
- setFeedback(s,'Grand Débat TV · '+momentum+'\u00a0%','Immédiat : popularité '+signed(won?3.2:-1.6)+', crédibilité '+signed(won?2.4:-1.2)+' (sondage « Qui a convaincu ? »).','À suivre : cet élan porte vos intentions de vote jusqu’au prochain scrutin.','Médias → Grand Débat TV')
+ const margin=Math.abs(momentum-50)
+ const popDelta=won?round(1.6+Math.min(2.0,margin*.08)):round(-1.2-Math.min(1.2,margin*.05))
+ const credDelta=won?round(1.2+Math.min(1.4,margin*.06)):round(-0.9-Math.min(1.0,margin*.04))
+ const driveDelta=won?round(1.8+Math.min(2.0,margin*.08)):round(-0.8)
+ me.pop=limit(me.pop+popDelta)
+ me.cred=limit(me.cred+credDelta)
+ me.drive=(me.drive||0)+driveDelta
+ const debRec={t:s.t,rivalName:rival.leader,rivalTag:rival.tag,score:momentum,won,quote:quote||'',done:true}
+ s.v4.debates.unshift(debRec)
+ if(s.v6)s.v6.liveDebate=debRec
+ if(promiseLabel&&typeof recordCommitment==='function'){
+  recordCommitment(s,{id:'debate_'+s.t,source:'Grand Débat TV',kind:'moyen',dueT:s.t+4,label:promiseLabel,quote:quote||promiseLabel,status:'Promis'})
+ }
+ log(s,'Grand Débat TV · '+me.tag+' vs '+rival.tag,won?`Jauge de plateau : ${momentum}\u00a0% jugent ${me.leader} plus convaincant que ${rival.leader} (ne constitue pas un sondage national).`:`Jauge de plateau : ${rival.leader} devance ${me.leader} (${100-momentum}\u00a0% contre ${momentum}\u00a0%).`,'parti')
+ addChronicle(s,'debat','Grand Débat face à '+rival.leader,won?'Prestation télévisée convaincante ('+momentum+'\u00a0%) face à '+rival.name+'.':'Débat disputé ('+momentum+'\u00a0%) face à '+rival.name+'.')
+ setFeedback(s,'Grand Débat TV · '+momentum+'\u00a0% sur le plateau','Immédiat : 1\u00a0PA et 0,50\u00a0M\u00a0C engagés ; écho médiatique '+(won?'favorable':'contrasté')+' (la jauge de plateau n’est ni un sondage national ni un scrutin).','À suivre : consultez les réactions contrastées des publics dans Médias.','Médias → Grand Débat TV')
 }
 
 // V5 Jalon 4 : Réalisme gouvernemental profond
@@ -9244,10 +9304,13 @@ function programWorkshopView(){
  )
 }
 
+let studioAllRivals=false
+
 function pressStudioView(){
  ensureV3(s)
  const p=you(),a=stage()
  const inbox=s.press?.inbox||[],agora=s.press?.agora||[],rev=s.press?.lastReview
+ const openReqs=inbox.filter(it=>it.status==='open'||it.status==='relance')
  const curFmt=STUDIO_FORMATS.find(f=>f.id===studioFormat)||STUDIO_FORMATS[0]
  const curTone=STUDIO_TONES.find(t=>t.id===pressTone)||STUDIO_TONES[0]
  const themesList=typeof getMediaThemes==='function'?getMediaThemes(s):AGORA_THEMES
@@ -9258,89 +9321,91 @@ function pressStudioView(){
  const studioErr=!a?'Disponible uniquement pendant la phase de consultations ou d’action.':alreadyStudio?'1 sortie Studio Médias maximum par trimestre (déjà utilisée).':p.ap<curFmt.ap?'Points d’action insuffisants ('+p.ap+'/'+curFmt.ap+'\u00a0PA).':p.money<curFmt.cost?'Trésorerie du parti insuffisante ('+fmt(p.money,2)+'/'+fmt(curFmt.cost,2)+'\u00a0M\u00a0C).':p.spent+curFmt.cost>6?'Plafond de dépenses trimestriel (6\u00a0M\u00a0C) atteint.':''
  const isDivergent=!!(Math.sign(p.x[curTheme.axis])&&Math.sign(p.x[curTheme.axis])!==curAngle.dir&&curAngle.dir!==0)
 
- // Aperçu en direct de la couverture attendue + jauge d'exposition/usure
- const wf=wear>=2?.35:wear>=1?.7:1
- const expCred=round((curTone.cred+(isDivergent?-2:1))*wf)
- const expPop=round(curTone.pop*wf)
- const expTone=expCred>=1&&!wear?'good':isDivergent||wear>=2?'bad':'warn'
+ // Effets probables honnêtes (sans fausse précision chiffrée du type « +3,0 crédibilité »)
+ const probableCred=wear>=2?'Effet très atténué (thème répété)':isDivergent?'Risque de baisse (écart de ligne)':curTone.cred>0?'Tendance favorable':'Risque de critique'
+ const probablePop=wear>=2?'Lassitude d’audience':curTone.pop>0?'Écho probable en hausse':'Effet mesuré'
+ const expTone=isDivergent||wear>=2?'bad':curTone.cred>=1?'good':'warn'
 
- const wearPanel=panel('Couverture attendue & Exposition médiatique',`
-  <div class="previewBox tone-${expTone}">
-   <div class="line" style="border:0;padding:0 0 6px"><span><b>${esc(curFmt.label)}</b> · Ton ${esc(curTone.label)}</span><span class="semPill is-${expTone}">${wear>=2?'Thème saturé':isDivergent?'Écart de ligne':'Écho favorable'}</span></div>
-   <p style="margin:0 0 8px;font-size:.88rem"><i>« ${esc(curAngle.text)} »</i></p>
-   <div class="kpiGrid smallKpi" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0">
-    <div class="kpiTile tone-${expCred>=0?'good':'bad'}"><span>Crédibilité</span><strong>${signed(expCred,1)}\u00a0pt</strong></div>
-    <div class="kpiTile tone-${expPop>=0?'good':'bad'}"><span>Opinion</span><strong>${signed(expPop,1)}\u00a0pt</strong></div>
-    <div class="kpiTile tone-${wear>=2?'bad':wear>=1?'warn':'good'}"><span>Usure thème</span><strong>${wear>=2?'Forte':wear>=1?'Modérée':'Fraîche'}</strong></div>
+ // 1. « ON VOUS DEMANDE DE RÉAGIR » (en premier : 2 demandes pertinentes max en tête)
+ const reactPanel=panel('On vous demande de réagir',openReqs.length?openReqs.slice(0,2).map(it=>{
+  const who=it.media.includes('Radio')?'Thomas Lefèvre':'Élodie Chassagne'
+  return `<div class="dispatchItem ${it.status==='relance'?'urgent':''}">
+   <div class="partyHero" style="margin:0;flex:1;min-width:0">
+    ${portraitSvg(it.media.includes('Radio')?'fig_radio':'fig_courrier',{size:42,accent:'#80571e',label:who})}
+    <div style="min-width:0">
+     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="chip ${it.status==='relance'?'no':''}">${it.status==='relance'?'Relance':'Question'}</span><small>${esc(it.media)}</small></div>
+     <b>${esc(it.title)}</b>
+     <small>${esc(it.context)}</small>
+    </div>
    </div>
-   ${isDivergent?`<div class="note danger" style="margin:8px 0 0;display:flex;align-items:center;justify-content:space-between;gap:8px"><span><b>⚠ Écart avec votre ligne officielle :</b> cette position contredit votre axe ${esc(axes[curTheme.axis].join(' / '))}.</span>${infoBtn('studio_ecart','Pourquoi cet écart ?')}</div>`:''}
-  </div>
-  <div class="eyebrow" style="margin-top:10px">Exposition & usure par thème</div>
-  <div class="wearList">${themesList.slice(0,6).map(th=>{
-   const w=Math.max(s.press?.lastTopics?.['st_'+th.id]||0,s.press?.lastTopics?.['ag_'+th.id]||0)
-   const pctW=Math.round(limit(w*45,0,100))
-   const tC=w>=2?'bad':w>=1?'warn':'good'
-   return `<div class="wearRow"><span>${esc(th.label)}</span><div class="microTrack" style="flex:1;margin:0"><i style="width:${pctW||8}%;background:var(--sem-${tC})"></i></div><span class="semPill is-${tC}">${w>=2?'Usé':w>=1?'Exposé':'Frais'}</span></div>`
-  }).join('')}</div>
- `,'Aperçu en direct avant diffusion','','studio_format')
+   <div class="btns">
+    ${btn('openPress '+it.id,'Répondre à '+who.split(' ')[0],'primary')}
+    ${it.canDefer&&it.status==='open'?btn(`pressAct ${it.id} defer 0`,'Répondre plus tard','soft'):''}
+   </div>
+  </div>`
+ }).join('')+(openReqs.length>2?`<small class="muted">+ ${openReqs.length-2} autre(s) sollicitation(s) en attente.</small>`:''):'<p class="muted">Aucune demande de presse en attente ce trimestre.</p>','1 · Réactions attendues (0\u00a0PA)','','inbox')
 
- return pairs(
-  stack(
-   panel('Studio Médias · Conférence, entretien, tribune & terrain',`
-    <div class="studioHeader">${themeVignetteSvg('medias',120,74)}<div>
-     <p style="margin:0">Choisissez un <b>format</b>, un <b>sujet</b> et un <b>ton</b> pour peser sur l’opinion. Les 3 rédactions publient une revue de presse à chaud juste après.</p>
-    </div></div>
-    <div class="eyebrow" style="margin-top:10px">1. Format d’intervention ${infoBtn('studio_format','Comparer les 4 formats')}</div>
-    <div class="chipRow studioFmtRow">${STUDIO_FORMATS.map(f=>btn('studioFmt '+f.id,f.label+(f.ap?' · 1\u00a0PA':' · 0\u00a0PA'),'chipBtn '+(studioFormat===f.id?'on':''))).join('')}</div>
-    <small class="muted" style="margin:4px 0 10px">${esc(curFmt.desc)}</small>
-    <div class="eyebrow">2. Sujet d’actualité & angle (fond)</div>
-    <div class="chipRow chipRail">${themesList.map((th,ti)=>btn('studioTheme '+ti,th.label,'chipBtn '+(studioTheme===ti?'on':''))).join('')}</div>
-    ${wear>=2?note('Thème déjà très répété récemment : usure médiatique active (portée réduite).',true):''}
-    <div class="quizOpts" style="margin:8px 0 12px">${curTheme.angles.map((ang,ai)=>`<button type="button" class="quizOpt ${studioAngle===ai?'chosen':''}" data-a="studioAngle ${ai}"><span>${esc(ang.label)}</span><small>« ${esc(ang.text)} »</small></button>`).join('')}</div>
-    ${studioFormat==='terrain'?`<div class="eyebrow">Région du discours</div><div class="chipRow chipRail" style="margin-bottom:10px">${REGION_DATA.map((rg,ri)=>btn('studioReg '+ri,rg.short,'chipBtn '+(studioRegion===ri?'on':''))).join('')}</div>`:`<div class="eyebrow">Rival interpellé (optionnel)</div><div class="chipRow chipRail" style="margin-bottom:10px">${btn('studioRival -1','Aucun','chipBtn '+(studioRival===-1?'on':''))}${s.parties.filter(q=>q.id!==s.me&&q.seats>0).slice(0,5).map(q=>btn('studioRival '+q.id,esc(q.tag)+' · '+esc(q.leader.split(' ')[0]),'chipBtn '+(studioRival===q.id?'on':''))).join('')}</div>`}
-    <div class="eyebrow">3. Ton de l’intervention (4 tons)</div>
-    <div class="toneGrid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${STUDIO_TONES.map(tn=>`<button type="button" class="toneBtn ${pressTone===tn.id?'chosen':''}" data-a="setTone ${tn.id}"><b>${esc(tn.label)}</b><small>${esc(tn.desc)}</small></button>`).join('')}</div>
-    ${impactPreview({
-     ap:curFmt.ap,
-     money:curFmt.cost?fmt(curFmt.cost,2)+'\u00a0M\u00a0C':'',
-     up:[curTone.cred>0?'Crédibilité':'Dynamique',studioFormat==='terrain'?'Ancrage '+REGION_DATA[studioRegion].short:'Image perçue'],
-     down:curTone.cred<0?['Crédibilité / Adversaires']:[],
-     risk:wear>=2?'Usure thématique active':isDivergent?'Écart avec votre ligne officielle':''
-    })}
-    ${btn('launchStudio',ic('mic')+'Lancer : '+curFmt.label+' ('+curTone.label+')','primary wide',studioErr)}
-    ${studioErr?`<small class="block">${esc(studioErr)}</small>`:''}
-   `,'Studio Médias · 1 sortie / trimestre','','press'),
-   panel('Sollicitations presse & invitations (0\u00a0PA)',inbox.length?inbox.map(it=>`<div class="item">
-    <div class="partyHero" style="margin:0">${portraitSvg(it.media.includes('Radio')?'fig_radio':'fig_courrier',{size:42,accent:'#b89143',label:it.media})}<div><b>${esc(it.title)}</b><small>${esc(it.media)} · ${it.status==='open'?'En attente':it.status==='relance'?'Relance immédiate':it.status==='done'?'Traité':'Clos'}</small></div></div>
-    ${it.status==='open'||it.status==='relance'?btn('openPress '+it.id,'Répondre','primary'):chip('Clos')}
-   </div>`).join(''):'<p class="muted">Toutes les sollicitations du trimestre ont été traitées.</p>','Interviews et questions surprises · choix du fond + du ton','','inbox')
-  ),
-  stack(
-   wearPanel,
-   rev?panel('Revue de presse à chaud · '+esc(rev.format),`
-    <p class="briefing"><b>${esc(rev.theme)}</b> · Ton ${esc(rev.tone)}<br>${esc(rev.quote)}</p>
-    <div class="reviewList">${rev.items.map(r=>`<div class="reviewCard">${portraitSvg(r.portrait,{size:44,accent:'#13263a',label:r.author})}<div><b>${esc(r.author)}</b> <small>${esc(r.media)}</small><p>${esc(r.text)}</p></div></div>`).join('')}</div>
-   `,date(rev.t)+' · Réactions immédiates des rédactions'):'',
-   panel('Publier sur L’Agora (0\u00a0PA · 1/trim.)',`
-    <p class="muted">Prise de position gratuite sur le réseau civique d’Astrée. Déplace votre image perçue et déclenche des réactions immédiates des chefs de partis.</p>
-    ${p.postedAgora?note('Vous avez déjà publié sur L’Agora ce trimestre. Prochaine publication gratuite au '+date(s.t+1)+'.'):themesList.slice(0,5).map((th,ti)=>{
-     const w=s.press?.lastTopics?.['ag_'+th.id]||0
-     return `<div class="agoraTheme"><b>${esc(th.label)}</b> ${w>=2?chip('Thème usé','no'):w>=1?chip('Déjà abordé'):''}
-     <div class="btns">${th.angles.slice(0,2).map((ang,ai)=>btn(`postAgora ${ti} ${ai}`,esc(ang.label),'soft')).join('')}</div></div>`
-    }).join('')}
-   `,'Réseau public local','','press'),
-   panel('Fil vivant de L’Agora',agora.length?agora.map(post=>`<article class="agoraPost">
-    <div class="agoraHead"><span class="agoraWho">${partyPortrait(s,post.actor,32)}<b>${esc(post.name)}</b> (${esc(post.tag)})</span><small>${date(post.t)} · ${esc(post.tone)}</small></div>
-    <p>${esc(post.text)}</p>
-    ${post.reactions?.length?`<div class="agoraReplies">${post.reactions.map(r=>`<div class="agoraReply"><i class="dot" style="--c:${esc(r.color)}"></i><span>${esc(r.text)}</span></div>`).join('')}</div>`:''}
-   </article>`).join(''):`<div class="agoraPost"><div class="agoraHead"><span class="agoraWho">${portraitSvg('fig_agora',{size:32,accent:'#654d87',label:'Salomé Béranger'})}<b>Salomé Béranger</b> (L’Agora)</span><small>${date(s.t)} · Ouverture</small></div><p>« La session de ${date(s.t)} s’ouvre sur un pays partagé : inflation à ${pct(s.m.inflation)}, chômage à ${pct(s.m.unemployment)}. Les électeurs attendent la première prise de parole de ${esc(p.leader)} (${esc(p.tag)}). »</p></div>`,'Réactions en Astrée')
-  )
+ // 2. « PRENDRE LA PAROLE » (Sujet d'abord -> Formats & coûts -> Position & Ton -> Lancer)
+ const allOthers=s.parties.filter(q=>q.id!==s.me)
+ const concernedRivals=by(allOthers,q=>q.seats+(Math.abs((q.x[curTheme.axis]||0)-curAngle.dir*2)*3)).slice(0,5)
+ const shownRivals=studioAllRivals?allOthers:concernedRivals
+
+ const speakPanel=panel('Prendre la parole',`
+  <div class="form two" style="margin-bottom:8px">
+   ${field('studioThemeSel','1. Choisir le sujet d’actualité',themesList.map(th=>th.label),studioTheme)}
+   ${field('studioFmtSel','2. Format, public et coût',STUDIO_FORMATS.map(f=>f.label+' ('+(f.ap?f.ap+' PA':'0 PA')+(f.cost?' · '+fmt(f.cost,2)+' M C':' · gratuit')+')'),STUDIO_FORMATS.findIndex(f=>f.id===studioFormat))}
+  </div>
+  <small class="muted" style="margin-bottom:10px"><b>${esc(curFmt.label)} :</b> ${esc(curFmt.desc)}</small>
+  ${wear>=2?note('Thème déjà abordé récemment : l’audience montre une lassitude et la portée sera réduite.',true):''}
+  <div class="eyebrow">3. Position défendue sur « ${esc(curTheme.label)} »</div>
+  <div class="optList">${curTheme.angles.map((ang,ai)=>`<button type="button" class="optCard ${studioAngle===ai?'on':''}" data-a="studioAngle ${ai}">
+   <span class="optRadio" aria-hidden="true"></span>
+   <div><div class="optTop"><strong>${esc(ang.label)}</strong></div><p class="optDesc">« ${esc(ang.text)} »</p></div>
+  </button>`).join('')}</div>
+  <div class="form two" style="margin-top:6px">
+   ${field('pressToneSel','4. Ton de l’intervention',STUDIO_TONES.map(t=>t.label+' — '+t.desc),STUDIO_TONES.findIndex(t=>t.id===pressTone))}
+   ${studioFormat==='terrain'?field('studioRegSel','Région du déplacement',REGION_DATA.map(rg=>rg.name),studioRegion):''}
+  </div>
+  ${studioFormat!=='terrain'?`<div style="margin:6px 0 10px">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px">
+    <span class="eyebrow" style="margin:0">Interpeller un parti (${studioAllRivals?'Tous les partis ('+allOthers.length+')':'Les plus concernés (5)'})</span>
+    ${btn('toggleAllRivals',studioAllRivals?'Voir les plus concernés':'Voir tous les partis ('+allOthers.length+')','text')}
+   </div>
+   <div class="chipRow chipRail">${btn('studioRival -1','Aucun','chipBtn '+(studioRival===-1?'on':''))}${shownRivals.map(q=>btn('studioRival '+q.id,esc(q.tag)+' · '+esc(q.leader.split(' ')[0]),'chipBtn '+(studioRival===q.id?'on':''))).join('')}</div>
+  </div>`:''}
+  <div class="previewBox tone-${expTone}" style="margin:10px 0">
+   <div class="line" style="border:0;padding:0 0 4px"><span><b>Coût exact engagé :</b> ${curFmt.ap?curFmt.ap+'\u00a0PA':'0\u00a0PA'}${curFmt.cost?' · '+fmt(curFmt.cost,2)+'\u00a0M\u00a0C':' · gratuit'}</span><span class="semPill is-${expTone}">${wear>=2?'Lassitude active':isDivergent?'Écart de ligne':'Cohérent'}</span></div>
+   <small><b>Effets probables :</b> Crédibilité : ${probableCred} · Opinion : ${probablePop}.</small>
+   ${isDivergent?`<div class="note danger" style="margin:8px 0 0;display:flex;align-items:center;justify-content:space-between;gap:8px"><span><b>Écart avec votre ligne officielle :</b> contredit votre axe ${esc(axes[curTheme.axis].join(' / '))}.</span>${infoBtn('studio_ecart','Pourquoi cet écart ?')}</div>`:''}
+  </div>
+  ${actionsBar(
+   btn('launchStudio',ic('mic')+'Diffuser : '+curFmt.label,'primary',studioErr),
+   !p.postedAgora?btn(`postAgora ${studioTheme} ${studioAngle}`,'Publier sur L’Agora (0\u00a0PA)','soft'):`<small class="muted">L’Agora déjà utilisée ce trimestre.</small>`,
+   btn('page medias 2',ic('star')+'Grand Débat TV','paper')
+  )}
+  ${studioErr?`<small class="block">${esc(studioErr)}</small>`:''}
+ `,'2 · Initiative médiatique · 1 sortie Studio et 1 publication L’Agora par trimestre','','studio_format')
+
+ // 3. « CE QUI A ÉTÉ PUBLIÉ » (Revue à chaud + Fil vivant L'Agora + Lien Courrier)
+ const publishedPanel=stack(
+  rev?panel('Revue de presse · '+esc(rev.format),`
+   <blockquote class="quoteCard" style="margin:4px 0 10px">${esc(rev.quote)}<cite>${esc(rev.theme)} · Ton ${esc(rev.tone)}</cite></blockquote>
+   <div class="reviewList">${rev.items.map(r=>`<div class="reviewCard">${portraitSvg(r.portrait,{size:42,accent:'#10283f',label:r.author})}<div><b>${esc(r.author)}</b> <small>${esc(r.media)}</small><p>${esc(r.text)}</p></div></div>`).join('')}</div>
+  `,'3 · Réactions des rédactions · '+date(rev.t)):'',
+  panel('Ce qui a été publié sur L’Agora',agora.length?agora.slice(0,8).map(post=>`<article class="agoraPost">
+   <div class="agoraHead"><span class="agoraWho">${partyPortrait(s,post.actor,32)}<b>${esc(post.name)}</b> (${esc(post.tag)})</span><small>${date(post.t)} · ${esc(post.tone)}</small></div>
+   <p>${esc(post.text)}</p>
+   ${post.reactions?.length?`<div class="agoraReplies">${post.reactions.map(r=>`<div class="agoraReply"><i class="dot" style="--c:${esc(r.color)}"></i><span>${esc(r.text)}</span></div>`).join('')}</div>`:''}
+  </article>`).join(''):`<div class="agoraPost"><div class="agoraHead"><span class="agoraWho">${portraitSvg('fig_agora',{size:32,accent:'#654d87',label:'Salomé Béranger'})}<b>Salomé Béranger</b> (L’Agora)</span><small>${date(s.t)}</small></div><p>« La session de ${date(s.t)} s’ouvre : inflation à ${pct(s.m.inflation)}, chômage à ${pct(s.m.unemployment)}. Les groupes sociaux attendent vos premières prises de position. »</p></div>`,'3 · Groupes concernés puis réponses des partis','','press'),
+  `<div style="text-align:right">${btn('page medias 1','Lire Le Courrier d’Astrée →','projLink')}</div>`
  )
+
+ return pairs(stack(reactPanel,speakPanel),publishedPanel)
 }
 
 // V4 Chantier 5 : Les « Grands Soirs » — Soirée Électorale 20h00, Grand Débat Télévisé en 3 manches & Votes à suspense.
 
-// 1. GRAND DÉBAT TÉLÉVISÉ (3 manches portrait vs portrait + piège sur vraie contradiction passée)
+// 1. GRAND DÉBAT TÉLÉVISÉ (Préparation réelle, 3 manches parlées, anti-répétition, post-direct honnête)
 let tvDebateState=null
 
 function pickMainRival(s){
@@ -9350,122 +9415,257 @@ function pickMainRival(s){
  return by(seated,p=>p.seats+(100-closeness(s.parties[s.me],p))*.4)[0]
 }
 
-function findRealContradiction(s,rival){
- // Cherche une vraie contradiction / promesse en retard / esquive dans l'historique réel
+function buildDebateEvidence(s,rival){
+ const items=[]
+ items.push({id:'data',kind:'Chiffre daté',label:`Inflation ${pct(s.m.inflation)}, chômage ${pct(s.m.unemployment)}, dette ${pct(debtPct(s.m))}`,
+  quote:`« Au ${date(s.t)}, l’inflation atteint ${pct(s.m.inflation)} et le chômage ${pct(s.m.unemployment)} : c’est sur ces faits que nous arbitrons. »`,bestOn:'facts'})
  const broken=s.gov?.pledges?.find(q=>q.status==='rompu')
+ const failVote=s.votes.find(v=>v.author===rival.id&&!v.pass)
  if(broken&&s.gov&&allies(s.gov).includes(rival.id)){
-  return {label:'Piège : citer leur promesse rompue (« '+policies[broken.id].title+' »)',
-   quote:'« Vous aviez promis « '+policies[broken.id].title+' » à vos électeurs : pourquoi le texte n’a-t-il jamais été voté à temps ? »',
-   bonus:14,reason:'Contradiction vérifiée dans les comptes parlementaires : '+rival.leader+' est mis en difficulté !'}
+  items.push({id:'rival',kind:'Bilan adverse vérifié',label:`Promesse non tenue : ${policies[broken.id].title}`,
+   quote:`« Vous aviez inscrit « ${policies[broken.id].title} » dans votre pacte : le délai est passé sans vote. »`,bestOn:'trap'})
+ }else if(failVote){
+  items.push({id:'rival',kind:'Vote adverse vérifié',label:`Échec en séance sur « ${failVote.title} »`,
+   quote:`« Votre propre proposition « ${failVote.title} » a été écartée par l’Assemblée (${failVote.no} contre). »`,bestOn:'trap'})
+ }else{
+  items.push({id:'rival',kind:'Citation adverse',label:`Position de ${rival.tag} sur ${areas[rival.goals[0]]}`,
+   quote:`« ${rival.leader} défend « ${rival.line} », mais ses votes laissent de côté l’équilibre des territoires. »`,bestOn:'trap'})
  }
- if(s.terr?.breval?.stage>=1&&s.terr.breval.outcome==='closed'){
-  return {label:'Piège : interpeller sur la fermeture des aciéries de Bréval',
-   quote:'« 1 450 familles du Bassin du Nord ont perdu leur emploi à Bréval : où étaient vos garanties ? »',
-   bonus:12,reason:'Le rappel des faits de Bréval marque fortement l’audience.'}
- }
- const recentVote=s.votes.find(v=>v.author===rival.id&&!v.pass)
- if(recentVote){
-  return {label:'Piège : rappeler leur échec sur « '+recentVote.title+' »',
-   quote:'« Votre propre texte « '+recentVote.title+' » a été rejeté par l’Assemblée : qui peut croire à votre majorité ? »',
-   bonus:11,reason:'Attaque précise fondée sur le registre réel des scrutins.'}
- }
- return {label:'Piège : confronter leurs chiffres à l’inflation ('+pct(s.m.inflation)+') et la dette ('+pct(debtPct(s.m))+')',
-  quote:'« Avec une inflation à '+pct(s.m.inflation)+' et une dette à '+pct(debtPct(s.m))+', vos promesses ne sont pas financées ! »',
-  bonus:9,reason:'Confrontation chiffrée efficace en direct.'}
+ const fieldLoc=s.terr?.breval?.stage>=1?`Aciéries de Bréval (1 450 emplois menacés dans le Nord)`:`Accès aux soins dans les Hautes-Terres (${fmt(s.m.services,0)}/100)`
+ items.push({id:'field',kind:'Témoignage de terrain',label:fieldLoc,
+  quote:`« Sur le terrain, à ${s.terr?.breval?.stage>=1?'Bréval':'Rochefort-Haut'}, les habitants veulent des actes vérifiables, pas des slogans. »`,bestOn:'vision'})
+ items.push({id:'concession',kind:'Concession chiffrée',label:`Clause d’évaluation publique à 4 trimestres`,
+  quote:`« Je suis prêt à inscrire une clause d’évaluation publique : si l’effet n’est pas là dans quatre trimestres, nous corrigeons. »`,bestOn:'concession'})
+ return items
 }
 
-function startTvDebate(s){
- const rival=pickMainRival(s),trap=findRealContradiction(s,rival)
+function findRealContradiction(s,rival){
+ const ev=buildDebateEvidence(s,rival).find(x=>x.id==='rival')
+ return {label:'Citer un fait vérifié : '+(ev?.label||rival.line),quote:ev?.quote||'',bonus:10,reason:'Rappel factuel précis qui oblige '+rival.leader+' à se justifier.'}
+}
+
+function startTvDebate(s,mode='prep'){
+ const rival=pickMainRival(s),evidence=buildDebateEvidence(s,rival),trap=findRealContradiction(s,rival)
+ const me=s.parties[s.me]
  tvDebateState={
+  mode, // 'prep' | 'rehearsal' | 'live'
   rivalId:rival.id,
+  objective:'cred', // 'cred' | 'field' | 'challenge'
+  prepIds:['data','field'],
+  evidence,
   round:0,
-  momentum:50, // 0..100 (> 50 avantage joueur)
+  momentum:50,
   trapUsed:false,
   trap,
+  usedStyles:{},
+  lastChoice:'',
+  bestQuote:'',
+  promiseLabel:'',
   log:[],
   done:false,
   rounds:[
-   {title:'Manche 1 · Pouvoir d’achat & finances',prompt:`Inflation à ${pct(s.m.inflation)}, chômage à ${pct(s.m.unemployment)} : comment défendez-vous votre cap économique face à ${rival.leader} ?`},
-   {title:'Manche 2 · Territoires & services publics',prompt:`Services à ${fmt(s.m.services,0)}/100 et tensions locales : quelle réponse concrète proposez-vous aux régions d’Astrée ?`},
-   {title:'Manche 3 · Crédibilité & gouvernance',prompt:`Dernière prise de parole face aux électeurs : pourquoi vous faire confiance plutôt qu’à ${rival.name} ?`}
+   {title:'Manche 1 · Vos engagements devant le pays',
+    prompt:`Modératrice : « ${me.leader}, face à une inflation à ${pct(s.m.inflation)} et une dette à ${pct(debtPct(s.m))}, que répondez-vous aux citoyens qui doutent de vos engagements ? »`},
+   {title:'Manche 2 · Contradiction directe de '+rival.leader,
+    prompt:`${rival.leader} (${rival.tag}) vous coupe : « Vos priorités ne sont pas financées au ${date(s.t)}. Qu’acceptez-vous concrètement de reporter ou de réviser ? »`},
+   {title:'Manche 3 · Dernière relance avant conclusion',
+    prompt:`Modératrice : « Pour conclure devant les téléspectateurs, quel engagement précis et vérifiable prenez-vous pour le trimestre à venir ? »`}
   ]
  }
 }
 
+function debateRoundOptions(s,st){
+ const rival=s.parties[st.rivalId],me=s.parties[s.me]
+ const hasEv=id=>(st.prepIds||[]).includes(id)
+ const evData=st.evidence.find(x=>x.id==='data')
+ const evField=st.evidence.find(x=>x.id==='field')
+ const evConc=st.evidence.find(x=>x.id==='concession')
+ const opts=[
+  {id:'facts',
+   label:st.round===0?'« Voici nos chiffres vérifiés : nous ne promettons rien au-delà des recettes votées. »':st.round===1?'« Nos comptes sont publics : chaque crédit supplémentaire est gagé ou redéployé. »':'« Nous publierons un bilan chiffré trimestre par trimestre devant l’Assemblée. »',
+   note:(hasEv('data')?'Appuyé par votre fiche chiffrée · ':'')+(st.usedStyles.facts?'Attention : argument déjà utilisé (risque de répétition)':'Pertinent sur le budget et la crédibilité'),
+   quote:evData?.quote||'« Les chiffres de '+date(s.t)+' guident nos arbitrages. »'},
+  {id:'vision',
+   label:st.round===0?'« Derrière les ratios, il y a la vie quotidienne : nous protégeons d’abord les territoires fragiles. »':st.round===1?'« Ce que je refuse de sacrifier, ce sont les services essentiels sur le terrain. »':'« Je m’engage à porter nos priorités sur le terrain et à revenir rendre compte. »',
+   note:(hasEv('field')?'Appuyé par votre témoignage de terrain · ':'')+(st.usedStyles.vision?'Attention : registre déjà utilisé':'Parle aux électeurs des bassins et régions'),
+   quote:evField?.quote||'« Notre cap : '+s.profile.slogan+' »'},
+  {id:'concession',
+   label:st.round===0?'« Nous acceptons une clause d’évaluation publique pour corriger le tir si les effets tardent. »':st.round===1?'« Je suis prêt à séquencer nos mesures et à négocier les modalités avec les groupes modérés. »':'« Je propose une clause d’évaluation à 4 trimestres vérifiable par tous les groupes. »',
+   note:(hasEv('concession')?'Appuyé par votre concession préparée · ':'')+'Rassure les modérés, peut décevoir les plus radicaux',
+   quote:evConc?.quote||'« Une clause d’évaluation publique garantit le sérieux de l’engagement. »',
+   promise:'Inscrire une clause d’évaluation publique sur nos mesures phares'},
+  {id:'attack',
+   label:`« ${rival.leader}, votre propre camp a contribué aux blocages que vous dénoncez aujourd’hui. »`,
+   note:'Offensif : efficace seulement si votre crédibilité tient face au rival',
+   quote:`« Les électeurs savent comparer vos discours de plateau et vos votes en séance, ${rival.leader}. »`}
+ ]
+ if(!st.trapUsed&&st.round>=1){
+  opts.push({id:'trap',label:st.trap.quote||st.trap.label,note:(hasEv('rival')?'Dossier adverse préparé · ':'')+'Contradiction vérifiée dans les archives du jeu',quote:st.trap.quote||st.trap.label})
+ }
+ return opts
+}
+
 function stepTvDebate(s,choice){
- if(!tvDebateState||tvDebateState.done)return
+ if(!tvDebateState)startTvDebate(s,'live')
+ if(tvDebateState.done)return
  const st=tvDebateState,rival=s.parties[st.rivalId],me=s.parties[s.me]
- let delta=0,summary=''
+ if(st.mode==='prep')st.mode='live'
+ const usedBefore=st.usedStyles[choice]||0
+ st.usedStyles[choice]=usedBefore+1
+ const hasEv=id=>(st.prepIds||[]).includes(id)
+ const opts=debateRoundOptions(s,st)
+ const chosenOpt=opts.find(o=>o.id===choice)||opts[0]
+ if(chosenOpt?.quote&&(!st.bestQuote||st.round===2))st.bestQuote=chosenOpt.quote
+ if(chosenOpt?.promise)st.promiseLabel=chosenOpt.promise
+
+ // Évaluation multi-facteurs (pertinence de la manche + preuve préparée + cohérence + pénalité de répétition !)
+ let delta=0,summary='',rivalReply=''
  if(choice==='trap'&&!st.trapUsed){
   st.trapUsed=true
-  delta=st.trap.bonus
+  delta=(hasEv('rival')?11:7)+(st.round===1?2:0)
   summary=st.trap.reason
+  rivalReply=`${rival.leader} tente de recentrer le débat sur la conjoncture actuelle.`
  }else if(choice==='facts'){
-  delta=me.cred>=55?8:4
-  summary='Argumentaire chiffré et posé : l’audience salue votre maîtrise des dossiers (+'+delta+').'
+  const base=(me.cred>=55?7:4)+(hasEv('data')?2:0)+(st.round===0?2:0)
+  if(usedBefore>=2){
+   delta=-5
+   summary='Répétition relevée sur le plateau : réciter les mêmes chiffres pour la troisième fois lasse le public et offre une ouverture au rival.'
+   rivalReply=`${rival.leader} : « Vous répétez le même tableau depuis vingt minutes sans répondre à la question ! »`
+  }else if(usedBefore===1){
+   delta=Math.round(base*.45)
+   summary='Réponse chiffrée solide, mais l’effet de surprise retombe à la seconde reprise.'
+   rivalReply=`${rival.leader} conteste vos hypothèses de recettes.`
+  }else{
+   delta=base
+   summary='Argumentaire chiffré et daté : la modératrice souligne la précision de votre réponse.'
+   rivalReply=`${rival.leader} reconnaît le constat tout en contestant la méthode.`
+  }
  }else if(choice==='vision'){
-  delta=me.pop>=48?9:5
-  summary='Cap clair autour de votre slogan « '+s.profile.slogan.slice(0,48)+' » (+'+delta+').'
+  const base=(me.pop>=46?7:4)+(hasEv('field')?3:0)+(st.round===2?2:0)
+  if(usedBefore>=2){
+   delta=-4
+   summary='Discours général trop répété : le public attend une réponse précise aux objections.'
+   rivalReply=`${rival.leader} : « De belles formules, mais rien de concret sur le calendrier ! »`
+  }else{
+   delta=usedBefore===1?Math.round(base*.5):base
+   summary='Ancrage de terrain apprécié par les téléspectateurs attentifs aux réalités locales.'
+   rivalReply=`${rival.leader} oppose la contrainte budgétaire à vos engagements locaux.`
+  }
+ }else if(choice==='concession'){
+  const base=6+(hasEv('concession')?3:0)+(st.round===1?2:0)
+  delta=usedBefore>=1?Math.round(base*.4):base
+  summary='Ouverture maîtrisée : votre proposition d’évaluation publique désamorce une partie de l’attaque.'
+  rivalReply=`${rival.leader} : « Nous jugerons sur pièces si cet engagement est vraiment tenu. »`
  }else{
-  // attack
-  const rivalStrong=rival.cred>me.cred+6
-  delta=rivalStrong?-5:10
-  summary=rivalStrong?rival.leader+' retourne votre attaque avec sang-froid ('+delta+').':'Échange vif qui galvanise votre camp (+'+delta+').'
+  const rivalStrong=rival.cred>me.cred+5
+  delta=usedBefore>=1?-4:rivalStrong?-5:8
+  summary=usedBefore>=1?'L’agressivité répétée fatigue les téléspectateurs indécis.':rivalStrong?rival.leader+' retourne votre attaque avec sang-froid.':'Contre-attaque vive qui mobilise votre électorat.'
+  rivalReply=rivalStrong?`${rival.leader} cite votre bilan avec calme et reprend la main.`:`${rival.leader} hausse le ton sur la défensive.`
  }
- // Riposte du rival (équilibrée)
- const rivalCounter=Math.round((rival.cred-50)/12)+3
+ // Conditionner la manche 3 à la réponse précédente
+ if(st.round===1&&st.rounds[2]){
+  st.rounds[2].prompt=choice==='concession'
+   ?`Modératrice : « Vous venez d’accepter une ouverture : ${rival.leader} doute qu’elle survive à votre propre camp. Quel engagement précis prenez-vous ? »`
+   :choice==='attack'
+   ?`Modératrice : « Après cet échange tendu, les électeurs veulent savoir ce que vous ferez concrètement dès le ${date(s.t+1)} : quelle est votre priorité ? »`
+   :`Modératrice : « Dernière minute : face aux réserves de ${rival.leader}, quel engagement vérifiable défendez-vous ? »`
+ }
+ const rivalCounter=Math.round((rival.cred-48)/11)+3+(st.mode==='rehearsal'?1:0)
  const net=delta-rivalCounter
- st.momentum=Math.round(limit(st.momentum+net,12,88))
- st.log.push({round:st.round+1,summary,net})
+ st.momentum=Math.round(limit(st.momentum+net,14,86))
+ st.lastChoice=choice
+ st.log.push({round:st.round+1,summary,rivalReply,net})
  st.round++
  if(st.round>=3)st.done=true
 }
 
 function tvDebatePanel(){
- ensureV4(s)
+ ensureV4(s);if(typeof ensureV6==='function')ensureV6(s)
  const me=you(),rival=pickMainRival(s),a=s.phase==='action'
- if(!tvDebateState)startTvDebate(s)
- const st=tvDebateState,curRival=s.parties[st.rivalId]||rival
- const curRound=st.rounds[st.round]
-
- if(me.debated){
-  const last=s.v4.debates[0]
+ const doneLive=me.debated||(s.v6?.liveDebate?.t===s.t&&s.v6.liveDebate.done)
+ if(doneLive){
+  const last=s.v6?.liveDebate?.t===s.t?s.v6.liveDebate:s.v4.debates[0]
   return panel('Grand Débat Télévisé · Terminé ce trimestre',`
    ${last?`<div class="debateScoreBanner ${last.won?'isWin':'isLoss'}">
-    <strong>Sondage express « Qui a convaincu ? »</strong>
-    <b>${esc(me.leader)} : ${last.score}\u00a0% · ${esc(last.rivalName)} : ${100-last.score}\u00a0%</b>
+    <span class="eyebrow">Jauge de plateau (ne constitue ni un sondage national ni un résultat électoral)</span>
+    <h3 style="margin:4px 0">${esc(me.leader)} : ${last.score}\u00a0% · ${esc(last.rivalName)} : ${100-last.score}\u00a0%</h3>
+    ${last.quote?`<blockquote class="quoteCard" style="margin:8px 0 4px">${esc(last.quote)}</blockquote>`:''}
+    <div class="cols" style="margin-top:10px">
+     <div class="note" style="margin:0"><b>Public favorable :</b> les électeurs sensibles à la clarté budgétaire et aux dossiers locaux saluent la tenue du débat.</div>
+     <div class="note" style="margin:0"><b>Public sceptique :</b> les partisans de ${esc(last.rivalName)} jugent que les réponses restent à vérifier dans les votes.</div>
+    </div>
    </div>`:''}
-   <p class="muted">Un Grand Débat télévisé peut être disputé une fois par trimestre (1\u00a0PA · 0,5\u00a0M\u00a0C).</p>
-   ${s.v4.debates.length?`<h3>Historique des duels télévisés</h3>${s.v4.debates.map(d=>row(date(d.t)+' · vs '+esc(d.rivalName)+' ('+esc(d.rivalTag)+')',d.score+'\u00a0% · '+(d.won?'Convaincant':'Battu'))).join('')}`:''}
-  `,'Plateau TV en direct · Radio & Télévision d’Astrée','','press')
+   <p class="muted">Un seul Grand Débat télévisé en direct est possible par trimestre (1\u00a0PA · 0,50\u00a0M\u00a0C). La sauvegarde empêche de rejouer le direct pour cumuler des gains.</p>
+   ${s.v4.debates.length?`<h3>Archives des débats</h3>${s.v4.debates.map(d=>row(date(d.t)+' · vs '+esc(d.rivalName)+' ('+esc(d.rivalTag)+')',d.score+'\u00a0% · '+(d.won?'Convaincant':'Disputé'))).join('')}`:''}
+  `,'Radio et Télévision d’Astrée','','press')
  }
 
- return panel('Grand Débat Télévisé · Face-à-face en 3 manches',`
-  <div class="tvBanner"><span>EN DIRECT · 20H30</span><b>FACE-À-FACE D’ASTRÉE</b><span>${st.done?'SONDAGE EXPRESS':'MANCHE '+(st.round+1)+' / 3'}</span></div>
+ if(!tvDebateState)startTvDebate(s,'prep')
+ const st=tvDebateState,curRival=s.parties[st.rivalId]||rival
+
+ // PHASE 0 : PRÉPARATION
+ if(st.mode==='prep'){
+  const canLive=a&&me.ap>=1&&!campaignError(.5)
+  const liveErr=!a?'Disponible pendant la phase d’action.':me.ap<1?'Points d’action insuffisants (1 PA requis).':campaignError(.5)
+  return panel('Grand Débat Télévisé · Préparation du direct',`
+   <div class="tvBanner"><span>PRÉPARATION</span><b>FACE-À-FACE CONTRE ${esc(curRival.leader.toUpperCase())} (${esc(curRival.tag)})</b><span>3 MANCHES</span></div>
+   <p class="muted">Choisissez votre objectif et <b>deux éléments de dossier</b> issus de la partie en cours. La répétition gratuite n’engage ni PA ni argent, n’attribue aucun gain et ne dévoile pas le résultat exact du direct.</p>
+   <div class="eyebrow">1. Objectif du débat</div>
+   <div class="chipRow" style="margin-bottom:12px">
+    ${[['cred','Consolider ma crédibilité'],['field','Parler aux territoires'],['challenge','Mettre '+curRival.tag+' face à son bilan']].map(([k,l])=>btn('debateObj '+k,l,'chipBtn '+(st.objective===k?'on':''))).join('')}
+   </div>
+   <div class="eyebrow">2. Deux éléments de préparation issus de la partie (${st.prepIds.length} / 2)</div>
+   <div class="optList">${st.evidence.map(ev=>{
+    const on=st.prepIds.includes(ev.id)
+    return `<button type="button" class="optCard ${on?'on':''}" data-a="debatePrep ${ev.id}">
+     <span class="optRadio" aria-hidden="true"></span>
+     <div><div class="optTop"><strong>${esc(ev.kind)} · ${esc(ev.label)}</strong><span class="optTag">${on?'Retenu':'Optionnel'}</span></div><p class="optDesc">${esc(ev.quote)}</p></div>
+    </button>`
+   }).join('')}</div>
+   ${actionsBar(
+    btn('startLiveDebate',ic('mic')+'Entrer en direct · 1\u00a0PA · 0,50\u00a0M\u00a0C','primary large',canLive?'':liveErr),
+    btn('startRehearsalDebate','Faire une répétition gratuite (0\u00a0PA · 0 gain)','soft')
+   )}
+   ${liveErr?`<small class="block">${esc(liveErr)}</small>`:''}
+  `,'Préparation avant entrée en plateau','','press')
+ }
+
+ // PHASE 1 & 2 : EN DIRECT OU RÉPÉTITION
+ const curRound=st.rounds[st.round]
+ const isRehearsal=st.mode==='rehearsal'
+ const opts=!st.done?debateRoundOptions(s,st):[]
+ return panel(isRehearsal?'Répétition du débat (entraînement · 0 gain)':'Grand Débat Télévisé · En direct',`
+  <div class="tvBanner ${isRehearsal?'':'isLive'}"><span>${isRehearsal?'RÉPÉTITION GRATUITE':'EN DIRECT · 20H30'}</span><b>FACE-À-FACE D’ASTRÉE</b><span>${st.done?'APRÈS LE DIRECT':'MANCHE '+(st.round+1)+' / 3'}</span></div>
   <div class="debateStage">
-   <div class="debater" style="--party-color:${esc(me.color)}">${partyPortrait(s,s.me,72)}<b>${esc(me.leader)}</b><small>${esc(me.name)} (${esc(me.tag)})</small></div>
+   <div class="debater" style="--party-color:${esc(me.color)}">${partyPortrait(s,s.me,68)}<b>${esc(me.leader)}</b><small>${esc(me.name)} (${esc(me.tag)})</small></div>
    <div class="debateMeter">
-    <span class="eyebrow">Dynamique en direct</span>
+    <span class="eyebrow">Jauge de plateau (non électorale)</span>
     <div class="debateBar"><i style="width:${st.momentum}%;background:${esc(me.color)}"></i><i style="width:${100-st.momentum}%;background:${esc(curRival.color)}"></i></div>
     <div class="debateNums"><b>${st.momentum}\u00a0%</b><span>vs</span><b>${100-st.momentum}\u00a0%</b></div>
    </div>
-   <div class="debater" style="--party-color:${esc(curRival.color)}">${partyPortrait(s,curRival.id,72)}<b>${esc(curRival.leader)}</b><small>${esc(curRival.name)} (${esc(curRival.tag)})</small></div>
+   <div class="debater" style="--party-color:${esc(curRival.color)}">${partyPortrait(s,curRival.id,68)}<b>${esc(curRival.leader)}</b><small>${esc(curRival.name)} (${esc(curRival.tag)})</small></div>
   </div>
-  ${st.log.length?`<div class="debateLog">${st.log.map(l=>`<p><b>Manche ${l.round} :</b> ${esc(l.summary)}</p>`).join('')}</div>`:''}
+  ${st.log.length?`<div class="debateLog">${st.log.map(l=>`<p><b>Manche ${l.round} :</b> ${esc(l.summary)} <span class="muted">${esc(l.rivalReply||'')}</span></p>`).join('')}</div>`:''}
   ${!st.done?`<div class="briefing"><h3>${esc(curRound.title)}</h3><p>${esc(curRound.prompt)}</p></div>
-   <div class="debateChoices">
-    ${btn('debateStep facts','Argumenter par les chiffres (Crédibilité)','primary wide')}
-    ${btn('debateStep vision','Défendre votre cap & slogan (Rassemblement)','soft wide')}
-    ${btn('debateStep attack','Offensif : pousser '+esc(curRival.leader)+' dans ses retranchements','soft wide')}
-    ${!st.trapUsed?btn('debateStep trap',ic('warning')+esc(st.trap.label),'paper wide'):''}
-   </div>`
+   <div class="optList">${opts.map(op=>`<button type="button" class="optCard" data-a="debateStep ${op.id}">
+    <span class="optRadio" aria-hidden="true"></span>
+    <div><div class="optTop"><strong>${esc(op.label)}</strong></div><p class="optDesc">${esc(op.note)}</p></div>
+   </button>`).join('')}</div>`
   :`<div class="debateScoreBanner ${st.momentum>=52?'isWin':'isLoss'}">
-    <span class="eyebrow">Sondage express « Qui a convaincu ? »</span>
-    <h3>${st.momentum>=52?esc(me.leader)+' remporte le débat ('+st.momentum+'\u00a0%)':esc(curRival.leader)+' devance de peu ('+(100-st.momentum)+'\u00a0%)'}</h3>
-    ${impactPreview({ap:1,money:'0,5\u00a0M\u00a0C',up:st.momentum>=52?['Popularité +3,2','Crédibilité +2,4','Dynamique +3,6']:[],down:st.momentum<52?['Popularité −1,6','Crédibilité −1,2']:[]})}
-    ${a?actionsBar(pa('finishDebate','Valider l’impact du débat · 1\u00a0PA · 0,5\u00a0M\u00a0C',1,'primary',campaignError(.5)),btn('resetDebate','Relancer la répétition','text')):note('Attendez la phase d’action pour enregistrer l’impact du débat.')}
+    <span class="eyebrow">Après le direct · Jauge de plateau</span>
+    <h3>${st.momentum>=52?esc(me.leader)+' convainc davantage sur le plateau ('+st.momentum+'\u00a0%)':esc(curRival.leader)+' prend l’avantage sur le plateau ('+(100-st.momentum)+'\u00a0%)'}</h3>
+    ${st.bestQuote?`<blockquote class="quoteCard" style="margin:8px 0">${esc(st.bestQuote)}</blockquote>`:''}
+    <div class="cols" style="margin:8px 0">
+     <div class="note" style="margin:0"><b>Public convaincu :</b> les électeurs attentifs au dossier retiennent votre constance sur les faits.</div>
+     <div class="note" style="margin:0"><b>Public critique :</b> les proches de ${esc(curRival.leader)} estiment que les contradictions de fond demeurent.</div>
+    </div>
+    ${st.promiseLabel?`<p class="fact"><b>Engagement pris en direct :</b> ${esc(st.promiseLabel)} (sera inscrit dans Carrière → Engagements).</p>`:''}
+    <small class="muted" style="margin-bottom:10px">Prochain rendez-vous : revue de presse et suivi de vos votes au ${date(s.t+1)}. La jauge de plateau n’est ni un sondage national ni un résultat électoral.</small>
+    ${isRehearsal
+     ?actionsBar(btn('startLiveDebate','Passer au vrai direct · 1\u00a0PA · 0,50\u00a0M\u00a0C','primary',!a||me.ap<1||campaignError(.5)?'Indisponible':''),btn('resetDebate','Revenir à la préparation','soft'))
+     :actionsBar(btn('finishDebate','Voir les réactions · 1\u00a0PA · 0,50\u00a0M\u00a0C','primary large',!a||me.ap<1||campaignError(.5)?'Conditions non réunies':''))}
    </div>`}
- `,'3 manches · piège sur contradiction réelle · sondage express','','press')
+ `,isRehearsal?'Répétition sans effet':'Direct unique du trimestre · 1 PA et 0,50 M C débités une seule fois','','press')
 }
 
 // 2. SOIRÉE ÉLECTORALE 20H00 EN DIRECT (séquence ~4s avec bouton Passer, Hémicycle progressif & bascule des 6 régions)
@@ -11790,7 +11990,7 @@ function ascensionView(){
      <div><b>${esc(lv.title)}</b><small>${esc(lv.sub)}</small></div>
     </div>`).join('')}</div>
     ${actionsBar(btn('openShare',ic('download')+'Carte de bilan (PNG)','primary'),btn('page carriere 4',ic('book')+'Livre d’Histoire','paper'))}
-   `,'5 niveaux d’envergure · adapte le bandeau du Bureau')
+   `,'Cinq paliers de notoriété politique')
   ),
   stack(
    panel('Jalons & Médailles de carrière ('+unlocked.length+'\u00a0/\u00a0'+MEDALS.length+')',`
@@ -11854,8 +12054,29 @@ function partyView(){return carriereView()}
 function positions(p,showImage=false){
  return `<div class="bipolarList">${p.x.map((v,i)=>bipolarBar(i,v,showImage&&p.image?p.image[i]:null,p.color,true)).join('')}</div>`
 }
+function newsLink(n){
+ const txt=normText(n.title+' '+n.body)
+ if(txt.includes('breval')||txt.includes('ferronord'))return btn('jumpRegion 1','Voir Bréval dans l’Atlas →','projLink')
+ if(n.type==='vote')return btn('page pouvoir 0','Voir les scrutins →','projLink')
+ if(n.type==='loi')return btn('page pouvoir 1','Voir Lois et mesures →','projLink')
+ if(txt.includes('budget')||txt.includes('plf'))return btn('page gov 1','Voir le budget →','projLink')
+ if(txt.includes('severie')||txt.includes('lydor')||txt.includes('marea')||txt.includes('valmont'))return btn('page country 0','Voir les voisins dans l’Atlas →','projLink')
+ return ''
+}
 function newsList(items){
- return items.map(n=>`<article>${small(date(n.t)+' · '+n.type)}<h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></article>`).join('')||'Aucune publication.'
+ if(!items.length)return 'Aucune publication.'
+ // Regrouper les articles consécutifs portant sur le même sujet au même trimestre
+ const grouped=[]
+ for(const n of items){
+  const topicKey=n.t+':'+n.type+':'+normText(n.title).split(' ').slice(0,2).join('_')
+  const prev=grouped.at(-1)
+  if(prev&&prev.key===topicKey){prev.extras.push(n)}
+  else grouped.push({key:topicKey,main:n,extras:[]})
+ }
+ return grouped.map(g=>{
+  const n=g.main,lnk=newsLink(n)
+  return `<article>${small(date(n.t)+' · '+n.type+(g.extras.length?' · '+(g.extras.length+1)+' dépêches regroupées':''))}<h3>${esc(n.title)}</h3><p>${esc(n.body)}</p>${g.extras.length?`<details><summary>Voir les ${g.extras.length} autre(s) dépêche(s) sur ce sujet</summary>${g.extras.map(x=>`<p style="margin:6px 0"><b>${esc(x.title)} :</b> ${esc(x.body)}</p>`).join('')}</details>`:''}${lnk}</article>`
+ }).join('')
 }
 function journal(){
  ensureV5(s)
@@ -12682,11 +12903,28 @@ function click(a,trigger=null){
   else{edit.scale=2;if(canCl)edit.clause=1}
   show((popup==='amend'?'Amender · ':'')+p.title,policyEditor(popup==='amend'),true)
   break}
+ case 'toggleAllRivals':studioAllRivals=!studioAllRivals;render(false);break
+ case 'debateObj':if(tvDebateState)tvDebateState.objective=v||'cred';render(false);break
+ case 'debatePrep':{
+  if(!tvDebateState)break
+  const cur=tvDebateState.prepIds||[]
+  if(cur.includes(v))tvDebateState.prepIds=cur.filter(x=>x!==v)
+  else if(cur.length<2)tvDebateState.prepIds=[...cur,v]
+  else tvDebateState.prepIds=[cur[1],v]
+  render(false);break}
+ case 'startLiveDebate':
+  if(!tvDebateState)startTvDebate(s,'live')
+  else{tvDebateState.mode='live';tvDebateState.round=0;tvDebateState.momentum=50;tvDebateState.trapUsed=false;tvDebateState.usedStyles={};tvDebateState.log=[];tvDebateState.done=false;tvDebateState.bestQuote='';tvDebateState.promiseLabel=''}
+  render(false);break
+ case 'startRehearsalDebate':
+  if(!tvDebateState)startTvDebate(s,'rehearsal')
+  else{tvDebateState.mode='rehearsal';tvDebateState.round=0;tvDebateState.momentum=50;tvDebateState.trapUsed=false;tvDebateState.usedStyles={};tvDebateState.log=[];tvDebateState.done=false}
+  render(false);break
  case 'debateStep':stepTvDebate(s,v);sound('press');render(false);break
  case 'finishDebate':
-  if(tvDebateState)dispatch('tvDebate',{rivalId:tvDebateState.rivalId,momentum:tvDebateState.momentum},true)
+  if(tvDebateState)dispatch('tvDebate',{rivalId:tvDebateState.rivalId,momentum:tvDebateState.momentum,quote:tvDebateState.bestQuote,promiseLabel:tvDebateState.promiseLabel},true)
   tvDebateState=null;break
- case 'resetDebate':startTvDebate(s);render(false);break
+ case 'resetDebate':startTvDebate(s,'prep');render(false);break
  case 'replayElectionNight':if(typeof openElectionNight==='function')openElectionNight(s);break
  case 'openPoi':{
   const pt=ATLAS_POIS.find(x=>x.id===v)
@@ -12868,6 +13106,10 @@ document.addEventListener('change',async e=>{
   if(k==='expandedLandscape'&&page==='setup'){options.expandedLandscape=!!el.checked;render(false);return}
   if(k==='lockFund'&&modal.open&&['law','amend'].includes(popup)){lockFund=!!el.checked;show((popup==='amend'?'Amender · ':'')+policies[edit.id].title,policyEditor(popup==='amend'),true);return}
   if(k==='lawRegion'&&!modal.open){lawRegion=n-1;lawPage=0;render(false);return}
+  if(k==='studioThemeSel'&&!modal.open){studioTheme=n;studioAngle=0;render(false);return}
+  if(k==='studioFmtSel'&&!modal.open){studioFormat=STUDIO_FORMATS[n]?.id||'conference';render(false);return}
+  if(k==='pressToneSel'&&!modal.open){pressTone=STUDIO_TONES[n]?.id||'pedagogique';render(false);return}
+  if(k==='studioRegSel'&&!modal.open){studioRegion=n;render(false);return}
   if(!k||el.tagName!=='SELECT')return
   if(modal.open){
    if(popup==='settings'){settings[k]=['sound','tips','reduced','fast'].includes(k)?!!n:n;storeLocal('settings',settings);render(false);sound()}

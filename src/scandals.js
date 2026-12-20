@@ -344,19 +344,28 @@ function leakActCmd(s,choice){
 }
 
 function tvDebateCmd(s,payload){
- ensureV4(s)
- const {rivalId,momentum}=payload||{}
+ ensureV4(s);if(typeof ensureV6==='function')ensureV6(s)
+ const {rivalId,momentum,quote,promiseLabel}=payload||{}
  const me=s.parties[s.me],rival=s.parties[rivalId]
  check(rival&&int(momentum,0,100),'Résultat de débat invalide.')
- check(!me.debated,'Vous avez déjà participé au Grand Débat télévisé ce trimestre.')
+ check(!me.debated&&!(s.v6?.liveDebate?.t===s.t&&s.v6.liveDebate.done),'Vous avez déjà participé au Grand Débat télévisé ce trimestre.')
  spend(s,s.me,1,.5)
  me.debated=true
  const won=momentum>=52
- me.pop=limit(me.pop+(won?3.2:-1.6))
- me.cred=limit(me.cred+(won?2.4:-1.2))
- me.drive=(me.drive||0)+(won?3.6:-1)
- s.v4.debates.unshift({t:s.t,rivalName:rival.leader,rivalTag:rival.tag,score:momentum,won})
- log(s,'Grand Débat TV · '+me.tag+' vs '+rival.tag,won?`Sondage express : ${momentum}\u00a0% jugent ${me.leader} plus convaincant que ${rival.leader}.`:`Sondage express : ${rival.leader} devance ${me.leader} (${100-momentum}\u00a0% contre ${momentum}\u00a0%).`,'parti')
- addChronicle(s,'debat','Grand Débat face à '+rival.leader,won?'Victoire télévisée ('+momentum+'\u00a0%) face à '+rival.name+'.':'Débat disputé ('+momentum+'\u00a0%) face à '+rival.name+'.')
- setFeedback(s,'Grand Débat TV · '+momentum+'\u00a0%','Immédiat : popularité '+signed(won?3.2:-1.6)+', crédibilité '+signed(won?2.4:-1.2)+' (sondage « Qui a convaincu ? »).','À suivre : cet élan porte vos intentions de vote jusqu’au prochain scrutin.','Médias → Grand Débat TV')
+ const margin=Math.abs(momentum-50)
+ const popDelta=won?round(1.6+Math.min(2.0,margin*.08)):round(-1.2-Math.min(1.2,margin*.05))
+ const credDelta=won?round(1.2+Math.min(1.4,margin*.06)):round(-0.9-Math.min(1.0,margin*.04))
+ const driveDelta=won?round(1.8+Math.min(2.0,margin*.08)):round(-0.8)
+ me.pop=limit(me.pop+popDelta)
+ me.cred=limit(me.cred+credDelta)
+ me.drive=(me.drive||0)+driveDelta
+ const debRec={t:s.t,rivalName:rival.leader,rivalTag:rival.tag,score:momentum,won,quote:quote||'',done:true}
+ s.v4.debates.unshift(debRec)
+ if(s.v6)s.v6.liveDebate=debRec
+ if(promiseLabel&&typeof recordCommitment==='function'){
+  recordCommitment(s,{id:'debate_'+s.t,source:'Grand Débat TV',kind:'moyen',dueT:s.t+4,label:promiseLabel,quote:quote||promiseLabel,status:'Promis'})
+ }
+ log(s,'Grand Débat TV · '+me.tag+' vs '+rival.tag,won?`Jauge de plateau : ${momentum}\u00a0% jugent ${me.leader} plus convaincant que ${rival.leader} (ne constitue pas un sondage national).`:`Jauge de plateau : ${rival.leader} devance ${me.leader} (${100-momentum}\u00a0% contre ${momentum}\u00a0%).`,'parti')
+ addChronicle(s,'debat','Grand Débat face à '+rival.leader,won?'Prestation télévisée convaincante ('+momentum+'\u00a0%) face à '+rival.name+'.':'Débat disputé ('+momentum+'\u00a0%) face à '+rival.name+'.')
+ setFeedback(s,'Grand Débat TV · '+momentum+'\u00a0% sur le plateau','Immédiat : 1\u00a0PA et 0,50\u00a0M\u00a0C engagés ; écho médiatique '+(won?'favorable':'contrasté')+' (la jauge de plateau n’est ni un sondage national ni un scrutin).','À suivre : consultez les réactions contrastées des publics dans Médias.','Médias → Grand Débat TV')
 }

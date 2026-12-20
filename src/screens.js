@@ -677,7 +677,7 @@ function ascensionView(){
      <div><b>${esc(lv.title)}</b><small>${esc(lv.sub)}</small></div>
     </div>`).join('')}</div>
     ${actionsBar(btn('openShare',ic('download')+'Carte de bilan (PNG)','primary'),btn('page carriere 4',ic('book')+'Livre d’Histoire','paper'))}
-   `,'5 niveaux d’envergure · adapte le bandeau du Bureau')
+   `,'Cinq paliers de notoriété politique')
   ),
   stack(
    panel('Jalons & Médailles de carrière ('+unlocked.length+'\u00a0/\u00a0'+MEDALS.length+')',`
@@ -741,8 +741,29 @@ function partyView(){return carriereView()}
 function positions(p,showImage=false){
  return `<div class="bipolarList">${p.x.map((v,i)=>bipolarBar(i,v,showImage&&p.image?p.image[i]:null,p.color,true)).join('')}</div>`
 }
+function newsLink(n){
+ const txt=normText(n.title+' '+n.body)
+ if(txt.includes('breval')||txt.includes('ferronord'))return btn('jumpRegion 1','Voir Bréval dans l’Atlas →','projLink')
+ if(n.type==='vote')return btn('page pouvoir 0','Voir les scrutins →','projLink')
+ if(n.type==='loi')return btn('page pouvoir 1','Voir Lois et mesures →','projLink')
+ if(txt.includes('budget')||txt.includes('plf'))return btn('page gov 1','Voir le budget →','projLink')
+ if(txt.includes('severie')||txt.includes('lydor')||txt.includes('marea')||txt.includes('valmont'))return btn('page country 0','Voir les voisins dans l’Atlas →','projLink')
+ return ''
+}
 function newsList(items){
- return items.map(n=>`<article>${small(date(n.t)+' · '+n.type)}<h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></article>`).join('')||'Aucune publication.'
+ if(!items.length)return 'Aucune publication.'
+ // Regrouper les articles consécutifs portant sur le même sujet au même trimestre
+ const grouped=[]
+ for(const n of items){
+  const topicKey=n.t+':'+n.type+':'+normText(n.title).split(' ').slice(0,2).join('_')
+  const prev=grouped.at(-1)
+  if(prev&&prev.key===topicKey){prev.extras.push(n)}
+  else grouped.push({key:topicKey,main:n,extras:[]})
+ }
+ return grouped.map(g=>{
+  const n=g.main,lnk=newsLink(n)
+  return `<article>${small(date(n.t)+' · '+n.type+(g.extras.length?' · '+(g.extras.length+1)+' dépêches regroupées':''))}<h3>${esc(n.title)}</h3><p>${esc(n.body)}</p>${g.extras.length?`<details><summary>Voir les ${g.extras.length} autre(s) dépêche(s) sur ce sujet</summary>${g.extras.map(x=>`<p style="margin:6px 0"><b>${esc(x.title)} :</b> ${esc(x.body)}</p>`).join('')}</details>`:''}${lnk}</article>`
+ }).join('')
 }
 function journal(){
  ensureV5(s)

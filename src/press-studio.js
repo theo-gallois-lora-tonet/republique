@@ -174,10 +174,13 @@ function programWorkshopView(){
  )
 }
 
+let studioAllRivals=false
+
 function pressStudioView(){
  ensureV3(s)
  const p=you(),a=stage()
  const inbox=s.press?.inbox||[],agora=s.press?.agora||[],rev=s.press?.lastReview
+ const openReqs=inbox.filter(it=>it.status==='open'||it.status==='relance')
  const curFmt=STUDIO_FORMATS.find(f=>f.id===studioFormat)||STUDIO_FORMATS[0]
  const curTone=STUDIO_TONES.find(t=>t.id===pressTone)||STUDIO_TONES[0]
  const themesList=typeof getMediaThemes==='function'?getMediaThemes(s):AGORA_THEMES
@@ -188,82 +191,84 @@ function pressStudioView(){
  const studioErr=!a?'Disponible uniquement pendant la phase de consultations ou d’action.':alreadyStudio?'1 sortie Studio Médias maximum par trimestre (déjà utilisée).':p.ap<curFmt.ap?'Points d’action insuffisants ('+p.ap+'/'+curFmt.ap+'\u00a0PA).':p.money<curFmt.cost?'Trésorerie du parti insuffisante ('+fmt(p.money,2)+'/'+fmt(curFmt.cost,2)+'\u00a0M\u00a0C).':p.spent+curFmt.cost>6?'Plafond de dépenses trimestriel (6\u00a0M\u00a0C) atteint.':''
  const isDivergent=!!(Math.sign(p.x[curTheme.axis])&&Math.sign(p.x[curTheme.axis])!==curAngle.dir&&curAngle.dir!==0)
 
- // Aperçu en direct de la couverture attendue + jauge d'exposition/usure
- const wf=wear>=2?.35:wear>=1?.7:1
- const expCred=round((curTone.cred+(isDivergent?-2:1))*wf)
- const expPop=round(curTone.pop*wf)
- const expTone=expCred>=1&&!wear?'good':isDivergent||wear>=2?'bad':'warn'
+ // Effets probables honnêtes (sans fausse précision chiffrée du type « +3,0 crédibilité »)
+ const probableCred=wear>=2?'Effet très atténué (thème répété)':isDivergent?'Risque de baisse (écart de ligne)':curTone.cred>0?'Tendance favorable':'Risque de critique'
+ const probablePop=wear>=2?'Lassitude d’audience':curTone.pop>0?'Écho probable en hausse':'Effet mesuré'
+ const expTone=isDivergent||wear>=2?'bad':curTone.cred>=1?'good':'warn'
 
- const wearPanel=panel('Couverture attendue & Exposition médiatique',`
-  <div class="previewBox tone-${expTone}">
-   <div class="line" style="border:0;padding:0 0 6px"><span><b>${esc(curFmt.label)}</b> · Ton ${esc(curTone.label)}</span><span class="semPill is-${expTone}">${wear>=2?'Thème saturé':isDivergent?'Écart de ligne':'Écho favorable'}</span></div>
-   <p style="margin:0 0 8px;font-size:.88rem"><i>« ${esc(curAngle.text)} »</i></p>
-   <div class="kpiGrid smallKpi" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0">
-    <div class="kpiTile tone-${expCred>=0?'good':'bad'}"><span>Crédibilité</span><strong>${signed(expCred,1)}\u00a0pt</strong></div>
-    <div class="kpiTile tone-${expPop>=0?'good':'bad'}"><span>Opinion</span><strong>${signed(expPop,1)}\u00a0pt</strong></div>
-    <div class="kpiTile tone-${wear>=2?'bad':wear>=1?'warn':'good'}"><span>Usure thème</span><strong>${wear>=2?'Forte':wear>=1?'Modérée':'Fraîche'}</strong></div>
+ // 1. « ON VOUS DEMANDE DE RÉAGIR » (en premier : 2 demandes pertinentes max en tête)
+ const reactPanel=panel('On vous demande de réagir',openReqs.length?openReqs.slice(0,2).map(it=>{
+  const who=it.media.includes('Radio')?'Thomas Lefèvre':'Élodie Chassagne'
+  return `<div class="dispatchItem ${it.status==='relance'?'urgent':''}">
+   <div class="partyHero" style="margin:0;flex:1;min-width:0">
+    ${portraitSvg(it.media.includes('Radio')?'fig_radio':'fig_courrier',{size:42,accent:'#80571e',label:who})}
+    <div style="min-width:0">
+     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="chip ${it.status==='relance'?'no':''}">${it.status==='relance'?'Relance':'Question'}</span><small>${esc(it.media)}</small></div>
+     <b>${esc(it.title)}</b>
+     <small>${esc(it.context)}</small>
+    </div>
    </div>
-   ${isDivergent?`<div class="note danger" style="margin:8px 0 0;display:flex;align-items:center;justify-content:space-between;gap:8px"><span><b>⚠ Écart avec votre ligne officielle :</b> cette position contredit votre axe ${esc(axes[curTheme.axis].join(' / '))}.</span>${infoBtn('studio_ecart','Pourquoi cet écart ?')}</div>`:''}
-  </div>
-  <div class="eyebrow" style="margin-top:10px">Exposition & usure par thème</div>
-  <div class="wearList">${themesList.slice(0,6).map(th=>{
-   const w=Math.max(s.press?.lastTopics?.['st_'+th.id]||0,s.press?.lastTopics?.['ag_'+th.id]||0)
-   const pctW=Math.round(limit(w*45,0,100))
-   const tC=w>=2?'bad':w>=1?'warn':'good'
-   return `<div class="wearRow"><span>${esc(th.label)}</span><div class="microTrack" style="flex:1;margin:0"><i style="width:${pctW||8}%;background:var(--sem-${tC})"></i></div><span class="semPill is-${tC}">${w>=2?'Usé':w>=1?'Exposé':'Frais'}</span></div>`
-  }).join('')}</div>
- `,'Aperçu en direct avant diffusion','','studio_format')
+   <div class="btns">
+    ${btn('openPress '+it.id,'Répondre à '+who.split(' ')[0],'primary')}
+    ${it.canDefer&&it.status==='open'?btn(`pressAct ${it.id} defer 0`,'Répondre plus tard','soft'):''}
+   </div>
+  </div>`
+ }).join('')+(openReqs.length>2?`<small class="muted">+ ${openReqs.length-2} autre(s) sollicitation(s) en attente.</small>`:''):'<p class="muted">Aucune demande de presse en attente ce trimestre.</p>','1 · Réactions attendues (0\u00a0PA)','','inbox')
 
- return pairs(
-  stack(
-   panel('Studio Médias · Conférence, entretien, tribune & terrain',`
-    <div class="studioHeader">${themeVignetteSvg('medias',120,74)}<div>
-     <p style="margin:0">Choisissez un <b>format</b>, un <b>sujet</b> et un <b>ton</b> pour peser sur l’opinion. Les 3 rédactions publient une revue de presse à chaud juste après.</p>
-    </div></div>
-    <div class="eyebrow" style="margin-top:10px">1. Format d’intervention ${infoBtn('studio_format','Comparer les 4 formats')}</div>
-    <div class="chipRow studioFmtRow">${STUDIO_FORMATS.map(f=>btn('studioFmt '+f.id,f.label+(f.ap?' · 1\u00a0PA':' · 0\u00a0PA'),'chipBtn '+(studioFormat===f.id?'on':''))).join('')}</div>
-    <small class="muted" style="margin:4px 0 10px">${esc(curFmt.desc)}</small>
-    <div class="eyebrow">2. Sujet d’actualité & angle (fond)</div>
-    <div class="chipRow chipRail">${themesList.map((th,ti)=>btn('studioTheme '+ti,th.label,'chipBtn '+(studioTheme===ti?'on':''))).join('')}</div>
-    ${wear>=2?note('Thème déjà très répété récemment : usure médiatique active (portée réduite).',true):''}
-    <div class="quizOpts" style="margin:8px 0 12px">${curTheme.angles.map((ang,ai)=>`<button type="button" class="quizOpt ${studioAngle===ai?'chosen':''}" data-a="studioAngle ${ai}"><span>${esc(ang.label)}</span><small>« ${esc(ang.text)} »</small></button>`).join('')}</div>
-    ${studioFormat==='terrain'?`<div class="eyebrow">Région du discours</div><div class="chipRow chipRail" style="margin-bottom:10px">${REGION_DATA.map((rg,ri)=>btn('studioReg '+ri,rg.short,'chipBtn '+(studioRegion===ri?'on':''))).join('')}</div>`:`<div class="eyebrow">Rival interpellé (optionnel)</div><div class="chipRow chipRail" style="margin-bottom:10px">${btn('studioRival -1','Aucun','chipBtn '+(studioRival===-1?'on':''))}${s.parties.filter(q=>q.id!==s.me&&q.seats>0).slice(0,5).map(q=>btn('studioRival '+q.id,esc(q.tag)+' · '+esc(q.leader.split(' ')[0]),'chipBtn '+(studioRival===q.id?'on':''))).join('')}</div>`}
-    <div class="eyebrow">3. Ton de l’intervention (4 tons)</div>
-    <div class="toneGrid" style="grid-template-columns:repeat(2,minmax(0,1fr))">${STUDIO_TONES.map(tn=>`<button type="button" class="toneBtn ${pressTone===tn.id?'chosen':''}" data-a="setTone ${tn.id}"><b>${esc(tn.label)}</b><small>${esc(tn.desc)}</small></button>`).join('')}</div>
-    ${impactPreview({
-     ap:curFmt.ap,
-     money:curFmt.cost?fmt(curFmt.cost,2)+'\u00a0M\u00a0C':'',
-     up:[curTone.cred>0?'Crédibilité':'Dynamique',studioFormat==='terrain'?'Ancrage '+REGION_DATA[studioRegion].short:'Image perçue'],
-     down:curTone.cred<0?['Crédibilité / Adversaires']:[],
-     risk:wear>=2?'Usure thématique active':isDivergent?'Écart avec votre ligne officielle':''
-    })}
-    ${btn('launchStudio',ic('mic')+'Lancer : '+curFmt.label+' ('+curTone.label+')','primary wide',studioErr)}
-    ${studioErr?`<small class="block">${esc(studioErr)}</small>`:''}
-   `,'Studio Médias · 1 sortie / trimestre','','press'),
-   panel('Sollicitations presse & invitations (0\u00a0PA)',inbox.length?inbox.map(it=>`<div class="item">
-    <div class="partyHero" style="margin:0">${portraitSvg(it.media.includes('Radio')?'fig_radio':'fig_courrier',{size:42,accent:'#b89143',label:it.media})}<div><b>${esc(it.title)}</b><small>${esc(it.media)} · ${it.status==='open'?'En attente':it.status==='relance'?'Relance immédiate':it.status==='done'?'Traité':'Clos'}</small></div></div>
-    ${it.status==='open'||it.status==='relance'?btn('openPress '+it.id,'Répondre','primary'):chip('Clos')}
-   </div>`).join(''):'<p class="muted">Toutes les sollicitations du trimestre ont été traitées.</p>','Interviews et questions surprises · choix du fond + du ton','','inbox')
-  ),
-  stack(
-   wearPanel,
-   rev?panel('Revue de presse à chaud · '+esc(rev.format),`
-    <p class="briefing"><b>${esc(rev.theme)}</b> · Ton ${esc(rev.tone)}<br>${esc(rev.quote)}</p>
-    <div class="reviewList">${rev.items.map(r=>`<div class="reviewCard">${portraitSvg(r.portrait,{size:44,accent:'#13263a',label:r.author})}<div><b>${esc(r.author)}</b> <small>${esc(r.media)}</small><p>${esc(r.text)}</p></div></div>`).join('')}</div>
-   `,date(rev.t)+' · Réactions immédiates des rédactions'):'',
-   panel('Publier sur L’Agora (0\u00a0PA · 1/trim.)',`
-    <p class="muted">Prise de position gratuite sur le réseau civique d’Astrée. Déplace votre image perçue et déclenche des réactions immédiates des chefs de partis.</p>
-    ${p.postedAgora?note('Vous avez déjà publié sur L’Agora ce trimestre. Prochaine publication gratuite au '+date(s.t+1)+'.'):themesList.slice(0,5).map((th,ti)=>{
-     const w=s.press?.lastTopics?.['ag_'+th.id]||0
-     return `<div class="agoraTheme"><b>${esc(th.label)}</b> ${w>=2?chip('Thème usé','no'):w>=1?chip('Déjà abordé'):''}
-     <div class="btns">${th.angles.slice(0,2).map((ang,ai)=>btn(`postAgora ${ti} ${ai}`,esc(ang.label),'soft')).join('')}</div></div>`
-    }).join('')}
-   `,'Réseau public local','','press'),
-   panel('Fil vivant de L’Agora',agora.length?agora.map(post=>`<article class="agoraPost">
-    <div class="agoraHead"><span class="agoraWho">${partyPortrait(s,post.actor,32)}<b>${esc(post.name)}</b> (${esc(post.tag)})</span><small>${date(post.t)} · ${esc(post.tone)}</small></div>
-    <p>${esc(post.text)}</p>
-    ${post.reactions?.length?`<div class="agoraReplies">${post.reactions.map(r=>`<div class="agoraReply"><i class="dot" style="--c:${esc(r.color)}"></i><span>${esc(r.text)}</span></div>`).join('')}</div>`:''}
-   </article>`).join(''):`<div class="agoraPost"><div class="agoraHead"><span class="agoraWho">${portraitSvg('fig_agora',{size:32,accent:'#654d87',label:'Salomé Béranger'})}<b>Salomé Béranger</b> (L’Agora)</span><small>${date(s.t)} · Ouverture</small></div><p>« La session de ${date(s.t)} s’ouvre sur un pays partagé : inflation à ${pct(s.m.inflation)}, chômage à ${pct(s.m.unemployment)}. Les électeurs attendent la première prise de parole de ${esc(p.leader)} (${esc(p.tag)}). »</p></div>`,'Réactions en Astrée')
-  )
+ // 2. « PRENDRE LA PAROLE » (Sujet d'abord -> Formats & coûts -> Position & Ton -> Lancer)
+ const allOthers=s.parties.filter(q=>q.id!==s.me)
+ const concernedRivals=by(allOthers,q=>q.seats+(Math.abs((q.x[curTheme.axis]||0)-curAngle.dir*2)*3)).slice(0,5)
+ const shownRivals=studioAllRivals?allOthers:concernedRivals
+
+ const speakPanel=panel('Prendre la parole',`
+  <div class="form two" style="margin-bottom:8px">
+   ${field('studioThemeSel','1. Choisir le sujet d’actualité',themesList.map(th=>th.label),studioTheme)}
+   ${field('studioFmtSel','2. Format, public et coût',STUDIO_FORMATS.map(f=>f.label+' ('+(f.ap?f.ap+' PA':'0 PA')+(f.cost?' · '+fmt(f.cost,2)+' M C':' · gratuit')+')'),STUDIO_FORMATS.findIndex(f=>f.id===studioFormat))}
+  </div>
+  <small class="muted" style="margin-bottom:10px"><b>${esc(curFmt.label)} :</b> ${esc(curFmt.desc)}</small>
+  ${wear>=2?note('Thème déjà abordé récemment : l’audience montre une lassitude et la portée sera réduite.',true):''}
+  <div class="eyebrow">3. Position défendue sur « ${esc(curTheme.label)} »</div>
+  <div class="optList">${curTheme.angles.map((ang,ai)=>`<button type="button" class="optCard ${studioAngle===ai?'on':''}" data-a="studioAngle ${ai}">
+   <span class="optRadio" aria-hidden="true"></span>
+   <div><div class="optTop"><strong>${esc(ang.label)}</strong></div><p class="optDesc">« ${esc(ang.text)} »</p></div>
+  </button>`).join('')}</div>
+  <div class="form two" style="margin-top:6px">
+   ${field('pressToneSel','4. Ton de l’intervention',STUDIO_TONES.map(t=>t.label+' — '+t.desc),STUDIO_TONES.findIndex(t=>t.id===pressTone))}
+   ${studioFormat==='terrain'?field('studioRegSel','Région du déplacement',REGION_DATA.map(rg=>rg.name),studioRegion):''}
+  </div>
+  ${studioFormat!=='terrain'?`<div style="margin:6px 0 10px">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px">
+    <span class="eyebrow" style="margin:0">Interpeller un parti (${studioAllRivals?'Tous les partis ('+allOthers.length+')':'Les plus concernés (5)'})</span>
+    ${btn('toggleAllRivals',studioAllRivals?'Voir les plus concernés':'Voir tous les partis ('+allOthers.length+')','text')}
+   </div>
+   <div class="chipRow chipRail">${btn('studioRival -1','Aucun','chipBtn '+(studioRival===-1?'on':''))}${shownRivals.map(q=>btn('studioRival '+q.id,esc(q.tag)+' · '+esc(q.leader.split(' ')[0]),'chipBtn '+(studioRival===q.id?'on':''))).join('')}</div>
+  </div>`:''}
+  <div class="previewBox tone-${expTone}" style="margin:10px 0">
+   <div class="line" style="border:0;padding:0 0 4px"><span><b>Coût exact engagé :</b> ${curFmt.ap?curFmt.ap+'\u00a0PA':'0\u00a0PA'}${curFmt.cost?' · '+fmt(curFmt.cost,2)+'\u00a0M\u00a0C':' · gratuit'}</span><span class="semPill is-${expTone}">${wear>=2?'Lassitude active':isDivergent?'Écart de ligne':'Cohérent'}</span></div>
+   <small><b>Effets probables :</b> Crédibilité : ${probableCred} · Opinion : ${probablePop}.</small>
+   ${isDivergent?`<div class="note danger" style="margin:8px 0 0;display:flex;align-items:center;justify-content:space-between;gap:8px"><span><b>Écart avec votre ligne officielle :</b> contredit votre axe ${esc(axes[curTheme.axis].join(' / '))}.</span>${infoBtn('studio_ecart','Pourquoi cet écart ?')}</div>`:''}
+  </div>
+  ${actionsBar(
+   btn('launchStudio',ic('mic')+'Diffuser : '+curFmt.label,'primary',studioErr),
+   !p.postedAgora?btn(`postAgora ${studioTheme} ${studioAngle}`,'Publier sur L’Agora (0\u00a0PA)','soft'):`<small class="muted">L’Agora déjà utilisée ce trimestre.</small>`,
+   btn('page medias 2',ic('star')+'Grand Débat TV','paper')
+  )}
+  ${studioErr?`<small class="block">${esc(studioErr)}</small>`:''}
+ `,'2 · Initiative médiatique · 1 sortie Studio et 1 publication L’Agora par trimestre','','studio_format')
+
+ // 3. « CE QUI A ÉTÉ PUBLIÉ » (Revue à chaud + Fil vivant L'Agora + Lien Courrier)
+ const publishedPanel=stack(
+  rev?panel('Revue de presse · '+esc(rev.format),`
+   <blockquote class="quoteCard" style="margin:4px 0 10px">${esc(rev.quote)}<cite>${esc(rev.theme)} · Ton ${esc(rev.tone)}</cite></blockquote>
+   <div class="reviewList">${rev.items.map(r=>`<div class="reviewCard">${portraitSvg(r.portrait,{size:42,accent:'#10283f',label:r.author})}<div><b>${esc(r.author)}</b> <small>${esc(r.media)}</small><p>${esc(r.text)}</p></div></div>`).join('')}</div>
+  `,'3 · Réactions des rédactions · '+date(rev.t)):'',
+  panel('Ce qui a été publié sur L’Agora',agora.length?agora.slice(0,8).map(post=>`<article class="agoraPost">
+   <div class="agoraHead"><span class="agoraWho">${partyPortrait(s,post.actor,32)}<b>${esc(post.name)}</b> (${esc(post.tag)})</span><small>${date(post.t)} · ${esc(post.tone)}</small></div>
+   <p>${esc(post.text)}</p>
+   ${post.reactions?.length?`<div class="agoraReplies">${post.reactions.map(r=>`<div class="agoraReply"><i class="dot" style="--c:${esc(r.color)}"></i><span>${esc(r.text)}</span></div>`).join('')}</div>`:''}
+  </article>`).join(''):`<div class="agoraPost"><div class="agoraHead"><span class="agoraWho">${portraitSvg('fig_agora',{size:32,accent:'#654d87',label:'Salomé Béranger'})}<b>Salomé Béranger</b> (L’Agora)</span><small>${date(s.t)}</small></div><p>« La session de ${date(s.t)} s’ouvre : inflation à ${pct(s.m.inflation)}, chômage à ${pct(s.m.unemployment)}. Les groupes sociaux attendent vos premières prises de position. »</p></div>`,'3 · Groupes concernés puis réponses des partis','','press'),
+  `<div style="text-align:right">${btn('page medias 1','Lire Le Courrier d’Astrée →','projLink')}</div>`
  )
+
+ return pairs(stack(reactPanel,speakPanel),publishedPanel)
 }

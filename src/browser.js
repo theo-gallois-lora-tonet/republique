@@ -786,11 +786,28 @@ function click(a,trigger=null){
   else{edit.scale=2;if(canCl)edit.clause=1}
   show((popup==='amend'?'Amender · ':'')+p.title,policyEditor(popup==='amend'),true)
   break}
+ case 'toggleAllRivals':studioAllRivals=!studioAllRivals;render(false);break
+ case 'debateObj':if(tvDebateState)tvDebateState.objective=v||'cred';render(false);break
+ case 'debatePrep':{
+  if(!tvDebateState)break
+  const cur=tvDebateState.prepIds||[]
+  if(cur.includes(v))tvDebateState.prepIds=cur.filter(x=>x!==v)
+  else if(cur.length<2)tvDebateState.prepIds=[...cur,v]
+  else tvDebateState.prepIds=[cur[1],v]
+  render(false);break}
+ case 'startLiveDebate':
+  if(!tvDebateState)startTvDebate(s,'live')
+  else{tvDebateState.mode='live';tvDebateState.round=0;tvDebateState.momentum=50;tvDebateState.trapUsed=false;tvDebateState.usedStyles={};tvDebateState.log=[];tvDebateState.done=false;tvDebateState.bestQuote='';tvDebateState.promiseLabel=''}
+  render(false);break
+ case 'startRehearsalDebate':
+  if(!tvDebateState)startTvDebate(s,'rehearsal')
+  else{tvDebateState.mode='rehearsal';tvDebateState.round=0;tvDebateState.momentum=50;tvDebateState.trapUsed=false;tvDebateState.usedStyles={};tvDebateState.log=[];tvDebateState.done=false}
+  render(false);break
  case 'debateStep':stepTvDebate(s,v);sound('press');render(false);break
  case 'finishDebate':
-  if(tvDebateState)dispatch('tvDebate',{rivalId:tvDebateState.rivalId,momentum:tvDebateState.momentum},true)
+  if(tvDebateState)dispatch('tvDebate',{rivalId:tvDebateState.rivalId,momentum:tvDebateState.momentum,quote:tvDebateState.bestQuote,promiseLabel:tvDebateState.promiseLabel},true)
   tvDebateState=null;break
- case 'resetDebate':startTvDebate(s);render(false);break
+ case 'resetDebate':startTvDebate(s,'prep');render(false);break
  case 'replayElectionNight':if(typeof openElectionNight==='function')openElectionNight(s);break
  case 'openPoi':{
   const pt=ATLAS_POIS.find(x=>x.id===v)
@@ -972,6 +989,10 @@ document.addEventListener('change',async e=>{
   if(k==='expandedLandscape'&&page==='setup'){options.expandedLandscape=!!el.checked;render(false);return}
   if(k==='lockFund'&&modal.open&&['law','amend'].includes(popup)){lockFund=!!el.checked;show((popup==='amend'?'Amender · ':'')+policies[edit.id].title,policyEditor(popup==='amend'),true);return}
   if(k==='lawRegion'&&!modal.open){lawRegion=n-1;lawPage=0;render(false);return}
+  if(k==='studioThemeSel'&&!modal.open){studioTheme=n;studioAngle=0;render(false);return}
+  if(k==='studioFmtSel'&&!modal.open){studioFormat=STUDIO_FORMATS[n]?.id||'conference';render(false);return}
+  if(k==='pressToneSel'&&!modal.open){pressTone=STUDIO_TONES[n]?.id||'pedagogique';render(false);return}
+  if(k==='studioRegSel'&&!modal.open){studioRegion=n;render(false);return}
   if(!k||el.tagName!=='SELECT')return
   if(modal.open){
    if(popup==='settings'){settings[k]=['sound','tips','reduced','fast'].includes(k)?!!n:n;storeLocal('settings',settings);render(false);sound()}

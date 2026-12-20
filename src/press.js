@@ -19,6 +19,7 @@ function recordPressPledge(s,topic,label){
   s.press.pledges.unshift({t:s.t,actor:s.me,topic,label})
   s.press.pledges.length=Math.min(20,s.press.pledges.length)
  }
+ if(typeof recordCommitment==='function')recordCommitment(s,{id:'press_'+topic+'_'+s.t,source:'Déclaration presse',kind:'moyen',dueT:s.t+4,label,quote:label,status:'Promis'})
 }
 
 function addAgoraPost(s,actorId,topic,text,tone='neutre',reactions=[]){
@@ -44,30 +45,36 @@ function openPressQuarter(s){
  const br=s.terr?.breval
  if(br&&br.stage>=1&&!br.resolved&&!items.some(x=>x.topic==='breval')&&s.t-(s.seen['press_breval']??-10)>=2){
   s.seen['press_breval']=s.t
-  const promised=hasBrevalPromise(s)
-  const prompt=promised
-   ?'« Vous aviez promis de protéger ces emplois à Bréval. Quelle garantie concrète avez-vous obtenue auprès de FerroNord ? »'
+  const promised=hasBrevalPromise(s)||br.stance===1
+  const defendedOrder=br.stance===1
+  const prompt=defendedOrder
+   ?'« Vous avez défendu une commande pour Bréval. Combien d’emplois sont aujourd’hui garantis par écrit auprès de FerroNord ? »'
+   :promised
+   ?'« Vous aviez promis de protéger les emplois à Bréval. Quelle garantie écrite avez-vous obtenue auprès de FerroNord ? »'
    :'« FerroNord envisage de fermer deux lignes à Bréval (1 450 emplois menacés). Quelle réponse défendez-vous face aux salariés du Nord ? »'
+  const brevalOpts=[
+   {label:'Exiger une clause de maintien de l’emploi avant toute aide',axis:0,dir:-1,cred:2,pop:1,local:1,pledge:'Protéger les emplois des aciéries de Bréval par clause écrite',
+    quote:'« Aucun crédit public ne doit partir sans clause écrite de maintien des lignes à Bréval. »',reply:'Les syndicats saluent la fermeté ; les libéraux pointent un risque de blocage industriel.'},
+   ...(promised?[{label:'Répondre franchement : « Aucun à ce stade »',axis:4,dir:-1,cred:3,pop:0,local:1,
+    quote:'« Aucun emploi n’est garanti par écrit à ce stade : tout dépend du vote parlementaire et de la signature de FerroNord. »',reply:'Votre franchise évite toute contradiction ultérieure et renforce votre crédibilité.'}]:[]),
+   {label:'Défendre la compétitivité et une reconversion vers de nouveaux métiers',axis:0,dir:1,cred:1,pop:0,local:1,
+    quote:'« Nous ne pouvons pas subventionner à perte : la priorité, c’est la formation et la reconversion durable. »',reply:'La Chambre du Nord note votre réalisme ; l’opposition de gauche critique un abandon des hauts-fourneaux.'},
+   {label:'Esquiver et renvoyer au calendrier des discussions',dodge:true,axis:4,dir:1,cred:-2,pop:-1,
+    quote:'« Les discussions techniques sont en cours, il est trop tôt pour commenter les chiffres. »',
+    followup:{
+     prompt:'Relance d’Élodie Chassagne : « Les 1 450 salariés de Bréval attendent une position claire ce trimestre. Y a-t-il oui ou non des emplois garantis ? »',
+     options:[
+      {label:'Clarifier : nous défendrons des garanties écrites devant l’Assemblée',axis:0,dir:-1,cred:1,pop:0,pledge:'Défendre une clause écrite sur les emplois de Bréval',quote:'« Oui, nous défendrons des garanties écrites conditionnant toute commande publique. »'},
+      {label:'Reconnaître qu’aucun emploi n’est encore garanti par écrit',axis:4,dir:-1,cred:2,pop:0,quote:'« Non, aucun poste n’est encore garanti par écrit tant que l’entreprise et le Parlement n’ont pas tranché. »'}
+     ]
+    }}
+  ]
   items.push({
    id:'itw_breval_'+s.t,kind:'interview',media:'Le Courrier d’Astrée',topic:'breval',createdAt:s.t,
-   title:promised?'Relance sur votre promesse à Bréval':'Interview · L’avenir des aciéries de Bréval',
+   title:promised?'Relance sur Bréval · Combien d’emplois garantis ?':'Interview · L’avenir des aciéries de Bréval',
    context:'Bassin du Nord · FerroNord SA · '+date(s.t),
    prompt,promised,canDefer:true,status:'open',apCost:0,
-   options:[
-    {label:'Exiger une clause de maintien de l’emploi avant toute aide',axis:0,dir:-1,cred:2,pop:1,local:1,pledge:'Protéger les emplois des aciéries de Bréval',
-     quote:'« Aucun euro public ne doit partir sans clause écrite de maintien des lignes à Bréval. »',reply:'Les syndicats saluent la fermeté ; les libéraux pointent un risque de blocage industriel.'},
-    {label:'Défendre la compétitivité et une reconversion vers de nouveaux métiers',axis:0,dir:1,cred:1,pop:0,local:1,
-     quote:'« Nous ne pouvons pas subventionner à perte : la priorité, c’est la formation et la reconversion durable. »',reply:'La Chambre du Nord note votre réalisme ; l’opposition de gauche critique un abandon des hauts-fourneaux.'},
-    {label:'Esquiver et renvoyer la responsabilité au calendrier européen et aux acteurs locaux',dodge:true,axis:4,dir:1,cred:-2,pop:-1,
-     quote:'« Les discussions techniques sont en cours, il est trop tôt pour commenter les chiffres. »',
-     followup:{
-      prompt:'Relance du journaliste : « Les 1 450 salariés de Bréval attendent une position claire ce trimestre. Allez-vous oui ou non conditionner l’aide publique ? »',
-      options:[
-       {label:'Clarifier : oui, nous défendrons des garanties écrites',axis:0,dir:-1,cred:1,pop:0,pledge:'Protéger les emplois des aciéries de Bréval',quote:'« Oui, nous exigeons des garanties chiffrées sur les postes. »'},
-       {label:'Maintenir la prudence : pas de chèque en blanc du Trésor',axis:0,dir:1,cred:1,pop:-1,quote:'« Non, le Trésor ne peut pas se substituer à l’industriel. »'}
-      ]
-     }}
-   ]
+   options:brevalOpts
   })
  }
 
@@ -96,22 +103,60 @@ function openPressQuarter(s){
      }}
    ]
   })
- }else if(recentVote&&s.t-(s.seen['press_vote_'+recentVote.t]??-10)>=2&&random(s,'world')<.55){
+ }else if(recentVote&&s.t-(s.seen['press_vote_'+recentVote.t]??-10)>=2&&(recentVote.author===s.me||random(s,'world')<.55)){
   s.seen['press_vote_'+recentVote.t]=s.t
+  const isAuthor=recentVote.author===s.me
   const myBallot=recentVote.ballots?.[s.me]
   const myStance=myBallot===0?'pour':myBallot===1?'contre':'abstention'
-  items.push({
-   id:'qs_vote_'+s.t,kind:'question',media:'Sortie de l’hémicycle',topic:'vote',createdAt:s.t,
-   title:'Micro tendu · Suite au scrutin « '+recentVote.title+' »',
-   context:date(recentVote.t)+' · '+(recentVote.pass?'Adopté':'Rejeté')+' ('+recentVote.yes+' pour, '+recentVote.no+' contre)',
-   prompt:'« Votre formation a choisi « '+myStance+' » sur « '+recentVote.title+' ». Assumez-vous les conséquences de ce scrutin devant les électeurs ? »',
-   canDefer:false,status:'open',apCost:0,
-   options:[
-    {label:'Expliquer pédagogiquement votre vote avec les chiffres du dossier',axis:4,dir:-1,cred:2,pop:1,quote:'« Notre choix répond aux faits économiques et à notre ligne : nous l’assumons pleinement. »',reply:'Une explication claire consolide votre crédibilité.'},
-    {label:'Tendre la main pour un compromis sur les prochains textes',axis:0,dir:0,cred:1,pop:1,quote:'« Au-delà de ce scrutin, la porte reste ouverte pour construire des majorités utiles. »',reply:'Les formations modérées accueillent favorablement le ton.'},
-    {label:'Durcir le ton et dénoncer la manœuvre du camp opposé',axis:1,dir:1,cred:-1,pop:2,quote:'« Ce scrutin montre clairement qui défend les citoyens et qui cède aux calculs d’appareil. »',reply:'Votre socle militant se mobilise, les partenaires potentiels se crispent.'}
-   ]
-  })
+  if(isAuthor&&recentVote.pass&&(recentVote.billId==='tva'||recentVote.amended)){
+   const isTva=recentVote.billId==='tva'
+   items.push({
+    id:'qs_vote_'+s.t,kind:'interview',media:'Le Courrier d’Astrée',topic:'vote',createdAt:s.t,
+    title:'Élodie Chassagne · Suite à l’adoption de « '+recentVote.title+' »',
+    context:date(recentVote.t)+' · Vous êtes l’auteur du texte ('+recentVote.yes+' pour, '+recentVote.no+' contre'+(recentVote.abstain?', '+recentVote.abstain+' abst.':'')+') · '+getPlayerTitle(s),
+    prompt:isTva
+     ?'« Vous avez fait adopter la baisse de TVA en changeant son financement. Si les enseignes gardent la différence, comment les familles s’en apercevront-elles ? »'
+     :'« Vous avez fait adopter « '+recentVote.title+' » après amendement en séance. Comment les ménages vérifieront-ils que l’effet arrive concrètement sur le terrain ? »',
+    canDefer:true,status:'open',apCost:0,
+    options:[
+     {label:'« Nous publierons le prix d’un panier comparable dans chaque région. »',axis:4,dir:-1,cred:2,pop:1,
+      pledge:inPower(s)?'Publier un relevé comparatif des prix par région':'Demander au gouvernement un relevé comparatif des prix par région',
+      quote:'« Nous publierons le prix d’un panier comparable dans chaque région pour vérifier la répercussion. »',
+      reply:'Engagement concret de suivi inscrit au registre ; la presse suivra le calendrier des relevés.'},
+     {label:'« J’ai accepté cette contribution pour obtenir une majorité. »',axis:0,dir:0,cred:2,pop:0,
+      quote:'« J’ai accepté ce changement de financement pour réunir une majorité large sur un texte utile aux familles. »',
+      reply:'Votre franchise rassure vos partenaires de vote, mais inquiète une partie de votre aile la plus fiscale.'},
+     {label:'« Si la baisse n’arrive pas en rayon, je proposerai une aide ciblée. »',axis:0,dir:-1,cred:1,pop:1,
+      pledge:'Proposer une aide ciblée conditionnelle si les prix ne baissent pas',
+      quote:'« Si la baisse n’arrive pas en rayon après les premiers relevés, je proposerai une aide ciblée (sans dépense automatique). »',
+      reply:'Une alternative conditionnelle est inscrite dans votre registre d’engagements.'},
+     {label:'« Il est trop tôt pour conclure. Je reviendrai après les premiers relevés. »',dodge:true,axis:4,dir:0,cred:0,pop:0,
+      quote:'« Il est trop tôt pour conclure avant l’entrée en vigueur. Je reviendrai devant vous après les premiers relevés. »',
+      followup:{
+       prompt:'Relance d’Élodie Chassagne : « Vous acceptez de revenir au trimestre prochain dès la publication des premiers chiffres ? »',
+       options:[
+        {label:'« Oui, je reviendrai commenter les chiffres dès leur publication. »',axis:4,dir:-1,cred:2,pop:0,quote:'« Oui, je reviendrai commenter les premiers relevés en toute transparence. »'},
+        {label:'« Nous jugerons sur deux trimestres complets, pas sur un instantané. »',axis:4,dir:1,cred:1,pop:-1,quote:'« Une réforme fiscale se mesure sur deux trimestres complets, pas sur un sondage à chaud. »'}
+       ]
+      }}
+    ]
+   })
+  }else{
+   items.push({
+    id:'qs_vote_'+s.t,kind:'question',media:'Sortie de l’hémicycle',topic:'vote',createdAt:s.t,
+    title:'Micro tendu · Suite au scrutin « '+recentVote.title+' »',
+    context:date(recentVote.t)+' · '+(recentVote.pass?'Adopté':'Rejeté')+' ('+recentVote.yes+' pour, '+recentVote.no+' contre) · '+getPlayerTitle(s),
+    prompt:isAuthor
+     ?'« Vous étiez l’auteur de « '+recentVote.title+' » ('+(recentVote.pass?'adopté':'rejeté')+'). Quelle suite donnez-vous maintenant à ce vote ? »'
+     :'« Votre formation a voté « '+myStance+' » sur « '+recentVote.title+' ». Assumez-vous les conséquences de ce scrutin devant les électeurs ? »',
+    canDefer:false,status:'open',apCost:0,
+    options:[
+     {label:'Expliquer votre position avec les chiffres du dossier',axis:4,dir:-1,cred:2,pop:1,quote:'« Notre choix répond aux faits économiques et à notre ligne : nous l’assumons pleinement. »',reply:'Une explication claire consolide votre crédibilité.'},
+     {label:'Tendre la main pour un compromis sur les prochains textes',axis:0,dir:0,cred:1,pop:1,quote:'« Au-delà de ce scrutin, la porte reste ouverte pour construire des majorités utiles. »',reply:'Les formations modérées accueillent favorablement le ton.'},
+     {label:'Durcir le ton et contester la stratégie adverse',axis:1,dir:1,cred:-1,pop:2,quote:'« Ce scrutin montre clairement qui défend les citoyens et qui cède aux calculs d’appareil. »',reply:'Votre socle militant se mobilise, les partenaires potentiels se crispent.'}
+    ]
+   })
+  }
  }
 
  // 3. Invitation meeting / débat ou conférence de presse (en période calme ou pré-électorale)
@@ -352,10 +397,13 @@ function postAgora(s,payload){
 
 function buildBotReactions(s,axis,dir,topic){
  const me=s.parties[s.me]
+ const topicGroupMap={prix:'Travailleurs modestes',dette:'Contribuables et PME',sante:'Collectif hospitalier',breval:'Salariés de Bréval',climat:'Associations locales',voisins:'Entreprises frontalières',securite:'Riverains et magistrats',logement:'Locataires et familles',ecole:'Enseignants et étudiants',agriculture:'Exploitants des Plaines',migration:'Communes d’accueil',institutions:'Collectifs citoyens',vote:'Électeurs concernés',coalition:'Observateurs parlementaires'}
+ const grpName=topicGroupMap[topic]||'Citoyens concernés'
+ const grpReaction={actor:-1,tag:'Terrain',color:'#80571e',agree:dir<=0,text:grpName+' : « Nous attendons de voir si cette prise de position se traduit concrètement au vote et sur le terrain. »'}
  const others=s.parties.filter(q=>q.id!==s.me)
  const scored=by(others,q=>Math.abs((q.x[axis]||0)-dir*2)+(q.seats*.15))
  const pick=scored.slice(0,2)
- return pick.map(q=>{
+ return [grpReaction,...pick.map(q=>{
   const agree=q.x[axis]*dir>0||(q.x[axis]===0&&q.trust[s.me]>=60)
   if(agree)memory(s,q.id,s.me,1,'Convergence publique')
   else if(Math.abs(q.x[axis]-dir*2)>=3)memory(s,q.id,s.me,-1,'Polémique publique')
@@ -363,5 +411,5 @@ function buildBotReactions(s,axis,dir,topic){
    ?q.leader+' ('+q.tag+') : « '+me.tag+' va dans le bon sens sur ce dossier ; passons maintenant aux actes en séance. »'
    :q.leader+' ('+q.tag+') : « Discours en décalage avec la réalité du pays ; nous défendrons une autre voie. »'
   return {actor:q.id,tag:q.tag,color:q.color,agree,text:msg}
- })
+ })]
 }

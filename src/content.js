@@ -147,13 +147,16 @@ function searchPoliciesRanked(query='',areaFilter=-1,quickTag='',regionFilter=-1
 
   const isLocalSite=queryRegion>=0&&(p.region===queryRegion||(p.zones.length<6&&p.zones.includes(queryRegion)))
   const exactTitle=tokens.some(t=>titleNorm.includes(t)||tagsNorm.includes(t))
-  let score=matchedStrong*18+matchedSyn*7+(isLocalSite?28:0)+(exactTitle?14:0)+(p.zones.length<6?6:0)
-  if(isLocalSite||(matchedStrong>=tokens.length)||(exactTitle&&p.zones.length<6)){
-   const reason=isLocalSite?'Ciblé sur '+REGION_DATA[queryRegion].name+(exactTitle?' et le thème recherché':''):exactTitle?'Correspondance directe (titre ou mot-clé)':'Effet direct sur le sujet'
-   direct.push({p,score,tier:isLocalSite?1:2,reason})
-  }else if(queryRegion>=0&&p.zones.length===6){
-   // Mesure nationale uniquement rattachée par synonyme lors d'une recherche locale (ex: Bréval)
-   indirect.push({p,score,tier:3,reason:'Mesure nationale à effet indirect'})
+  const exactDesc=tokens.some(t=>descNorm.includes(t))
+  const coreDirectHit=exactTitle||exactDesc||(p.region===queryRegion)
+  let score=matchedStrong*18+matchedSyn*7+(p.region===queryRegion?36:isLocalSite?16:0)+(exactTitle?24:exactDesc?14:0)+(p.zones.length<6?5:0)
+  if(coreDirectHit||(matchedStrong>=tokens.length&&!queryRegion)){
+   const reason=p.region===queryRegion?'Ciblé directement sur '+REGION_DATA[queryRegion].name:exactTitle?'Correspondance directe (titre ou mot-clé)':isLocalSite?'Zone directe ('+REGION_DATA[queryRegion].short+')':'Effet direct sur le sujet'
+   direct.push({p,score,tier:p.region===queryRegion||exactTitle?1:2,reason})
+  }else if(isLocalSite&&matchedSyn>0){
+   direct.push({p,score,tier:2,reason:'Effet local direct ('+REGION_DATA[queryRegion].short+')'})
+  }else if(queryRegion>=0){
+   indirect.push({p,score,tier:3,reason:p.zones.length===6?'Mesure nationale à effet indirect':'Mesure régionale connexe ('+REGION_DATA[queryRegion].short+')'})
   }else if(matchedStrong>0){
    direct.push({p,score,tier:2,reason:'Effet direct ('+areas[p.area]+')'})
   }else{
