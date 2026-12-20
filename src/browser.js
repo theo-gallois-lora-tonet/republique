@@ -80,7 +80,7 @@ function render(reset=true){
  root.innerHTML=page==='home'?homeScreen():page==='setup'?setupScreen():layout()
  if(reset){window.scrollTo(0,0);const h=root.querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
 }
-function close(){closeInfo();if(modal.open)modal.close();modal.innerHTML='';popup='';pickerTarget=null}
+function close(){const wasLaw=['law','amend'].includes(popup);closeInfo();if(modal.open)modal.close();modal.innerHTML='';popup='';pickerTarget=null;if(wasLaw&&typeof window!=='undefined'&&lastScrollY>0){window.scrollTo(0,lastScrollY);lastScrollY=0}}
 function show(title,html,wide=false){
  closeInfo()
  const prev=modal.open?modal.scrollTop:0
@@ -257,6 +257,7 @@ function deal(){
  show('Accord de gouvernement',dealForm(),true)
 }
 function editLaw(id,amend=false){
+ if(typeof window!=='undefined')lastScrollY=window.scrollY||0
  popup=amend?'amend':'law'
  if(!amend)edit=draft(id,s.me,{fund:policies[id].cost<=0?0:s.provisional||!s.gov?2:0})
  else edit=clone(s.agenda[0])
@@ -505,7 +506,7 @@ function confirmTurn(){
 function compare(){
  guide=s.learn&&s.phase==='formation'?4:0
  if(guide)render(false)
- show('Pouvoir d’achat · Comparer',`<p>Inflation sur douze mois · <b>${pct(s.m.inflation)}</b>. Les ménages modestes consacrent une plus grande part de leur revenu aux biens essentiels.</p>${pairs(...['aide','tva'].map(id=>panel(policies[id].title,'<p>'+policies[id].desc+'</p>'+row(id==='aide'?'Une seule fois':'Sur quatre trimestres',money(terms(s,draft(id,s.me)).full))+btn('law '+id,'Simuler','soft wide'))))}${s.phase==='formation'?btn('deal','Contacter un partenaire','primary wide'):btn('page parliament 1','Rechercher d’autres mesures','primary wide')}`,true)
+ compareLawsModal(['aide','tva'])
 }
 function confirmOpposition(){
  show('Choisir l’opposition',(s.rival?proposalDetails(s.rival):note('Aucune majorité alternative. Le cabinet restera en affaires courantes.'))+btn('invest 3','Confirmer mon choix','primary wide'))
@@ -684,9 +685,23 @@ function click(a,trigger=null){
    edit[slot]=v;pickerTarget=(slot+1)%3;pillarModal()
   }
   break}
- case 'mtag':mTag=v||'';refreshActivePicker();break
- case 'marea':mArea=j;refreshActivePicker();break
- case 'mclear':mSearch='';mArea=-1;mTag='';refreshActivePicker();break
+ case 'mtag':mTag=v||'';lawPage=0;refreshActivePicker();break
+ case 'marea':mArea=j;lawPage=0;refreshActivePicker();break
+ case 'mclear':mSearch='';mArea=-1;mTag='';lawRegion=-1;lawPage=0;refreshActivePicker();break
+ case 'mclearTightest':
+  if(mSearch)mSearch=''
+  else if(lawRegion>=0)lawRegion=-1
+  else if(mArea>=0)mArea=-1
+  else mTag=''
+  lawPage=0;refreshActivePicker();break
+ case 'lawSub':lawSub=v||'mine';render(false);break
+ case 'lawPage':lawPage=Math.max(0,j);render(false);break
+ case 'toggleCompareLaw':
+  if(lawCompare.includes(v))lawCompare=lawCompare.filter(x=>x!==v)
+  else if(lawCompare.length<3)lawCompare=[...lawCompare,v]
+  render(false);break
+ case 'openCompareLaws':compareLawsModal(lawCompare);break
+ case 'clearCompareLaws':lawCompare=[];render(false);break
  case 'crisis':crisisView();break
  case 'openBreval':brevalModal();break
  case 'brevalAct':dispatch('breval',j,true);break
@@ -749,7 +764,7 @@ function click(a,trigger=null){
  case 'simReset':simSelected=[];render(false);break
  case 'journalCat':journalCat=j;render(false);break
  case 'govSub':govSub=j;render(false);break
- case 'jumpArea':mArea=j;mSearch='';mTag='';goto('pouvoir',1);break
+ case 'jumpArea':lawSub='explore';mArea=j;mSearch='';mTag='';lawPage=0;goto('pouvoir',1);break
  case 'diploAct':dispatch('diploAct',{nbId:v,kind:w},true);break
  case 'regionCredit':dispatch('regionCredit',j,true);break
  case 'ruptureChoice':dispatch('ruptureAct',v,true);break
@@ -766,8 +781,8 @@ function click(a,trigger=null){
  case 'quickAmend':{
   if(!edit)break
   const p=policies[edit.id],canCl=CLAUSE_ELIGIBLE.includes(edit.id)
-  if(v==='light'){edit.scale=0;if(p.cost>0)edit.fund=2}
-  else if(v==='balanced'){edit.scale=1;if(p.cost>0)edit.fund=1}
+  if(v==='light'){edit.scale=0;if(p.cost>0&&!lockFund)edit.fund=2}
+  else if(v==='balanced'){edit.scale=1;if(p.cost>0&&!lockFund)edit.fund=1}
   else{edit.scale=2;if(canCl)edit.clause=1}
   show((popup==='amend'?'Amender · ':'')+p.title,policyEditor(popup==='amend'),true)
   break}
@@ -791,7 +806,7 @@ function click(a,trigger=null){
   `)
   break}
  case 'speechRegion':studioFormat='terrain';studioRegion=j;goto('medias',0);break
- case 'jumpRegionLaws':mSearch=REGION_DATA[j]?.short||'';mArea=-1;mTag='territoire';goto('pouvoir',1);break
+ case 'jumpRegionLaws':lawSub='explore';lawRegion=j;mSearch='';mArea=-1;mTag='';lawPage=0;goto('pouvoir',1);break
  case 'atlasZoom':{
   if(v==='in')atlasZoom=limit(round(atlasZoom*1.25),.85,2.6)
   else if(v==='out')atlasZoom=limit(round(atlasZoom/1.25),.85,2.6)
@@ -907,6 +922,7 @@ document.addEventListener('input',e=>{
  if(!k)return
  if(k==='msearch'){
   mSearch=el.value
+  lawPage=0
   const pos=el.selectionStart
   refreshActivePicker()
   const inp=document.querySelector((modal.open?'#modal ':'#root ')+'[data-k="msearch"]')
@@ -954,6 +970,8 @@ document.addEventListener('change',async e=>{
    restore(data);return
   }
   if(k==='expandedLandscape'&&page==='setup'){options.expandedLandscape=!!el.checked;render(false);return}
+  if(k==='lockFund'&&modal.open&&['law','amend'].includes(popup)){lockFund=!!el.checked;show((popup==='amend'?'Amender · ':'')+policies[edit.id].title,policyEditor(popup==='amend'),true);return}
+  if(k==='lawRegion'&&!modal.open){lawRegion=n-1;lawPage=0;render(false);return}
   if(!k||el.tagName!=='SELECT')return
   if(modal.open){
    if(popup==='settings'){settings[k]=['sound','tips','reduced','fast'].includes(k)?!!n:n;storeLocal('settings',settings);render(false);sound()}

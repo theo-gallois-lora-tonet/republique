@@ -542,10 +542,48 @@ function measureCostLabel(p){
  return sign
 }
 
+function measureTimelineText(st,p,wait=0){
+ const voteT=st.t+(p.lag>1?1:0)
+ const startT=voteT+1+wait
+ const firstEffectT=startT+(p.lag||0)
+ const caduc=voteT>=st.leg?' · caduc avant législatives':''
+ return `Vote possible au ${date(voteT)} · ${p.lag?'chantier '+p.lag+' trim., résultat au '+date(firstEffectT):'premier effet au '+date(startT)}${caduc}`
+}
+
+function contextualRecommendations(st){
+ const recs=[],seen=new Set(),add=(id,why)=>{if(policies[id]&&!seen.has(id)){seen.add(id);recs.push({id,why})}}
+ if(st.gov?.pledges){
+  for(const q of st.gov.pledges.filter(x=>x.status==='ouvert'))add(q.id,'Débloque votre engagement de coalition avant '+date(q.due))
+ }
+ if(st.terr?.breval?.stage>=1&&!st.terr.breval.resolved){
+  add('usines','Répond à la mobilisation de Bréval (FerroNord)')
+  add('rail','Soutient la filière ferroviaire de Bréval')
+ }
+ if(st.m.inflation>=4.2){
+  add('aide','Répond à l’inflation élevée ('+pct(st.m.inflation)+')')
+  add('tva','Alternative pérenne face à la hausse des prix')
+ }
+ if(st.m.services<54)add('hopital','Répond à la tension sur les services publics ('+fmt(st.m.services,0)+'/100)')
+ if(st.m.housing<48)add('hlm','Répond à la tension sur le logement ('+fmt(st.m.housing,0)+'/100)')
+ if(debtPct(st.m)>=92)add('niches','Apporte des recettes nouvelles face à la dette ('+pct(debtPct(st.m))+')')
+ for(const g of st.parties[st.me].goals){
+  const f=Object.values(policies).find(x=>x.area===g&&!seen.has(x.id))
+  if(f)add(f.id,'Correspond à votre priorité « '+areas[g]+' »')
+ }
+ return recs.slice(0,5)
+}
+
 function measurePicker(ctx){
  // ctx: { mode: 'catalog'|'deal'|'program', selected?: string[], replaceIdx?: number }
  const mode=ctx.mode||'catalog',sel=ctx.selected||[]
- const list=searchPolicies(mSearch,mArea,mTag)
+ const regF=mode==='catalog'?lawRegion:-1
+ const ranked=searchPoliciesRanked(mSearch,mArea,mTag,regF)
+ const directList=ranked.direct
+ const indirectList=ranked.indirect
+ const PAGE_SIZE=mode==='catalog'?10:8
+ const totalPages=Math.max(1,Math.ceil(directList.length/PAGE_SIZE))
+ const curPage=limit(lawPage,0,totalPages-1)
+ const pageItems=directList.slice(curPage*PAGE_SIZE,(curPage+1)*PAGE_SIZE)
  const quickTags=[['','Tout'],['urgent','Urgences'],['recette','Recettes'],['chantier','Chantiers'],['territoire','Territoires'],['migration','Migration']]
  const selectedBar=mode!=='catalog'?`<div class="selectedBox">
   <div class="eyebrow">Engagements retenus (${sel.length} / 3) · filtrer et lire reste gratuit</div>
@@ -560,58 +598,84 @@ function measurePicker(ctx){
   }).join('')}</div>
  </div>`:''
 
+ const compareBar=mode==='catalog'&&lawCompare.length?`<div class="selectedBox" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+  <div><b>Comparateur (${lawCompare.length} / 3) :</b> ${lawCompare.map(id=>esc(policies[id]?.title||id)).join(' · ')}</div>
+  <div class="btns">${btn('openCompareLaws','Comparer ('+lawCompare.length+')','primary')}${btn('clearCompareLaws','Vider','text')}</div>
+ </div>`:''
+
+ const renderRow=({p,reason})=>{
+  const inLaw=s.laws.some(l=>l.id===p.id),inPending=s.pending.some(l=>l.id===p.id),inQ=s.queue.some(l=>l.id===p.id)
+  const isSel=sel.includes(p.id),isCmp=lawCompare.includes(p.id)
+  const conflictSel=p.conflict&&sel.includes(p.conflict)
+  const issue=mode==='catalog'?billIssue(s,draft(p.id,s.me,{fund:p.cost<=0?0:s.provisional||!s.gov?2:0})):''
+  const zoneNames=p.zones.length===6?'National':p.zones.map(z=>REGION_DATA[z].short).join(', ')
+  let actionHtml=''
+  if(mode==='catalog'){
+   actionHtml=actionsBar(
+    btn('law '+p.id,inLaw?'Modifier / abroger':'Étudier et simuler','primary'),
+    btn('toggleCompareLaw '+p.id,isCmp?'Comparé ✓':'+ Comparer',isCmp?'paper':'soft',!isCmp&&lawCompare.length>=3?'Maximum 3 textes comparés.':''),
+    p.zones.length<6?btn('showZones '+p.id,ic('map')+'Atlas','soft'):''
+   )
+  }else{
+   const slot=pickerTarget??0
+   actionHtml=isSel?chip('Retenu','yes'):btn('chooseMeasure '+p.id+' '+slot,conflictSel?'Incompatible':'Choisir pour #'+(slot+1),'soft',conflictSel?'Incompatible avec '+policies[p.conflict].title:'')
+  }
+  return `<div class="measureRow ${isSel?'isSelected':''}">
+   <div class="measureInfo">
+    <div class="measureHead"><strong>${esc(p.title)}</strong>${chip(areas[p.area])}${mSearch&&reason?chip(esc(reason),'warn'):''}${inLaw?chip('En vigueur','yes'):inPending?chip('Promulguée'):inQ?chip('Déposé','warn'):''}${p.revision?chip('67 voix'):''}${p.risky?chip('Libertés / Cour','no'):''}${infoBtn('pol-'+p.id,'Fiche complète · '+p.title)}</div>
+    <p>${esc(p.desc)}</p>
+    <div class="measureFacts">
+     <span><b>Coût :</b> ${measureCostLabel(p)}</span>
+     <span><b>Bénéficiaires :</b> ${groups[p.focus]}</span>
+     <span><b>Calendrier :</b> ${esc(measureTimelineText(s,p))}</span>
+     <span><b>Zone :</b> ${zoneNames}</span>
+    </div>
+    ${issue?`<small class="block">Indisponible actuellement : ${esc(issue)}</small>`:''}
+   </div>
+   <div class="measureAct">${actionHtml}</div>
+  </div>`
+ }
+
+ const activeFiltersCount=(mSearch?1:0)+(mArea>=0?1:0)+(mTag?1:0)+(regF>=0?1:0)
+ const tightestFilterLabel=mSearch?'la recherche « '+mSearch+' »':regF>=0?'le filtre région ('+REGION_DATA[regF].short+')':mArea>=0?'la catégorie « '+areas[mArea]+' »':mTag?'le thème « '+mTag+' »':''
+ const emptyHtml=`<div class="note">
+  <b>Aucune mesure ne correspond à cette combinaison de filtres.</b>
+  <div class="btns" style="margin-top:8px">
+   ${tightestFilterLabel?btn('mclearTightest','Retirer '+tightestFilterLabel,'primary'):''}
+   ${activeFiltersCount>1?btn('mclear','Tout réinitialiser','soft'):''}
+  </div>
+ </div>`
+
+ const pagerHtml=totalPages>1?`<div class="pickerCount" style="padding:8px 0;border-top:1px solid var(--border)">
+  <span>Affichage ${curPage*PAGE_SIZE+1}–${Math.min((curPage+1)*PAGE_SIZE,directList.length)} sur ${directList.length} mesure${directList.length>1?'s':''}</span>
+  <div class="btns">
+   ${btn('lawPage '+(curPage-1),'← Précédent','soft',curPage===0?'Première page':'')}
+   <span style="padding:0 6px;font-weight:700">Page ${curPage+1} / ${totalPages}</span>
+   ${btn('lawPage '+(curPage+1),'Suivant →','soft',curPage>=totalPages-1?'Dernière page':'')}
+  </div>
+ </div>`:''
+
+ const recs=mode==='catalog'&&!activeFiltersCount?contextualRecommendations(s):[]
  return `<div class="pickerWrap ${mode==='catalog'?'isCatalog':''}">
-  ${selectedBar}
-  <div class="pickerBar">
-   <label class="searchField">${ic('search',17)}<input type="search" data-k="msearch" value="${esc(mSearch)}" placeholder="Rechercher : hopital, écologie, redistribution, migration, Bréval…" aria-label="Rechercher une mesure"></label>
+  ${selectedBar}${compareBar}
+  <div class="pickerBar" style="flex-wrap:wrap">
+   <label class="searchField" style="min-width:220px">${ic('search',17)}<input type="search" data-k="msearch" value="${esc(mSearch)}" placeholder="Rechercher : hopital, acier, Bréval acier, train, redistribution, logement…" aria-label="Rechercher une mesure"></label>
+   ${mode==='catalog'?`<div style="min-width:190px">${field('lawRegion','Filtrer par région',['Toutes les régions',...REGION_DATA.map(r=>r.name)],lawRegion+1)}</div>`:''}
    ${mode!=='catalog'?infoBtn('picker','Aide sur la recherche'):''}
   </div>
   <div class="chipRow chipRail">${quickTags.map(([k,lbl])=>btn('mtag '+k,lbl,'chipBtn '+(mTag===k?'on':''))).join('')}</div>
   <div class="chipRow chipRail areasRow">${btn('marea -1','Tous ('+Object.keys(policies).length+')','chipBtn '+(mArea===-1?'on':''))}${areas.map((a,i)=>btn('marea '+i,a,'chipBtn '+(mArea===i?'on':''))).join('')}</div>
-  <div class="pickerCount"><span>${list.length} mesure${list.length>1?'s':''}</span>${mSearch||mArea>=0||mTag?btn('mclear','Effacer les filtres','text'):''}</div>
-  ${mode==='catalog'&&!mSearch&&mArea===-1&&!mTag?`<div class="recStrip">
-   <div class="eyebrow">Recommandées pour votre situation (5 pistes clés)</div>
-   <div class="btns">${(()=>{
-    const rec=[],meP=you()
-    if(s.m.inflation>=4.2)rec.push('aide','superprofits')
-    if(s.m.services<55)rec.push('hopital','urgences_lits')
-    if(s.terr?.breval?.stage>=1&&!s.terr.breval.resolved)rec.push('rail','fonds_reindus')
-    if(s.m.housing<52)rec.push('hlm','ptz_primo')
-    for(const g of meP.goals){const f=Object.values(policies).find(x=>x.area===g&&!rec.includes(x.id));if(f)rec.push(f.id)}
-    return [...new Set(rec)].filter(id=>policies[id]).slice(0,5).map(id=>btn('law '+id,esc(policies[id].title),'soft')).join('')
-   })()}</div>
+  <div class="pickerCount"><span><b>${directList.length}</b> résultat${directList.length>1?'s':''} direct${directList.length>1?'s':''}${indirectList.length?' (+ '+indirectList.length+' nationaux indirects repliés)':''}</span>${activeFiltersCount?btn('mclear','Réinitialiser les filtres','text'):''}</div>
+  ${recs.length?`<div class="recStrip">
+   <div class="eyebrow">Recommandées pour votre situation actuelle</div>
+   <div class="nextList">${recs.map(rc=>`<div class="nextRow" style="padding:8px 0">
+    <div class="nextRowBody"><b>${esc(policies[rc.id].title)}</b><small>${esc(rc.why)}</small></div>
+    ${actionsBar(btn('law '+rc.id,'Simuler','soft'),btn('toggleCompareLaw '+rc.id,lawCompare.includes(rc.id)?'Comparé ✓':'+ Comparer','text'))}
+   </div>`).join('')}</div>
   </div>`:''}
-  <div class="measureList">${list.map(p=>{
-   const inLaw=s.laws.some(l=>l.id===p.id),inPending=s.pending.some(l=>l.id===p.id)
-   const isSel=sel.includes(p.id)
-   const conflictSel=p.conflict&&sel.includes(p.conflict)
-   const issue=mode==='catalog'?billIssue(s,draft(p.id,s.me,{fund:p.cost<=0?0:s.provisional||!s.gov?2:0})):''
-   const zoneNames=p.zones.length===6?'National':p.zones.map(z=>REGION_DATA[z].short).join(', ')
-   let actionHtml=''
-   if(mode==='catalog'){
-    actionHtml=actionsBar(
-     btn('law '+p.id,inLaw?'Modifier / abroger':'Étudier & simuler','primary'),
-     p.zones.length<6?btn('showZones '+p.id,ic('map')+'Carte','soft'):''
-    )
-   }else{
-    const slot=pickerTarget??0
-    actionHtml=isSel?chip('Retenu','yes'):btn('chooseMeasure '+p.id+' '+slot,conflictSel?'Incompatible':'Choisir pour #'+(slot+1),'soft',conflictSel?'Incompatible avec '+policies[p.conflict].title:'')
-   }
-   return `<div class="measureRow ${isSel?'isSelected':''}">
-    <div class="measureInfo">
-     <div class="measureHead"><strong>${esc(p.title)}</strong>${chip(areas[p.area])}${inLaw?chip('En vigueur','yes'):inPending?chip('Promulguée'):''}${p.revision?chip('67 voix'):''}${p.risky?chip('Libertés / Cour','no'):''}${infoBtn('pol-'+p.id,'Fiche complète · '+p.title)}</div>
-     <p>${esc(p.desc)}</p>
-     ${impactPreview({ap:1,money:measureCostLabel(p),up:Object.entries(p.fx).filter(([,v])=>v>0).slice(0,2).map(([k])=>effects[k]||k),down:Object.entries(p.fx).filter(([,v])=>v<0).slice(0,1).map(([k])=>effects[k]||k),risk:p.risky?'Cour à 150 %':p.revision?'67 voix':''})}
-     <div class="measureFacts">
-      <span><b>Bénéficiaires :</b> ${groups[p.focus]}</span>
-      <span><b>Délai :</b> ${p.lag?p.lag+' trim. travaux':'Immédiat'}${p.lag>1?' (+1 trim. prép.)':''}</span>
-      <span><b>Zone :</b> ${zoneNames}</span>
-     </div>
-     ${issue?`<small class="block">Indisponible actuellement : ${esc(issue)}</small>`:''}
-    </div>
-    <div class="measureAct">${actionHtml}</div>
-   </div>`
-  }).join('')||note('Aucune mesure ne correspond à cette recherche. Essayez « hopital », « écologie », « redistribution » ou « migration ».')}</div>
+  <div class="measureList">${pageItems.map(renderRow).join('')||emptyHtml}</div>
+  ${pagerHtml}
+  ${indirectList.length?`<details style="margin-top:8px"><summary>Mesures nationales à effet indirect (${indirectList.length})</summary><div class="measureList" style="margin-top:8px">${indirectList.slice(0,12).map(renderRow).join('')}</div>${indirectList.length>12?`<small class="muted">Affinez la recherche pour filtrer les ${indirectList.length-12} autres mesures nationales.</small>`:''}</details>`:''}
  </div>`
 }
 
@@ -705,43 +769,85 @@ function dealForm(){
 }
 
 function policyEditor(amend=false){
- const b=edit,p=policies[b.id],z=terms(s,b),old=s.laws.find(l=>l.id===b.id),a=division(s,b),reason=billIssue(s,b,amend)
+ const b=edit,p=policies[b.id],z=terms(s,b),old=s.laws.find(l=>l.id===b.id),a=division(s,b),vm=voteMath(s,a,b),reason=billIssue(s,b,amend)
  const base=amend?s.agenda[0]:null
  const ds=amend?division(s,b,0,base):null
  const canClause=CLAUSE_ELIGIBLE.includes(b.id)
+ const voteT=s.t+(p.lag>1&&!amend?1:0)
+ const startT=z.start+(p.lag>1&&!amend?1:0)
+ const firstResT=startT+(p.lag||0)
+ const caducWarn=!amend&&voteT>=s.leg?note('Attention : les législatives auront lieu avant le vote de ce texte ('+date(s.leg-1)+'). En le déposant maintenant, vous consommez 1 point d’action sur une proposition qui deviendra caduque.',true):''
+
  const fields=b.repeal?'':`
   <div class="amendQuickBox">
-   <div class="eyebrow">Atelier d’amendement rapide & variantes d’ambition ${infoBtn('amendement','Comprendre les amendements')}</div>
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+    <div class="eyebrow" style="margin:0">Variantes d’ambition ${infoBtn('amendement','Comprendre les amendements')}</div>
+    ${p.cost>0?`<label style="display:inline-flex;align-items:center;gap:6px;margin:0;font-size:.82rem;cursor:pointer"><input type="checkbox" data-k="lockFund" ${lockFund?'checked':''} style="width:18px;min-height:18px;margin:0"> Verrouiller le financement (${esc(funds[b.fund])})</label>`:''}
+   </div>
    <div class="btns">${[
-    {id:'light',lbl:'Alléger · Légère (50\u00a0%)',opt:{scale:0,fund:p.cost>0?2:0}},
-    {id:'balanced',lbl:'Équilibrée (100\u00a0%)',opt:{scale:1,fund:p.cost>0?1:0}},
-    {id:'ambitious',lbl:'Ambitieuse (150\u00a0%)'+(canClause?' + Clause':''),opt:{scale:2,clause:canClause?1:0}}
+    {id:'light',lbl:'Légère (50\u00a0%)',opt:{scale:0,fund:lockFund||p.cost<=0?b.fund:2}},
+    {id:'balanced',lbl:'Équilibrée (100\u00a0%)',opt:{scale:1,fund:lockFund||p.cost<=0?b.fund:1}},
+    {id:'ambitious',lbl:'Ambitieuse (150\u00a0%)'+(canClause?' + Clause':''),opt:{scale:2,fund:b.fund,clause:canClause?1:0}}
    ].map(pr=>{
     const sim=division(s,{...b,...pr.opt}),diffY=sim.yes-a.yes
     const simCost=terms(s,{...b,...pr.opt}).full
-    return btn('quickAmend '+pr.id,`${pr.lbl} <small>(${signed(diffY,0)}\u00a0voix · ${money(simCost,1)})</small>`,b.scale===pr.opt.scale?'primary':'soft')
+    const fundChanged=p.cost>0&&pr.opt.fund!==b.fund
+    const diffLabel=diffY===0?'aucune voix gagnée':signed(diffY,0)+'\u00a0voix'
+    return btn('quickAmend '+pr.id,`${pr.lbl}<small>${sim.yes}\u00a0pour (${diffLabel}) · ${money(simCost,1)}${fundChanged?' · change le financement':''}</small>`,b.scale===pr.opt.scale?'primary':'soft')
    }).join('')}</div>
   </div>
-  <div class="form two">${field('scale',b.id==='tva'?'Baisse en points':'Variante d’ambition',b.id==='tva'?['1 point','2 points','3 points']:['Légère · 50\u00a0%','Équilibrée · 100\u00a0%','Ambitieuse · 150\u00a0%'],b.scale)}
+  <div class="form two">${field('scale',b.id==='tva'?'Baisse en points':'Ampleur',b.id==='tva'?['1 point','2 points','3 points']:['Légère · 50\u00a0%','Équilibrée · 100\u00a0%','Ambitieuse · 150\u00a0%'],b.scale)}
   ${p.cost>0?field('fund','Financement',funds,b.fund):''}
   ${field('wait','Prise d’effet',['Trimestre suivant','Dans deux trimestres'],b.wait)}
   ${p.life&&!p.once?field('extra','Durée',[p.life+'\u00a0trimestres',(p.life+2)+'\u00a0trimestres'],b.extra,[0,2]):''}
   ${canClause?field('clause','Garantie sociale / emploi',clauses,b.clause||0):''}</div>`
- return `<p>${esc(p.desc)}</p>${p.lag>1&&!amend?note('Un trimestre de préparation avant le vote. Le délai des travaux commence ensuite à la date d’effet.'):''}<div class="dealgrid"><div>
+ const remQ=Math.max(1,s.leg-startT)
+ const cumulMandat=p.once?z.net:round(z.net*Math.min(remQ,z.dur||remQ))
+ return `<p>${esc(p.desc)}</p>${caducWarn}${p.lag>1&&!amend?note('Un trimestre de préparation avant le vote. Le délai des travaux commence ensuite à la date d’effet.'):''}<div class="dealgrid"><div>
  ${old&&!amend?field('repeal','Procédure',['Modifier ou prolonger','Abroger'],+b.repeal):''}${fields}
- ${row('Effet au plus tôt',date(z.start+(p.lag>1&&!amend?1:0)))}
+ ${row('Calendrier réel',`Vote possible au ${date(voteT)} · ${p.lag?'résultat au '+date(firstResT):'premier versement au '+date(startT)}`)}
  ${row('Zones concernées',p.zones.length===6?'Tout le pays':p.zones.map(k=>REGION_DATA[k].name).join(', '))}
- ${b.repeal?note('Arrêt des flux futurs. Le passé budgétaire reste acquis.'):`${row('Ce trimestre',money(0))}${row(p.once?'Versement unique':'Coût brut par trimestre',money(z.gross))}${!p.once?row('Année pleine',money(z.full)):''}${row('Coût net estimé par versement',money(z.net))}
- <p class="muted">${p.rebate?'Le remboursement représente 58 % du prélèvement brut. ':''}${b.clause?'La clause de maintien de l’emploi majore le coût de 12 % mais sécurise les postes (notamment à Bréval). ':''}${b.fund===1?'Contribution temporaire alignée sur la durée du texte.':b.fund===2?'Réduction de crédits de services. Le solde éventuel est emprunté.':z.net>0?'Le Trésor emprunte le coût net.':'Le rendement dépend de l’assiette fiscale.'}</p>`}
- ${p.zones.length<6?btn('showZones '+p.id,ic('map')+'Voir les zones d’effet sur la carte','soft wide'):''}
+ ${b.repeal?note('Arrêt des flux futurs. Le passé budgétaire reste acquis.'):`${row('Ce trimestre (au dépôt)',money(0))}${row(p.once?'Versement unique (brut)':'Coût brut par trimestre',money(z.gross))}${!p.once?row('Coût brut en année pleine',money(z.full)):''}${row('Solde net par versement',money(z.net))}${row('Cumul estimé d’ici '+date(s.leg-1),money(cumulMandat))}
+ <p class="muted">${p.rebate?'Le remboursement représente 58\u00a0% du prélèvement brut. ':''}${b.clause?'La clause de maintien de l’emploi majore le coût de 12\u00a0% mais sécurise les postes (notamment à Bréval). ':''}${b.fund===1?'Contribution temporaire alignée sur la durée du texte.':b.fund===2?'Redéploiement de crédits de services. Le solde éventuel est emprunté.':z.net>0?'Le Trésor emprunte le coût net.':'Le rendement dépend de l’assiette fiscale.'}</p>`}
+ ${p.zones.length<6?btn('showZones '+p.id,ic('map')+'Voir les zones d’effet sur l’Atlas','soft wide'):''}
  </div><div>
- <div class="eyebrow">Vote final estimé · votre voix pour ${infoBtn('voteRule','Règle du vote')}</div>
+ <div class="eyebrow">Projection de vote (votre voix pour) ${infoBtn('voteRule','Règle du vote')}</div>
+ <p class="projRule">${esc(vm.rule)} · Total projeté : <b>${a.yes} pour, ${a.no} contre, ${a.abstain} abst.</b></p>
  ${supportTable(a)}
- ${ds?note('Amendement estimé · '+ds.yes+' pour, '+ds.no+' contre.'):''}
+ ${ds?note('Vote sur l’amendement estimé · '+ds.yes+' pour, '+ds.no+' contre.'):''}
  </div></div>
- ${note(b.repeal?'Les bénéficiaires actuels perdent le dispositif.':`Priorité · ${groups[p.focus]}. ${p.lag?'Travaux pendant '+p.lag+' trimestres avant les premiers résultats. Capacité mobilisée · '+p.admin+' unités.':'Effets dès la prise d’effet.'} ${effectWords(p,b)} ${p.life?'Extinction après '+z.dur+' trim.':'En vigueur jusqu’à abrogation.'} ${p.risky?'Contrôle indépendant requis à pleine intensité.':''}`)}
+ ${note(b.repeal?'Les bénéficiaires actuels perdent le dispositif.':`Bénéficiaires : ${groups[p.focus]}. ${p.lag?'Travaux pendant '+p.lag+' trimestres avant les premiers résultats. Capacité mobilisée : '+p.admin+' unités.':'Effets dès la prise d’effet.'} ${effectWords(p,b)} ${p.life?'Extinction après '+z.dur+' trim.':'En vigueur jusqu’à abrogation.'} ${p.risky?'Contrôle indépendant requis à pleine intensité.':''}`)}
  ${p.conflict?'<p>Incompatible avec '+policies[p.conflict].title+'.</p>':''}
  ${amend?pa('amend','Soumettre l’amendement',0,'primary wide',reason||same(params(b),params(base))&&'Modifiez un paramètre.'):s.phase==='formation'?btn('deal','Former le gouvernement','primary wide'):s.phase==='action'?pa('file',b.repeal?'Déposer l’abrogation':'Déposer le texte',1,'primary wide',reason):''}`
+}
+
+function compareLawsModal(ids){
+ const list=(ids||[]).filter(id=>policies[id]).slice(0,3)
+ if(!list.length)return
+ const cols=list.map(id=>{
+  const p=policies[id],b=draft(id,s.me,{fund:p.cost<=0?0:s.provisional||!s.gov?2:0})
+  const z=terms(s,b),div=division(s,b)
+  const voteT=s.t+(p.lag>1?1:0),startT=z.start+(p.lag>1?1:0)
+  const remQ=Math.max(1,s.leg-startT)
+  const cumul=p.once?z.net:round(z.net*Math.min(remQ,z.dur||remQ))
+  const priceNote=p.fx.price?'Effet partiel et incertain sur les prix à la consommation.':p.fx.aid?'Peut alimenter une légère pression sur les prix en période d’inflation.':'Pas d’effet direct majeur sur les prix courants.'
+  return `<div class="coalAbCard">
+   <span class="chip">${esc(areas[p.area])}</span>
+   <h3 style="margin:6px 0 4px">${esc(p.title)}</h3>
+   <p class="muted" style="margin:0 0 8px">${esc(p.desc)}</p>
+   ${row('Nature',p.once?'Versement ponctuel':p.cost<0?'Recette annuelle':'Dépense / baisse de recettes annuelle')}
+   ${row('Coût brut',p.once?money(z.gross)+' (unique)':money(z.full)+' / an')}
+   ${row('Financement par défaut',funds[b.fund])}
+   ${row('Solde net',p.once?money(z.net)+' (unique)':money(z.net)+' / trim.')}
+   ${row('Cumul d’ici '+date(s.leg-1),money(cumul))}
+   ${row('Bénéficiaires',groups[p.focus])}
+   ${row('Calendrier',`Vote au ${date(voteT)} · effet au ${date(startT+(p.lag||0))}`)}
+   ${row('Vote estimé',`${div.yes} pour · ${div.no} contre · ${div.abstain} abst.`)}
+   <small class="muted" style="margin-top:6px"><b>Incertitude prix :</b> ${priceNote}</small>
+   ${btn('law '+id,'Simuler et ajuster','primary wide')}
+  </div>`
+ }).join('')
+ show('Comparaison de mesures ('+list.length+' / 3)',`<p class="muted">Mêmes conventions comptables pour comparer versement ponctuel et flux annuel (fermer cette feuille ne coûte aucun PA).</p><div class="cards ${list.length===2?'twoCards':''}" style="grid-template-columns:repeat(${list.length},minmax(0,1fr))">${cols}</div>`,true)
 }
 
 function effectWords(p,b){
@@ -782,9 +888,42 @@ function parliamentView(tabIdx=0){
    s.parties.some(p=>rebels(p,{}))?panel('Discipline de groupe',s.parties.filter(p=>rebels(p,{})).map(p=>note(esc(p.tag)+' · '+rebels(p,{})+' députés pourraient s’abstenir sur un vote favorable.',true)).join(''),'Cohésion parlementaire','contextCard'):''
   )
  )
- // tabIdx === 1 : Lois & Mesures (Catalogue unifié + Projets & lois en cours d'exécution)
- return stack(
-  panel('Catalogue et recherche de mesures',measurePicker({mode:'catalog'}),Object.keys(policies).length+' mesures · recherche gratuite par domaine, mot-clé ou synonyme','','picker'),
-  panel('Lois en vigueur & chantiers actifs ('+(s.pending.length+s.laws.length)+')',projectList()+note('Capacité de chantier · '+capacity(s)+'\u00a0unités par trimestre. Les anciens chantiers passent en premier ; les autres sont décalés sans facturation.'),'Suivi d’exécution et décrets','contextCard','budget')
- )
+ // tabIdx === 1 : Lois & Mesures en 3 vues immédiates (Mes textes / Explorer / En application)
+ ensureV6(s)
+ const myQueue=s.queue.filter(b=>b.actor===s.me)
+ const withdrawn=s.v6.withdrawnBills||[]
+ const activeCount=s.pending.length+s.laws.length
+ const subBar=`<div class="subSwitchRow" role="tablist" aria-label="Vues des lois et mesures">
+  ${btn('lawSub mine','Mes textes ('+(myQueue.length+withdrawn.length)+')',lawSub==='mine'?'primary':'soft')}
+  ${btn('lawSub explore','Explorer ('+Object.keys(policies).length+' mesures)',lawSub==='explore'?'primary':'soft')}
+  ${btn('lawSub active','En application ('+activeCount+')',lawSub==='active'?'primary':'soft')}
+ </div>`
+ if(lawSub==='mine'){
+  const pledges=s.gov?.pledges?.filter(q=>q.status==='ouvert')||[]
+  return subBar+pairs(
+   stack(
+    panel('Propositions au calendrier ('+myQueue.length+')',myQueue.length?myQueue.map(b=>`<div class="item">
+     <div><b>${esc(billTitle(b))}</b><small>${esc(measureTimelineText(s,policies[b.id],b.wait||0))} · ${funds[b.fund]}</small></div>
+     ${s.phase==='action'?actionsBar(btn('pact '+b.id,'Négocier soutien','soft'),btn('drop '+b.id,'Retirer','text')):''}
+    </div>`).join(''):'<p class="muted">Aucun texte déposé par votre groupe pour cette séance. Basculez sur « Explorer » pour en simuler et déposer un.</p>'+btn('lawSub explore','Explorer les mesures →','primary'),'File parlementaire'),
+    panel('Textes retirés et suites possibles ('+withdrawn.length+')',withdrawn.length?withdrawn.map(wb=>`<div class="project">
+     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${esc(wb.title)}</b>${chip(wb.status==='redepose'?'Redéposé':wb.status==='reporte'?'Préparé':wb.status==='abandonne'?'Abandonné':'Retiré',wb.status==='redepose'?'yes':'warn')}</div>
+     <small>${date(wb.t)} · ${esc(wb.reason)}</small>
+     ${['retire','reporte'].includes(wb.status)?`<div class="btns" style="margin-top:8px">
+      ${btn('withdrawnAct '+wb.id+' redeploy',wb.redraft&&s.phase==='action'?'Déposer le redéploiement · 1 PA':'Préparer par redéploiement','primary')}
+      ${btn('withdrawnAct '+wb.id+' hold','Conserver pour le prochain budget','soft')}
+      ${btn('withdrawnAct '+wb.id+' abandon','Abandonner','text')}
+     </div>`:''}
+    </div>`).join(''):'<p class="muted">Aucun texte retiré. En cas de rejet budgétaire, tout texte devenu irrecevable apparaît ici avec sa cause et son chemin de reprise.</p>','Continuité parlementaire')
+   ),
+   stack(
+    panel('Engagements à traduire en loi',pledges.length?pledges.map(q=>`<div class="item"><div><b>${esc(policies[q.id].title)}</b><small>Engagement de coalition · avant ${date(q.due)}</small></div>${btn('law '+q.id,'Préparer le texte','primary')}</div>`).join(''):'<p class="muted">Aucun engagement de coalition en attente de dépôt.</p>','Pacte et programme'),
+    panel('Raccourcis utiles',actionsBar(btn('lawSub active','Voir les '+activeCount+' textes en application','paper'),btn('compare','Comparer Chèque vs TVA','soft')),'Accès direct')
+   )
+  )
+ }
+ if(lawSub==='active'){
+  return subBar+panel('Lois en vigueur et chantiers actifs ('+activeCount+')',projectList()+note('Capacité nationale de chantier : '+capacity(s)+'\u00a0unités par trimestre. Les chantiers lancés en premier avancent en priorité ; les suivants sont reportés sans facturation.'),'Suivi d’exécution, décrets et territoires','','budget')
+ }
+ return subBar+panel('Explorer le catalogue des mesures',measurePicker({mode:'catalog'}),Object.keys(policies).length+' mesures · recherche instantanée sans accent, pagination courte et comparateur (3 textes max)','','picker')
 }

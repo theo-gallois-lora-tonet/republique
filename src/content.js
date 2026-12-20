@@ -72,47 +72,100 @@ policy('frontieres_controle',12,'Contrôle renforcé aux frontières','Déployer
 policy('integration_langue',12,'Parcours d’intégration et emploi','Financer les cours de langue et la reconnaissance des diplômes étrangers pour accélérer l’accès à l’emploi.',1.45,1,6,0,0,-1,{integration:1.35,skill:.52,job:.34,calm:.52},{zones:[0,1,2],competence:'mixte',tags:['migration','immigration','integration','langue','emploi','diplomes','formation','cohesion']})
 policy('repartition_accueil',12,'Répartition territoriale de l’accueil','Doter les communes volontaires de crédits logement et santé pour équilibrer l’accueil hors métropoles saturées.',1.85,1,6,1,4,-1,{housing:.72,service:.48,calm:.65,integration:.45},{zones:[3,4,5],competence:'mixte',tags:['migration','immigration','accueil','repartition','communes','logement','territoires','sante','equilibre']})
 
-// Expansion de synonymes transversaux pour la recherche instantanée
+// Expansion de synonymes transversaux pour la recherche instantanée sans accent
 const SEARCH_SYNONYMS={
- hopital:['sante','soins','soignants','medecins','urgences','infirmiers'],
- sante:['hopital','soins','medecins','depistage','domicile'],
- ecologie:['climat','transition','energie','renovation','rail','trains','solaire','carbone','bus'],
- climat:['ecologie','transition','carbone','solaire','isoler','rail'],
- redistribution:['pouvoir achat','aide','cheque','salaires','niches','carbone','universel','chomage','bourses','hlm'],
+ hopital:['sante','soins','soignants','medecins','urgences','infirmiers','chu','lits'],
+ sante:['hopital','soins','medecins','depistage','domicile','urgences','medicaments'],
+ ecologie:['climat','transition','energie','renovation','rail','trains','solaire','carbone','bus','eau','thermique'],
+ climat:['ecologie','transition','carbone','solaire','isoler','rail','renouvelables'],
+ redistribution:['pouvoir achat','aide','cheque','salaires','niches','carbone','universel','chomage','bourses','hlm','tva'],
+ cheque:['aide','pouvoir achat','redistribution','menages'],
  migration:['immigration','asile','visas','frontieres','integration','accueil','titres sejour'],
  immigration:['migration','asile','visas','frontieres','integration','accueil'],
- breval:['acieries','nord','usines','former','rail','reconversion'],
- emploi:['chomage','travail','embauche','formation','pme','usines','visas'],
- logement:['loyers','hlm','bail','vacants','isoler','accueil'],
- dette:['fiscalite','niches','fraude','vacants','budget','recettes'],
- securite:['police','justice','patrouilles','frontieres','enquete','ordre']
+ breval:['acieries','acier','ferronord','usines','former','rail','reconversion','reindustrialisation','siderurgie'],
+ acier:['acieries','siderurgie','ferronord','breval','usines','reconversion','rail','industrie'],
+ acierie:['acieries','acier','siderurgie','ferronord','breval','usines','reconversion'],
+ ferronord:['breval','acieries','acier','usines','rail','reconversion'],
+ train:['rail','ferroviaire','fret','transports','gares','lignes'],
+ emploi:['chomage','travail','embauche','formation','pme','usines','visas','salaires','reconversion'],
+ logement:['loyers','hlm','bail','vacants','isoler','accueil','urbanisme','construction'],
+ dette:['fiscalite','niches','fraude','vacants','budget','recettes','impot','contribution'],
+ securite:['police','justice','patrouilles','frontieres','enquete','ordre'],
+ fibre:['numerique','hautes terres','internet','desenclavement']
 }
 
-function searchPolicies(query='',areaFilter=-1,quickTag=''){
+function searchPoliciesRanked(query='',areaFilter=-1,quickTag='',regionFilter=-1){
  const q=normText(query)
  const tokens=q?q.split(' ').filter(Boolean):[]
- const expanded=new Set(tokens)
- for(const tok of tokens){
-  for(const [k,list] of Object.entries(SEARCH_SYNONYMS)){
-   if(k.startsWith(tok)||tok.startsWith(k))list.forEach(w=>expanded.add(w))
+ // Identifier si la requête nomme explicitement une ville ou une région précise
+ let queryRegion=-1
+ if(tokens.length){
+  for(let ri=0;ri<REGION_DATA.length;ri++){
+   const reg=REGION_DATA[ri]
+   const rTerms=[normText(reg.name),normText(reg.short),...reg.cities.map(c=>normText(c.name))]
+   if(rTerms.some(rt=>tokens.some(t=>t.length>=4&&(rt.includes(t)||t.includes(rt))))){queryRegion=ri;break}
   }
  }
- return Object.values(policies).filter(p=>{
-  if(areaFilter>=0&&p.area!==areaFilter)return false
-  if(quickTag==='urgent'&&!p.emergency)return false
-  if(quickTag==='recette'&&!(p.cost<0||p.fx.audit))return false
-  if(quickTag==='chantier'&&!(p.lag>=2))return false
-  if(quickTag==='migration'&&p.area!==12)return false
-  if(quickTag==='territoire'&&!(p.region!==undefined||p.zones.length<6))return false
-  if(!tokens.length)return true
-  const hay=normText([p.title,p.desc,areas[p.area],groups[p.focus],...p.tags,...p.zones.map(z=>REGION_DATA[z].name)].join(' '))
-  // Chaque mot saisi doit correspondre soit directement, soit via son groupe de synonymes
-  return tokens.every(tok=>{
-   if(hay.includes(tok))return true
+ const direct=[],indirect=[]
+ for(const p of Object.values(policies)){
+  if(areaFilter>=0&&p.area!==areaFilter)continue
+  if(quickTag==='urgent'&&!p.emergency)continue
+  if(quickTag==='recette'&&!(p.cost<0||p.fx.audit))continue
+  if(quickTag==='chantier'&&!(p.lag>=2))continue
+  if(quickTag==='migration'&&p.area!==12)continue
+  if(quickTag==='territoire'&&!(p.region!==undefined||p.zones.length<6))continue
+  if(regionFilter>=0&&!p.zones.includes(regionFilter)&&p.region!==regionFilter)continue
+
+  if(!tokens.length){
+   const reason=regionFilter>=0?(p.region===regionFilter||p.zones.length<6?'Ciblé sur '+REGION_DATA[regionFilter].short:'Portée nationale'):areas[p.area]
+   direct.push({p,score:p.region===regionFilter?30:p.zones.length<6?20:10,tier:1,reason})
+   continue
+  }
+  const titleNorm=normText(p.title)
+  const descNorm=normText(p.desc)
+  const tagsNorm=normText(p.tags.join(' '))
+  const areaNorm=normText(areas[p.area]+' '+groups[p.focus])
+  // Ne concaténer le nom d'une région que si le texte est réellement territorialisé (< 6 zones ou p.region défini)
+  const localRegNorm=p.zones.length<6||p.region!==undefined
+   ?normText(p.zones.map(z=>REGION_DATA[z].name+' '+REGION_DATA[z].cities.map(c=>c.name).join(' ')).join(' '))
+   :''
+  const strongHay=titleNorm+' '+descNorm+' '+tagsNorm+' '+localRegNorm
+  const fullHay=strongHay+' '+areaNorm
+
+  let matchedStrong=0,matchedSyn=0,ok=true
+  for(const tok of tokens){
+   if(strongHay.includes(tok)){matchedStrong++;continue}
+   if(areaNorm.includes(tok)){matchedStrong+=.5;continue}
+   let synHit=false
    for(const [k,list] of Object.entries(SEARCH_SYNONYMS)){
-    if((k.includes(tok)||tok.includes(k))&&list.some(w=>hay.includes(normText(w))))return true
+    if((k===tok||k.startsWith(tok)||tok.startsWith(k))&&list.some(w=>strongHay.includes(normText(w)))){synHit=true;break}
    }
-   return false
-  })
- })
+   if(synHit){matchedSyn++;continue}
+   ok=false;break
+  }
+  if(!ok)continue
+
+  const isLocalSite=queryRegion>=0&&(p.region===queryRegion||(p.zones.length<6&&p.zones.includes(queryRegion)))
+  const exactTitle=tokens.some(t=>titleNorm.includes(t)||tagsNorm.includes(t))
+  let score=matchedStrong*18+matchedSyn*7+(isLocalSite?28:0)+(exactTitle?14:0)+(p.zones.length<6?6:0)
+  if(isLocalSite||(matchedStrong>=tokens.length)||(exactTitle&&p.zones.length<6)){
+   const reason=isLocalSite?'Ciblé sur '+REGION_DATA[queryRegion].name+(exactTitle?' et le thème recherché':''):exactTitle?'Correspondance directe (titre ou mot-clé)':'Effet direct sur le sujet'
+   direct.push({p,score,tier:isLocalSite?1:2,reason})
+  }else if(queryRegion>=0&&p.zones.length===6){
+   // Mesure nationale uniquement rattachée par synonyme lors d'une recherche locale (ex: Bréval)
+   indirect.push({p,score,tier:3,reason:'Mesure nationale à effet indirect'})
+  }else if(matchedStrong>0){
+   direct.push({p,score,tier:2,reason:'Effet direct ('+areas[p.area]+')'})
+  }else{
+   indirect.push({p,score,tier:3,reason:'Correspondance par synonyme ('+areas[p.area]+')'})
+  }
+ }
+ direct.sort((a,b)=>b.score-a.score)
+ indirect.sort((a,b)=>b.score-a.score)
+ return {direct,indirect}
+}
+
+function searchPolicies(query='',areaFilter=-1,quickTag='',regionFilter=-1){
+ const r=searchPoliciesRanked(query,areaFilter,quickTag,regionFilter)
+ return [...r.direct.map(x=>x.p),...r.indirect.map(x=>x.p)]
 }
