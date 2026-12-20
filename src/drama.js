@@ -182,7 +182,7 @@ function openElectionNight(s){
   if(step>=10){
    clearInterval(electionNightTimer)
    if(typeof AudioFX!=='undefined')AudioFX.gavel()
-   const st=$('#enStatus');if(st)st.textContent='20H00 · '+s.parties[r.winner].name+' arrive en tête ('+r.seats[r.winner]+' sièges · '+s.parties[s.me].tag+' : '+s.parties[s.me].seats+' s.).'
+   const st=$('#enStatus');if(st)st.textContent='20H00 · '+s.parties[r.winner].name+' arrive en tête ('+r.seats[r.winner]+' sièges · '+s.parties[s.me].tag+' : '+s.parties[s.me].seats+' siège'+(s.parties[s.me].seats>1?'s':'')+').'
   }
  },340)
 }

@@ -93,19 +93,19 @@ function atypicalProfileNote(originId,x){
 // Formats et difficultés à identifiants stables
 const modes=['Initiation','Express','Mandat','Carrière','Percée']
 const modeMeta=[
- {id:0,name:'Initiation',desc:'Conseils contextuels adaptés à votre situation de départ. Le guide est quittable à tout moment.',objective:'Comprendre la majorité, voter un premier texte et passer un trimestre.',role:'Selon votre parti choisi',length:'16 trimestres (ou selon tirage)'},
- {id:1,name:'Express',desc:'Six trimestres avec un cabinet déjà en fonction jusqu’aux législatives.',objective:'Marquer des points avant un scrutin rapproché.',role:'Majorité ou opposition installée',length:'6 trimestres'},
- {id:2,name:'Mandat',desc:'Une législature complète puis bilan détaillé, avec poursuite libre en carrière.',objective:'Réussir vos priorités, tenir vos promesses et préparer le scrutin.',role:'Consultations ou mandat en cours',length:'16 trimestres (6 en scénario B)'},
- {id:3,name:'Carrière',desc:'Succession ouverte de gouvernements, de présidentielles et de législatures.',objective:'Construire une trajectoire politique durable sans limite de mandats.',role:'Libre',length:'Illimitée'},
- {id:4,name:'Percée',desc:'Fondez un mouvement hors de l’Assemblée avec 0 siège et une implantation locale.',objective:'Franchir le seuil national de 4 % et obtenir vos premiers députés.',role:'Fondateur hors Assemblée (0 siège)',length:'12 trimestres avant les législatives'}
+ {id:0,name:'Initiation',desc:'Un premier trimestre accompagné pour comprendre majorité, vote et budget. Le guide peut être quitté à tout moment sans perdre votre progression.',objective:'Former ou situer votre camp, voter un texte et clore un premier trimestre.',role:'Selon le parti choisi',length:'16 trimestres (guide sur les premiers tours)',endCondition:'Bilan législatif après 16 trimestres, poursuite libre en carrière.'},
+ {id:1,name:'Express',desc:'Six trimestres avec un gouvernement déjà installé jusqu’aux législatives.',objective:'Obtenir un résultat lisible avant un scrutin rapproché.',role:'Majorité ou opposition déjà installée',length:'6 trimestres',endCondition:'Scrutin législatif au bout de 6 trimestres et bilan complet.'},
+ {id:2,name:'Mandat',desc:'Une législature complète puis bilan détaillé, avec possibilité de poursuivre en carrière.',objective:'Conduire vos priorités, tenir vos engagements et remporter le mandat.',role:'Consultations d’ouverture ou cabinet en place',length:'16 trimestres (6 en contexte anticipé)',endCondition:'Législatives de fin de mandat, Livre d’Histoire et poursuite libre.'},
+ {id:3,name:'Carrière',desc:'Succession ouverte de gouvernements, de présidentielles et de législatures sans date de fin.',objective:'Construire une trajectoire durable à travers plusieurs alternances.',role:'Libre (majorité, opposition ou présidence)',length:'Illimitée',endCondition:'Aucune limite : vous arrêtez ou exportez quand vous le souhaitez.'},
+ {id:4,name:'Percée',desc:'Fondez un mouvement hors de l’Assemblée avec 0 siège et une implantation régionale.',objective:'Franchir le seuil national de 4\u00a0% et faire élire vos premiers députés.',role:'Fondateur hors Assemblée (0 siège)',length:'12 trimestres avant les législatives',endCondition:'Verdict législatif au bout de 12 trimestres (victoire locale reconnue même sans siège).'}
 ]
 
 const DIFF_KEYS=['decouverte','standard','difficile','expert']
 const DIFFS={
- decouverte:{id:'decouverte',idx:0,name:'Découverte',desc:'Conjoncture apaisée, compromis plus accessibles, sondages précis (± 1,5 pt) et adversaires moins opportunistes.',infl:-1.1,unemp:-.45,growth:.35,tension:-4,conf:4,dealShift:3.4,aiNoise:3.8,pollNoise:.068,pollErr:1.5},
- standard:{id:'standard',idx:1,name:'Standard',desc:'Équilibre de référence : toutes les règles actives et adversaires cohérents.',infl:0,unemp:0,growth:0,tension:0,conf:0,dealShift:0,aiNoise:1.8,pollNoise:.10,pollErr:2.5},
- difficile:{id:'difficile',idx:2,name:'Difficile',desc:'Pressions économiques accrues, partenaires plus exigeants et sondages plus incertains (± 3,2 pts).',infl:.65,unemp:.28,growth:-.2,tension:2.5,conf:-2.5,dealShift:-1.9,aiNoise:1.15,pollNoise:.125,pollErr:3.2},
- expert:{id:'expert',idx:3,name:'Expert',desc:'Contexte initial tendu, compromis serrés, incertitude forte (± 4 pts) et bots très précis à ressources égales.',infl:1.15,unemp:.48,growth:-.35,tension:4.5,conf:-4.5,dealShift:-3.5,aiNoise:.65,pollNoise:.145,pollErr:4.0}
+ decouverte:{id:'decouverte',idx:0,name:'Découverte',desc:'Conjoncture apaisée, compromis plus accessibles, sondages précis (±\u00a01,5\u00a0pt) et adversaires moins opportunistes.',contrast:'Par rapport à Standard : inflation plus basse (−1,1\u00a0pt), partenaires plus conciliants et marge de sondage réduite à ±\u00a01,5\u00a0pt.',infl:-1.1,unemp:-.45,growth:.35,tension:-4,conf:4,dealShift:3.4,aiNoise:3.8,pollNoise:.068,pollErr:1.5},
+ standard:{id:'standard',idx:1,name:'Standard',desc:'Équilibre de référence : toutes les règles institutionnelles actives et adversaires cohérents.',contrast:'Référence équilibrée : marge de sondage de ±\u00a02,5\u00a0pts, mêmes 3 points d’action (PA) et 6\u00a0M\u00a0C de plafond pour chaque parti.',infl:0,unemp:0,growth:0,tension:0,conf:0,dealShift:0,aiNoise:1.8,pollNoise:.10,pollErr:2.5},
+ difficile:{id:'difficile',idx:2,name:'Difficile',desc:'Pressions économiques accrues, partenaires plus exigeants et sondages plus incertains (±\u00a03,2\u00a0pts).',contrast:'Par rapport à Standard : conjoncture plus tendue (+0,65\u00a0pt d’inflation), exigences de coalition durcies et sondages moins précis (±\u00a03,2\u00a0pts).',infl:.65,unemp:.28,growth:-.2,tension:2.5,conf:-2.5,dealShift:-1.9,aiNoise:1.15,pollNoise:.125,pollErr:3.2},
+ expert:{id:'expert',idx:3,name:'Expert',desc:'Contexte initial tendu, compromis serrés, incertitude forte (±\u00a04,0\u00a0pts) et adversaires très réactifs à ressources égales.',contrast:'Par rapport à Difficile : crise plus marquée dès l’ouverture, partenaires intransigeants sur leurs lignes rouges et sondages à ±\u00a04,0\u00a0pts.',infl:1.15,unemp:.48,growth:-.35,tension:4.5,conf:-4.5,dealShift:-3.5,aiNoise:.65,pollNoise:.145,pollErr:4.0}
 }
 const levels=DIFF_KEYS.map(k=>DIFFS[k].name)
 function diffKey(d){
@@ -168,15 +168,15 @@ const axisHelp=[
   {sense:'Souveraineté économique et contrôle strict des flux commerciaux et frontaliers.',pro:'Forte légitimité dans les zones industrielles et rurales fragilisées.',risk:'Tensions avec les voisins (Lydor, Maréa) et perte de débouchés export.',example:'Constituer une réserve stratégique nationale et rejeter les accords douaniers.'},
   {sense:'Protectionnisme maximal et fermeture stricte des frontières dans le cadre légal.',pro:'Mobilisation forte sur la souveraineté et la protection territoriale.',risk:'Recul des échanges, pénuries de main-d’œuvre dans les métiers en tension et frictions frontalières.',example:'Réserve nationale à 150 %, blocage des traités et fermeture maximale des frontières.'}
  ],
- // 4 · Participation / Exécutif fort
+ // 4 · Participation / Exécutif fort (préférence politique ; les pouvoirs restent ceux de la fonction)
  [
-  {sense:'Démocratie participative poussée, conventions citoyennes et contre-pouvoirs maximaux.',pro:'Confiance institutionnelle très élevée et légitimité des compromis.',risk:'Décisions plus lentes et incompatibilité avec les partisans d’un exécutif centralisé.',example:'Inscrire le droit de contrôle renforcé dans la Constitution et convoquer des jurys citoyens.'},
-  {sense:'Partage clair du pouvoir, transparence des marchés et médiation obligatoire.',pro:'Stabilise les coalitions et limite les affaires de probité.',risk:'Exige plus de concessions envers les partenaires.',example:'Marchés publics ouverts, registre des intérêts et médiation de coalition.'},
-  {sense:'Dialogue institutionnel régulier et écoute des collectivités.',pro:'Facilite les accords larges et les négociations sociales.',risk:'Parfois perçu comme indécis en période d’urgence.',example:'Réunir systématiquement syndicats et maires avant de trancher.'},
-  {sense:'Équilibre classique entre majorité parlementaire et contrôle démocratique.',pro:'Fonctionnement fluide dans la plupart des configurations.',risk:'Peu différenciant sur la réforme des institutions.',example:'S’appuyer sur le vote parlementaire ordinaire et des consultations ciblées.'},
-  {sense:'Exécutif resserré et discipline de majorité pour décider vite.',pro:'Efficacité d’agenda et lisibilité du chef du gouvernement.',risk:'Moins de tolérance des partenaires face aux arbitrages unilatéraux.',example:'Imposer le vote interne en coalition et accélérer l’arbitrage budgétaire.'},
-  {sense:'Direction centralisée et priorité à l’autorité du cabinet.',pro:'Décision rapide dans les crises et cohérence d’action.',risk:'Baisse de confiance institutionnelle et frictions accrues avec l’opposition et la société civile.',example:'Refuser la médiation et défendre l’autorité du Premier ministre.'},
-  {sense:'Concentration maximale de la conduite politique à l’exécutif, sans enfreindre la Constitution.',pro:'Ligne très lisible pour les électeurs demandant un leadership fort.',risk:'Ruptures fréquentes avec les partenaires, forte opposition sociale ; les seuils de 51 et 67 voix restent intangibles.',example:'Exiger la discipline stricte du cabinet (sans jamais contourner le Parlement ni la Cour).'}
+  {sense:'Faire trancher les grands projets par les habitants dès que les institutions le permettent.',pro:'L’accord local peut durer et réduit les recours après lancement.',risk:'Les consultations prennent du temps et un refus peut bloquer le projet.',example:'Tracé d’une voie ferrée : le ministère propose plusieurs tracés, les habitants et communes traversées votent le tracé retenu, l’Assemblée reste seule compétente pour voter les crédits ; si le délai expire sans accord local, le chantier est suspendu jusqu’au cycle suivant.'},
+  {sense:'Associer habitants et élus locaux à la rédaction avant le vote.',pro:'On repère tôt les problèmes de terrain et on stabilise les coalitions.',risk:'Il faut accepter de réviser la proposition initiale.',example:'Tracé d’une voie ferrée : le cabinet prépare un avant-projet, les maires et riverains amendent les emprises, l’Assemblée vote les crédits définitifs ; à échéance, un tracé amendé est soumis au vote.'},
+  {sense:'Consulter les groupes concernés avant de décider.',pro:'On peut corriger une erreur ciblée tout en gardant un calendrier maîtrisé.',risk:'Les acteurs absents de la table peuvent se sentir oubliés.',example:'Tracé d’une voie ferrée : l’État ouvre une concertation avec les collectivités et exploitants, ajuste deux tronçons puis fait voter les crédits par l’Assemblée.'},
+  {sense:'Faire négocier les élus puis rendre un arbitrage public.',pro:'Plusieurs camps peuvent se reconnaître dans le texte final.',risk:'L’accord peut diluer la promesse initiale.',example:'Tracé d’une voie ferrée : les groupes parlementaires et les régions négocient une variante commune ; l’exécutif arbitre et l’Assemblée vote le financement.'},
+  {sense:'Le gouvernement fixe le cap et consulte uniquement sur les modalités.',pro:'Le calendrier reste lisible et l’agenda parlementaire avance.',risk:'Les partenaires ont moins de latitude sur le fond.',example:'Tracé d’une voie ferrée : le gouvernement arrête le tracé principal, consulte les maires sur les gares et les compensations, puis demande le vote des crédits à l’Assemblée.'},
+  {sense:'Concentrer la conduite du projet au cabinet pour trancher vite.',pro:'Une urgence ou un chantier en retard peut être traité rapidement.',risk:'Les erreurs du cabinet engagent directement sa crédibilité.',example:'Tracé d’une voie ferrée : le ministère fixe le tracé et le calendrier sans consultation élargie et soumet un texte serré à sa majorité pour les crédits.'},
+  {sense:'Utiliser au maximum les pouvoirs légaux de l’exécutif.',pro:'La chaîne de décision est courte et la ligne de commandement lisible.',risk:'Contestations, contrôles constitutionnels et ruptures de coalition deviennent plus probables.',example:'Tracé d’une voie ferrée : l’exécutif dépose un tracé unique sans consultation préalable et exige la discipline majoritaire ; l’Assemblée doit toujours voter les crédits (51 présents) et la Cour peut censurer tout excès ; si le délai expire, le projet tombe faute de vote.'}
  ]
 ]
 
@@ -224,33 +224,33 @@ const groups=['Travailleurs modestes','Classes moyennes','Indépendants et cadre
 const profiles=[
  ['BC','Bloc citoyen','Centre gauche','#2965a4','solid','Camille Delmas','Services publics et compromis','Solidaires / gestionnaires',[-1,-1,0,-1,-1],[0,3,7],[8,5,5,8,7,6],0,
   'Salariés publics, classes moyennes urbaines','AP, EC, UC, LT','Austérité brutale ou fermeture frontalière',
-  'Parti pivot réformiste capable d’assembler centre et gauche modérée selon la conjoncture.'],
+  'Pivot réformiste au centre gauche : facile à faire entrer en coalition, mais exposé dès que la gauche et le centre se divisent sur le budget.'],
  ['AP','Alliance progressiste','Gauche','#b84055','diag','Anis Rivière','Salaires et redistribution','Syndicalistes / réformistes',[-2,-1,-1,0,-1],[0,2,3],[5,7,4,6,6,7],0,
   'Travailleurs modestes, syndicats industriels','BC, EC, FR','Coupes dans la protection sociale ou ciblage trop étroit',
-  'Force ouvrière et salariale structurée dans le Bassin du Nord et les services publics.'],
+  'Fort dans le Bassin du Nord et sur les salaires : soutient les aides larges mais refuse tout financement qui réduit les hôpitaux ou les services.'],
  ['EC','Écologie commune','Gauche écologiste','#22816b','dots','Maëlle Varenne','Climat, logement et rail','Climat / participation',[-1,-2,-3,-2,-2],[6,5,7],[5,5,5,7,9,5],4,
   'Étudiants, urbains qualifiés, Val des Sources','BC, AP, FR, parfois UC sur l’innovation','Abandon des chantiers verts ou contrôles sécuritaires',
-  'Position la plus marquée sur la transition (−3) et la démocratie participative.'],
+  'Priorité absolue au climat et à la concertation : accepte les coalitions réformistes mais rompt vite sur les projets fossiles ou sécuritaires.'],
  ['UC','Union du centre','Centre libéral','#c58921','horiz','Émile Arnaud','Finances et coopération','Fédéralistes / indépendants',[1,-1,0,-2,0],[1,10,11],[9,6,8,7,6,8],2,
   'Cadres, milieux économiques, Grand-Val','BC, PC, LT','Dérapage budgétaire non financé ou protectionnisme',
-  'Attachement fort à la coopération avec le Lydor et à la soutenabilité des comptes publics.'],
+  'Souvent indispensable aux majorités, votre groupe se divise dès que la dépense publique augmente sans financement garanti.'],
  ['PC','Pacte conservateur','Droite','#654d87','cross','Inès Beaumont','Entreprises, sécurité et rigueur','Libéraux / territoires',[2,2,1,1,1],[9,8,1],[6,8,8,5,5,8],2,
   'Chefs d’entreprise, retraités, Hautes-Terres','UC, LT, MP','Hausses d’impôts sur le capital ou laxisme sécuritaire',
-  'Droite classique combinant rigueur budgétaire, soutien aux PME et fermeté judiciaire.'],
+  'Droite budgétaire attachée aux PME et à la fermeté judiciaire : gouverne avec le centre ou les territoires mais bloque toute hausse fiscale nouvelle.'],
  ['MP','Mouvement populaire','Droite souverainiste','#aa5128','vert','Victor Sorel','Territoires et souveraineté','Protection / rigueur',[0,2,2,2,2],[0,7,8],[5,9,6,5,5,6],3,
   'Territoires ruraux, retraités, salariés inquiets du coût de la vie','PC, VN, parfois LT sur les territoires','Taxes carburants et ouverture commerciale non réciproque',
-  'Droite souverainiste combinant ordre, défense du pouvoir d’achat et protection des filières.'],
+  'Défend le pouvoir d’achat immédiat et les filières locales : s’oppose aux taxes écologiques comme aux accords commerciaux non réciproques.'],
  ['FR','Front ouvrier et solidaire','Extrême gauche','#8f1d38','grid','Nadia Khelifi','Rupture sociale et assemblées','Radicaux / syndicats de lutte',[-3,-2,-2,1,-3],[0,2,10],[3,7,2,6,4,9],0,
   'Travailleurs précaires, chômeurs, bassins ouvriers du Nord','AP, EC sur des textes sociaux','Libre-échange, austérité, contrôles policiers',
-  'Cas atypique : solidarité extrême (−3) et participation extrême (−3), mais souveraineté productive (+1) contre les traités commerciaux.'],
+  'Opposition sociale très mobilisée : vote les mesures de redistribution forte mais refuse les compromis budgétaires et les traités commerciaux.'],
  ['LT','Ligue des territoires','Centre atypique · régionaliste','#2d7d8a','waves','Henri Delacroix','Communes, artisans et désenclavement','Maires ruraux / artisans',[0,1,1,1,-2],[7,3,8],[8,5,6,7,7,6],1,
   'Classes moyennes rurales, artisans, élus des Plaines et Hautes-Terres','BC, UC, PC sur les contrats locaux','Centralisation excessive et taxes pesant sur les mobilités rurales',
-  'Cas atypique : exige une forte participation locale (−2) tout en défendant l’ordre de proximité (+1), les PME rurales et les coûts immédiats (+1).'],
+  'Groupe charnière des maires et artisans : échange volontiers un soutien contre des crédits ruraux mais rejette toute décision trop centralisée.'],
  ['VN','Voix nationale','Extrême droite','#5a2e2e','chevron','Damien Roche','Frontières fermes et autorité','Identitaires / exécutif fort',[1,3,3,3,3],[9,12,11],[3,9,7,4,4,8],3,
   'Électeurs exigeant une fermeture migratoire, l’ordre strict et un exécutif fort','MP, parfois PC sur la sécurité','Ouverture migratoire, accords douaniers, conventions citoyennes',
-  'Positionnée aux extrêmes sur l’ordre (+3), la souveraineté (+3) et l’exécutif (+3), tout en restant soumise à la Constitution et aux 51 voix.']
+  'Ligne souverainiste et sécuritaire marquée : difficile à intégrer en coalition large, soumise aux mêmes seuils de 51 et 67 voix.']
 ].map(([tag,name,orientation,color,pattern,leader,line,wings,x,goals,traits,base,electorate,alliesHint,redLines,atypical],id)=>({
- id,tag,name,orientation,color,pattern,leader,line,wings,x,goals,traits,base,electorate,alliesHint,redLines,atypical
+ id,tag,name,orientation,color,pattern,leader,line,wings,x,goals,traits,base,electorate,alliesHint,redLines,atypical,distinctive:atypical
 }))
 
 const areas=['Pouvoir d’achat','Fiscalité','Emploi','Santé','Éducation','Logement','Énergie','Transports','Industrie','Justice','Institutions','Commerce','Migration et accueil']
@@ -293,13 +293,19 @@ const NEIGHBORS=[
  {id:'severie',name:'Union de Sévérie',pop:18.7,gdp:165,party:'Front souverain',orientation:'Droite nationale',relation:'Relations prudentes ; dossiers frontaliers et flux migratoires sensibles',status:'prudent'}
 ]
 
-// Questionnaire d'arbitrages (6 questions distinctes, 1 par axe + 1 priorité transversale)
-const QUIZ=[
+// Banque de 12 dilemmes concrets (2 par axe + 2 priorités transversales) pour le questionnaire pas à pas
+const QUIZ_BANK=[
  {id:'q0',axis:0,title:'Désert médical communal et budget serré',prompt:'Trois communes des Hautes-Terres manquent de médecins alors que le déficit limite les marges. Quelle approche privilégiez-vous ?',
   options:[
    {label:'Créer des postes publics salariés financés par la solidarité nationale',delta:-2,area:3,explain:'Solidarité renforcée (−2 sur Solidarité / Marché) et priorité Santé.'},
    {label:'Verser des primes d’installation ciblées en négociant avec les maires',delta:0,area:3,explain:'Compromis budgétaire (0) et priorité Santé.'},
    {label:'Défiscaliser les cabinets privés et redéployer des crédits existants',delta:2,area:1,explain:'Orientation Marché (+2) et priorité Fiscalité.'}
+  ]},
+ {id:'q0b',axis:0,title:'Hausse des prix alimentaires et salaires',prompt:'L’inflation pèse sur les foyers modestes ; les PME craignent une hausse de leurs cotisations.',
+  options:[
+   {label:'Revaloriser les bas salaires et financer une aide par contribution des hauts revenus',delta:-2,area:0,explain:'Solidarité (−2) et priorité Pouvoir d’achat.'},
+   {label:'Verser une aide temporaire ciblée et ouvrir des négociations de branche',delta:0,area:0,explain:'Compromis (0) et priorité Pouvoir d’achat.'},
+   {label:'Alléger la fiscalité sur les entreprises pour soutenir l’emploi privé',delta:2,area:2,explain:'Marché (+2) et priorité Emploi.'}
   ]},
  {id:'q1',axis:1,title:'Cortèges tendus et contrôles de police',prompt:'Après plusieurs semaines de blocages dans les grandes villes, des élus réclament des moyens supplémentaires.',
   options:[
@@ -307,11 +313,23 @@ const QUIZ=[
    {label:'Encadrer les cortèges tout en maintenant un contrôle judiciaire strict',delta:0,area:9,explain:'Compromis (0) entre libertés et sécurité.'},
    {label:'Étendre les contrôles préventifs et renforcer les moyens d’ordre public',delta:2,area:9,explain:'Orientation Ordre (+2) et priorité Justice.'}
   ]},
+ {id:'q1b',axis:1,title:'Vidéosurveillance dans les transports',prompt:'Une métropole propose de généraliser l’analyse vidéo automatisée dans les gares après plusieurs incidents.',
+  options:[
+   {label:'Refuser la surveillance automatisée et recruter des agents d’accueil en gare',delta:-2,area:10,explain:'Libertés (−2) et priorité Institutions.'},
+   {label:'Autoriser un test limité sous contrôle d’une commission indépendante',delta:0,area:9,explain:'Compromis (0) et priorité Justice.'},
+   {label:'Déployer le dispositif dans l’ensemble des grandes gares',delta:2,area:9,explain:'Ordre (+2) et priorité Justice.'}
+  ]},
  {id:'q2',axis:2,title:'Fermeture d’une centrale et facture d’hiver',prompt:'La sortie d’une centrale thermique réduit les émissions mais renchérit l’électricité industrielle pendant trois ans.',
   options:[
    {label:'Accélérer la transition (isolation, solaire, rail) malgré le coût initial',delta:-2,area:6,explain:'Transition marquée (−2 sur Transition / Coûts immédiats) et priorité Énergie.'},
    {label:'Séquencer la fermeture au rythme des interconnexions et aides ciblées',delta:0,area:7,explain:'Compromis (0) et priorité Transports.'},
    {label:'Maintenir la centrale pour préserver les prix courants et les usines',delta:2,area:0,explain:'Priorité Coûts immédiats (+2) et Pouvoir d’achat.'}
+  ]},
+ {id:'q2b',axis:2,title:'Rénovation thermique des logements anciens',prompt:'Interdire la location des passoires thermiques réduirait les factures d’énergie mais inquiète les petits propriétaires.',
+  options:[
+   {label:'Maintenir le calendrier strict et financer massivement les travaux publics',delta:-2,area:5,explain:'Transition (−2) et priorité Logement.'},
+   {label:'Assouplir les délais en liant l’obligation à des aides ciblées par revenu',delta:0,area:5,explain:'Compromis (0) et priorité Logement.'},
+   {label:'Reporter l’interdiction pour ne pas bloquer le marché locatif',delta:2,area:5,explain:'Coûts immédiats (+2) et priorité Logement.'}
   ]},
  {id:'q3',axis:3,title:'Fournisseurs étrangers et réindustrialisation',prompt:'Le Lydor propose d’abaisser les droits de douane sur les équipements industriels en échange de l’ouverture de nos marchés publics.',
   options:[
@@ -319,19 +337,46 @@ const QUIZ=[
    {label:'Exiger des clauses de réciprocité environnementale et sociale',delta:0,area:8,explain:'Compromis (0) et priorité Industrie.'},
    {label:'Refuser l’accord et réserver les commandes critiques aux sites d’Astrée',delta:2,area:8,explain:'Souveraineté affirmée (+2) et priorité Industrie.'}
   ]},
- {id:'q4',axis:4,title:'Grand projet ferroviaire contesté localement',prompt:'Une nouvelle ligne reliant le Nord à la capitale suscite des recours de communes traversées.',
+ {id:'q3b',axis:3,title:'Métiers en tension et accueil frontalier',prompt:'Les hôpitaux et ports peinent à recruter tandis que les élus de l’Est demandent des règles plus claires.',
   options:[
-   {label:'Convoquer une convention citoyenne et co-décider du tracé avec les maires',delta:-2,area:10,explain:'Participation affirmée (−2 sur Participation / Exécutif fort).'},
+   {label:'Ouvrir des visas métiers et partager les centres d’accueil avec les voisins',delta:-2,area:12,explain:'Coopération (−2) et priorité Migration et accueil.'},
+   {label:'Conditionner les visas aux besoins régionaux avec un suivi par commune',delta:0,area:12,explain:'Compromis (0) et priorité Migration et accueil.'},
+   {label:'Prioriser la formation interne et renforcer les contrôles frontaliers',delta:2,area:12,explain:'Souveraineté (+2) et priorité Migration et accueil.'}
+  ]},
+ {id:'q4',axis:4,title:'Tracé d’une nouvelle voie ferrée contesté',prompt:'Une nouvelle ligne reliant le Nord à la capitale suscite des recours de communes traversées.',
+  options:[
+   {label:'Faire trancher le tracé avec les habitants et maires avant le vote des crédits',delta:-2,area:10,explain:'Participation affirmée (−2 sur Participation / Exécutif fort).'},
    {label:'Ouvrir une concertation bornée dans le temps puis faire voter l’Assemblée',delta:0,area:7,explain:'Compromis institutionnel (0).'},
    {label:'Trancher rapidement au cabinet pour éviter les retards de chantier',delta:2,area:7,explain:'Exécutif fort (+2) privilégiant la rapidité.'}
+  ]},
+ {id:'q4b',axis:4,title:'Conflit au sein d’une majorité parlementaire',prompt:'Un partenaire menace de rejeter un texte important à dix jours du vote.',
+  options:[
+   {label:'Ouvrir une médiation transparente avec les groupes et amender le texte',delta:-2,area:10,explain:'Participation (−2) et recherche de légitimité partagée.'},
+   {label:'Proposer une clause d’évaluation publique pour obtenir son abstention',delta:0,area:10,explain:'Compromis (0) entre ligne gouvernementale et partenaires.'},
+   {label:'Maintenir le cap du cabinet et demander la discipline majoritaire',delta:2,area:10,explain:'Exécutif fort (+2) privilégiant la clarté de ligne.'}
   ]},
  {id:'q5',axis:-1,title:'Priorité de votre premier trimestre',prompt:'Si vous ne deviez lancer qu’un seul grand dossier dès l’ouverture de la session, lequel choisiriez-vous ?',
   options:[
    {label:'Protéger les revenus et les emplois industriels menacés',delta:0,areas:[0,2,8],explain:'Oriente vos priorités vers Pouvoir d’achat, Emploi et Industrie.'},
    {label:'Réinvestir dans les hôpitaux, le logement et la transition',delta:0,areas:[3,5,6],explain:'Oriente vos priorités vers Santé, Logement et Énergie.'},
    {label:'Maîtriser la dette, encadrer les frontières et moderniser la justice',delta:0,areas:[1,9,12],explain:'Oriente vos priorités vers Fiscalité, Justice et Migration.'}
+  ]},
+ {id:'q5b',axis:-1,title:'Territoire à soutenir en premier',prompt:'Les capacités de chantier sont limitées. Quel type de territoire placez-vous en tête ?',
+  options:[
+   {label:'Les bassins industriels en reconversion comme Bréval',delta:0,areas:[8,7,2],explain:'Priorités Industrie, Transports et Emploi.'},
+   {label:'Les zones rurales en manque de soins et de liaisons',delta:0,areas:[3,7,4],explain:'Priorités Santé, Transports et Éducation.'},
+   {label:'Les métropoles et ports soumis à la hausse des loyers',delta:0,areas:[5,11,0],explain:'Priorités Logement, Commerce et Pouvoir d’achat.'}
   ]}
 ]
+function pickQuizSet(sd=1){
+ const r=seededRng(((sd||1)^0x51f15e5)>>>0)
+ const out=[]
+ for(let a=0;a<5;a++){const pool=QUIZ_BANK.filter(q=>q.axis===a);out.push(pool[Math.floor(r()*pool.length)])}
+ const trans=QUIZ_BANK.filter(q=>q.axis===-1)
+ out.push(trans[Math.floor(r()*trans.length)])
+ return out
+}
+const QUIZ=QUIZ_BANK.filter(q=>['q0','q1','q2','q3','q4','q5'].includes(q.id))
 
 // Générateur déterministe de « Situation aléatoire » (par défaut dans tous les formats)
 const RANDOM_THEMES=[
@@ -428,6 +473,7 @@ const HELP={
  migration:{title:'Politique migratoire et démographie',short:'Distingue résidents totaux, population active et personnes ayant le droit de vote.',detail:'Les mesures (travail, études, asile, frontières, intégration, répartition) agissent sur l’emploi, le logement et les services selon les territoires, sans assigner d’opinion automatique à aucune origine.'},
  neighbors:{title:'Voisins d’Astrée',short:'Quatre voisins fictifs discrets dont les décisions commerciales, énergétiques ou frontalières peuvent toucher Astrée.',detail:'Leur simulation reste volontairement sobre : seul ce qui a un effet concret sur le commerce, l’énergie, les frontières ou l’accueil en Astrée intervient dans la partie.'},
  indicators:{title:'Indicateurs nationaux',short:'Inflation et croissance sont calculées en glissement sur quatre trimestres ; le chômage porte sur la population active.',detail:'Au bilan, les effets comptables et légaux sont distingués des interprétations politiques : une variation de sondage résulte presque toujours de plusieurs facteurs.'},
- axes:{title:'Les cinq axes à sept niveaux',short:'Sept nuances de l’extrême gauche/participation à l’extrême droite/exécutif, qui modifient réellement les arbitrages.',detail:'Les positions extrêmes renforcent la mobilisation de leur socle et durcissent les lignes rouges, mais aucune position ne confère de pouvoir contraire à la Constitution.'},
+ axes:{title:'Les cinq axes à sept niveaux',short:'Sept nuances qui traduisent vos préférences politiques et modifient réellement les arbitrages, sans jamais contourner la Constitution.',detail:'Les positions extrêmes renforcent la mobilisation de leur socle et durcissent les lignes rouges, mais aucune position ne confère de pouvoir contraire à la Constitution (51 voix pour gouverner, 67 pour réviser).'},
+ formats:{title:'Choisir son format et sa difficulté',short:'Initiation accompagne vos débuts, Express dure 6 trimestres, Mandat couvre une législature (16 trimestres), Carrière est illimitée et Percée démarre à 0 siège.',detail:'Les 4 niveaux de difficulté gardent les mêmes 3 points d’action (PA) et 6 M C de plafond pour tous les partis : seuls la conjoncture, la précision des sondages (± 1,5 à ± 4,0 pts) et l’exigence des adversaires varient.'},
  picker:{title:'Sélecteur de mesures',short:'Recherchez par mot-clé, thème transversal ou synonyme (« hopital », « écologie », « redistribution », « migration »).',detail:'Filtrer, comparer ou revenir en arrière reste toujours gratuit et ne consomme ni PA ni tour de négociation.'}
 }

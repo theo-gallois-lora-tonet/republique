@@ -46,7 +46,7 @@ for(const cfg of [
  page='bureau';sub=0
  const deskHtml=layout()
  assert(!deskHtml.includes('>Réf.<'),'Règle 0 : le Bureau ne doit plus afficher Réf.')
- assert(deskHtml.includes('miniAtlasSvg'),'Le Mini-Atlas doit être visible sur le Bureau')
+ assert(deskHtml.includes('bureauHero')&&deskHtml.includes('projPaper'),'Le Bureau éditorial Palais d’Astrée doit être actif')
  page='country';sub=1
  const ecoHtml=layout()
  assert(!ecoHtml.includes('Première vague de la législature'),'Règle 0 : pas de répétition Première vague')

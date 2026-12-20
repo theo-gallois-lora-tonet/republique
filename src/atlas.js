@@ -473,5 +473,5 @@ function neighborInspectorHtml(nbId){
    <h3>Mesures d’Astrée liées à cette frontière</h3>
    <div class="btns">${relatedLaws.filter(id=>policies[id]).map(id=>btn('law '+id,esc(policies[id].title),'soft')).join('')}</div>
    ${btn('region '+activeGroup,'Inspecter la région '+REGION_DATA[activeGroup].short,'text wide')}
-  `,'Tiroir diplomatique · Pays voisin','','neighbors')
+  `,'Fiche diplomatique · Pays voisin','','neighbors')
 }

@@ -39,288 +39,499 @@ function compactMetrics(){
   ${btn('page country 1','Ouvrir économie & indicateurs','soft wide')}</section>`
 }
 
-function inboxBlock(){
- const all=(s.press?.inbox||[]).filter(x=>x.status==='open'||x.status==='relance')
- const calmFirstTurn=s.t===s.start&&(s.mode===0||s.diff==='decouverte')
- const items=calmFirstTurn?all.slice(0,1):all
- const count=all.length
- return `<section class="panel inboxPanel"><div class="panelHelp">${infoBtn('inbox','Boîte de réception politique')}</div>
-  ${small('Dépêches & sollicitations · 0\u00a0PA')}
-  <div class="inboxHead"><h2>Dépêches & presse</h2>${chip(count?count+' en attente':'Trimestre calme',count?'warn':'yes')}</div>
-  ${items.length?items.map(it=>`<div class="dispatchItem ${it.status==='relance'?'urgent':''}">
-   <div class="partyHero" style="margin:0;flex:1;min-width:0">
-    <span class="waxSeal" aria-hidden="true">${it.status==='relance'?'!':'§'}</span>
-    ${portraitSvg(it.media.includes('Radio')?'fig_radio':'fig_courrier',{size:38,accent:'#b89143',label:it.media})}
-    <div style="min-width:0"><div class="inboxMeta">${chip(it.status==='relance'?'Relance immédiate':it.kind==='interview'?'Interview':it.kind==='question'?'Question surprise':it.kind==='conference'?'Conférence':'Invitation',it.status==='relance'?'no':'')} <small>${esc(it.media)}</small></div>
-    <b>${esc(it.title)}</b><small>${esc(it.context)}</small></div>
-   </div>
-   ${btn('openPress '+it.id,it.status==='relance'?'Répondre':'Ouvrir','primary')}
-  </div>`).join(''):'<p class="muted">Aucune dépêche presse urgente. Vous pouvez lancer une conférence dans Studio Médias ou publier sur L’Agora.</p>'}
-  ${calmFirstTurn&&count>1?`<small class="muted">+ ${count-1} autre(s) sollicitation(s) dans Médias → Studio & L’Agora.</small>`:''}
-  ${actionsBar(btn('page medias 0',ic('mic')+'Studio Médias & L’Agora','soft'),btn('page medias 2',ic('star')+'Grand Débat TV','soft'))}
- </section>`
+// --- Projection Hémicycle 100 sièges compacte (style Palais d'Astrée) ---
+function projHemicycleSvg(yes,abstain,no,label='Projection des 100 sièges'){
+ const rows=[14,17,20,23,26],radii=[76,97,118,139,160],cx=190,cy=184
+ const pts=[]
+ rows.forEach((n,ri)=>{
+  const r=radii[ri]
+  for(let k=0;k<n;k++){
+   const ang=Math.PI-(k/(n-1))*Math.PI
+   pts.push({ang,x:cx+r*Math.cos(ang),y:cy-r*Math.sin(ang)})
+  }
+ })
+ pts.sort((a,b)=>b.ang-a.ang)
+ const dots=pts.map((pt,idx)=>{
+  const col=idx<yes?'#146658':idx<yes+abstain?'#b7b3a8':'#96374a'
+  return `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="4.9" fill="${col}"/>`
+ }).join('')
+ return `<svg class="projSvg" viewBox="0 0 380 198" role="img" aria-label="${esc(label)}">
+  <line x1="190" y1="14" x2="190" y2="188" stroke="#b9934b" stroke-width="1.2" stroke-dasharray="3 3"/>
+  ${dots}
+  <text x="190" y="13" text-anchor="middle" font-size="10.5" font-weight="700" fill="#80571e">50</text>
+ </svg>`
+}
+
+function previewBudgetStrategy(st,strategyKey){
+ const sim=clone(st)
+ ensureV6(sim)
+ const conf=detectBudgetConflict(sim)
+ if(!conf||!conf.hasConflict)return null
+ const bud=conf.draftBudget
+ if(!bud)return null
+ const copyBud=clone(bud)
+ const dissId=conf.mainDissenter?.id??-1
+ if(strategyKey==='sunset'&&dissId>=0){
+  sim.v6.budgetTalk={t:sim.t,frame:copyBud.frame,targetId:dissId,strategy:'sunset',roundsUsed:1,maxRounds:2,accepted:true,refused:false,sunsetFor:dissId,redeployMinistry:-1,splitHalf:false,outsideAlly:-1}
+ }else if(strategyKey==='redeploy'){
+  sim.v5.plfEnvelopes[5]=-1
+  sim.v6.budgetTalk={t:sim.t,frame:copyBud.frame,targetId:dissId,strategy:'redeploy',roundsUsed:1,maxRounds:2,accepted:true,refused:false,sunsetFor:null,redeployMinistry:5,splitHalf:false,outsideAlly:-1}
+ }else if(strategyKey==='split'){
+  copyBud.frame=0
+  sim.v6.budgetTalk={t:sim.t,frame:0,targetId:dissId,strategy:'split',roundsUsed:1,maxRounds:2,accepted:true,refused:false,sunsetFor:null,redeployMinistry:-1,splitHalf:true,outsideAlly:-1}
+ }else if(strategyKey==='outside'){
+  const outId=seatedIds(sim).find(id=>id!==sim.me&&!allies(sim.gov).includes(id)&&sim.parties[id].seats>=4)??-1
+  sim.v6.budgetTalk={t:sim.t,frame:copyBud.frame,targetId:dissId,strategy:'outside',roundsUsed:1,maxRounds:2,accepted:outId>=0,refused:outId<0,sunsetFor:null,redeployMinistry:-1,splitHalf:false,outsideAlly:outId}
+ }else{
+  sim.v6.budgetTalk=null
+ }
+ const div=division(sim,copyBud,0)
+ const vm=voteMath(sim,div,copyBud)
+ return {div,vm,bud:copyBud,conf}
+}
+
+// Source unique des échéances et actions restantes (identique sur Bureau et dans Clore le trimestre)
+function unifiedNextItems(st){
+ ensureV6(st)
+ const items=[],g=st.gov,p=st.parties[st.me]
+ const budDue=st.phase==='action'&&g&&g.pm===st.me&&(st.provisional||st.budgetYear<Math.floor(st.t/4))
+ const confRaw=detectBudgetConflict(st)
+ const conf=confRaw&&confRaw.hasConflict&&confRaw.mainDissenter?confRaw:null
+ if(st.phase==='formation'){
+  items.push({tier:'mand',label:'Arrêter votre position sur la majorité',sub:'Négocier un accord (51 voix) ou choisir l’opposition.',act:'deal',cta:'Négocier un accord'})
+ }
+ if(budDue&&!st.budget){
+  items.push({tier:'mand',label:'Arrêter le projet de budget annuel',sub:'Obligatoire en tant que Premier ministre avant la séance.',act:'page gov 1',cta:'Ouvrir le budget'})
+ }else if(conf){
+  items.push({tier:'mand',label:'Projet de budget contesté par '+conf.mainDissenter.tag,sub:'Vote ce soir : '+conf.projection.yes+' pour, '+conf.projection.no+' contre sans compromis.',act:'page gov 1',cta:'Voir le détail du budget'})
+ }
+ if(g){
+  for(const q of g.pledges.filter(x=>x.status==='ouvert')){
+   const pol=policies[q.id]
+   const isDueNow=q.due<=st.t
+   items.push({
+    tier:isDueNow?'mand':'exp',
+    label:pol.title+(isDueNow?' (dernier délai)':''),
+    sub:(isDueNow?'Promesse de coalition exigible avant clôture':'Engagement de coalition à voter avant '+date(q.due))+'.',
+    act:'law '+q.id,cta:'Étudier le texte'
+   })
+  }
+ }
+ const br=st.terr?.breval
+ if(br&&br.stage>=1&&!br.resolved&&br.stance===null){
+  items.push({tier:'exp',label:'Aciéries de Bréval · 1 450 emplois menacés',sub:'FerroNord SA attend la position publique avant le '+date(br.resolveAt)+'.',act:'openBreval',cta:'Arbitrer Bréval'})
+ }else if(st.crisis&&st.crisis.answer===null){
+  const ev=events.find(e=>e.id===st.crisis.id)
+  if(ev)items.push({tier:'exp',label:ev.title,sub:ev.actor+' · expire à la clôture de '+date(st.t)+'.',act:'crisis',cta:'Traiter le dossier'})
+ }
+ if(st.terr?.localChoice&&!st.terr.localChoice.done){
+  items.push({tier:'exp',label:st.terr.localChoice.title,sub:REGION_DATA[st.terr.localChoice.region].name+' · arbitrage local disponible ce trimestre.',act:'openLocal',cta:'Voir le projet'})
+ }
+ const pressOpen=(st.press?.inbox||[]).filter(x=>x.status==='open'||x.status==='relance')
+ for(const it of pressOpen.slice(0,2)){
+  const who=it.media.includes('Radio')?'Thomas Lefèvre':'Élodie Chassagne'
+  items.push({
+   tier:it.status==='relance'?'exp':'opt',
+   label:who+' · '+it.title,
+   sub:it.media+(it.status==='relance'?' · relance en attente':' · 0 PA'),
+   act:'openPress '+it.id,
+   cta:it.status==='relance'?'Répondre à '+who.split(' ')[0]:'Répondre à '+who.split(' ')[0]
+  })
+ }
+ if(st.leg===st.t+1)items.push({tier:'exp',label:'Législatives après les votes',sub:'Les textes non votés ce trimestre seront caducs.',act:'page carriere 1',cta:'Préparer le scrutin'})
+ if(st.pres===st.t+1)items.push({tier:'exp',label:'Élection présidentielle à l’issue du trimestre',sub:'Le premier tour suit la séance parlementaire.',act:'page carriere 2',cta:'Voir les sondages'})
+ return items
 }
 
 function v4UrgentCards(){
- ensureV4(s)
+ ensureV4(s);ensureV6(s)
  const cards=[]
  const lk=s.v4.activeLeak
  if(lk&&!lk.handled){
   cards.push(`<section class="v4AlertCard">
    <div class="panelHelp">${infoBtn('press','Crise de fuite médiatique')}</div>
-   ${small('Alerte Le Courrier d’Astrée · Fuite révélée')}
+   ${small('Le Courrier d’Astrée · Accord discret révélé')}
    <h3>${esc(lk.title)}</h3>
    <p>${esc(lk.text)}</p>
-   ${impactPreview({ap:0,up:['Assumer limite la perte (−1 créd.)'],down:['Nier fragilise la crédibilité (−5)'],risk:'Contre-attaquer mobilise mais crispe'})}
-   ${actionsBar(btn('leakChoice own','Assumer en transparence','primary'),btn('leakChoice counter','Contre-attaquer sur L’Agora','soft'),btn('leakChoice deny','Démentir formellement','red'))}
+   ${actionsBar(btn('leakChoice own','Assumer publiquement','primary'),btn('leakChoice counter','Contre-attaquer','soft'),btn('leakChoice deny','Démentir formellement','red'))}
   </section>`)
  }
  const sc=s.v4.scandal
  if(sc&&!sc.resolved){
+  const statusTag=sc.status==='etablie'?'Faute établie':'Affaire ouverte · faits non encore établis'
   cards.push(`<section class="v4AlertCard">
-   <div class="panelHelp">${infoBtn('dossier','Gérer un scandale interne')}</div>
-   <div class="partyHero" style="margin-bottom:6px">${portraitSvg(sc.portrait,{size:52,accent:'#b23b3b',label:sc.role})}<div>${small('Dilemme humain · Affaire sensible')}<h3>${esc(sc.title)}</h3><small>${esc(sc.role)}</small></div></div>
+   <div class="panelHelp">${infoBtn('dossier','Gérer une affaire sensible')}</div>
+   <div class="partyHero" style="margin-bottom:6px">${portraitSvg(sc.portrait,{size:50,accent:'#96374a',label:sc.role})}<div>${small(statusTag)}<h3>${esc(sc.title)}</h3><small>${esc(sc.role)}</small></div></div>
    <p>${esc(sc.text)}</p>
-   ${impactPreview({ap:0,up:['Couvrir : cohésion +5','Lâcher : crédibilité +4'],down:['Couvrir : crédibilité −3','Lâcher : cohésion −7'],risk:'Couvrir expose à une révélation dans 1 à 3 trimestres'})}
-   ${actionsBar(btn('scandalChoice drop','Lâcher et sanctionner','primary'),btn('scandalChoice cover','Couvrir votre proche (risque de fuite)','red'))}
+   <div class="btns">
+    ${btn('scandalChoice audit','Suspendre et saisir un contrôle indépendant','primary')}
+    ${btn('scandalChoice publish','Publier les justificatifs','soft')}
+    ${btn('scandalChoice conditional','Maintenir sous condition de remboursement','soft')}
+    ${btn('scandalChoice drop','Écarter immédiatement','soft')}
+    ${btn('scandalChoice cover','Couvrir sans communiquer','red')}
+   </div>
   </section>`)
  }
  const rp=s.v4.ruptureAlert
  if(rp&&!rp.resolved){
   const q=s.parties[rp.partyId]
   cards.push(`<section class="v4AlertCard">
-   <div class="partyHero" style="margin-bottom:6px">${partyPortrait(s,rp.partyId,52)}<div>${small('Crise au sein du cabinet')}<h3>${esc(q.leader)} (${esc(q.tag)}) menace de démissionner</h3></div></div>
-   <p>Mécontent de la ligne suivie (confiance ${Math.round(q.trust[s.me]??40)}/100), le partenaire menace de claquer la porte du gouvernement en direct.</p>
-   ${actionsBar(btn('ruptureChoice concede','Céder pour stabiliser (+14 conf.)','primary'),btn('ruptureChoice reframe','Recadrer fermement (+2 créd.)','soft'),btn('ruptureChoice replace','Remanier et reprendre le portefeuille','red'))}
+   <div class="partyHero" style="margin-bottom:6px">${partyPortrait(s,rp.partyId,50)}<div>${small('Tension au sein du cabinet')}<h3>${esc(q.leader)} (${esc(q.tag)}) menace de démissionner</h3></div></div>
+   <p>La confiance de ${esc(q.name)} envers vous est tombée à ${Math.round(q.trust[s.me]??40)}/100.</p>
+   ${actionsBar(btn('ruptureChoice concede','Céder sur sa demande','primary'),btn('ruptureChoice reframe','Recadrer fermement','soft'),btn('ruptureChoice replace','Remanier le portefeuille','red'))}
   </section>`)
  }
  return cards.join('')
 }
 
-function dossierBrief(){
- const g=s.gov,p=you(),form=s.phase==='formation',c=s.crisis,e=c?events.find(x=>x.id===c.id):null
- const br=s.terr?.breval,loc=s.terr?.localChoice
- const reachable=by(seatedIds(s).filter(i=>i!==s.me),i=>closeness(p,s.parties[i])+(s.parties[i].trust[s.me]??50)/2+s.parties[i].seats*.4).slice(0,3)
-
- if(form){
+function bureauHeroBand(){
+ ensureV6(s)
+ const p=you(),g=s.gov,roleLabel=getPlayerTitle(s),season=quarterSeason(s.t)
+ const confRaw=detectBudgetConflict(s)
+ const conf=confRaw&&confRaw.hasConflict&&confRaw.mainDissenter?confRaw:null
+ const br=s.terr?.breval,c=s.crisis,ev=c?events.find(x=>x.id===c.id):null
+ const paStr=s.t===s.start?`${p.ap}\u00a0points d’action (PA)`:`${p.ap}\u00a0PA`
+ let kicker=`${date(s.t)} · ${season.short} · ${roleLabel}`
+ let title='',lead=''
+ if(s.v6.challenge==='cent_jours'&&s.v6.hundredStep<3){
+  const seq=['1/3 · Consolider la majorité d’ouverture','2/3 · Bâtir un compromis législatif','3/3 · Défendre le cap devant le pays'][s.v6.hundredStep]
+  kicker=`Cent jours pour convaincre · Séquence ${seq}`
+  title='Trois rendez-vous pour installer votre gouvernement'
+  lead='Votre cabinet démarre avec une assise étroite. Chaque séquence fait évoluer soutiens, calendrier et crédibilité sans triple clôture économique.'
+ }else if(s.phase==='formation'){
   const need=Math.max(0,51-p.seats)
-  const partnerChipsHtml=p.seats>0&&reachable.length
-   ?`<div class="partnerPills">${reachable.map(i=>`<button type="button" class="partnerChip" style="--party-color:${esc(s.parties[i].color)};min-height:36px" data-a="profile ${i}">${partyPortrait(s,i,26)}<span>${esc(s.parties[i].tag)} · ${s.parties[i].seats}\u00a0s. · ${Math.round(s.parties[i].trust[s.me])}/100</span></button>`).join('')}</div>`
-   :'<p>Construisez votre base électorale pour atteindre 4\u00a0% aux législatives.</p>'
-  return `<section class="dossierCard">
-   <div class="panelHelp">${infoBtn('coalition','Négocier une majorité')}</div>
-   <div class="dossierHead">${themeVignetteSvg('parlement',96,60)}<div>${small('Dossier prioritaire · Consultations présidentielles')}
-   <h2>${p.seats>=51?'Former votre gouvernement majoritaire':p.seats>0?`Bâtir une majorité (${need}\u00a0voix à trouver)`:'Hors Assemblée : préparer la percée'}</h2></div></div>
-   <div class="q4Grid">
-    <div><span class="qLbl">Situation & compétence</span><p>${p.seats>=51?`Avec ${p.seats}\u00a0sièges, vous pouvez gouverner seul ou ouvrir un pacte.`:p.seats>0?`<b>${esc(p.name)}</b> (${p.seats}\u00a0sièges · ${partyStatus(p)}). L’investiture exige <b>51\u00a0oui</b>.`:`0\u00a0siège : vous agissez hors Assemblée sur le terrain.`}</p></div>
-    <div><span class="qLbl">Partenaires accessibles</span>${partnerChipsHtml}</div>
-    <div><span class="qLbl">Coût & échéance</span><p>1<sup>re</sup> offre : <b>1\u00a0PA</b> (3 tours max). Contre-offres et vote sont <b>gratuits</b>.</p></div>
-    <div><span class="qLbl">En cas de refus</span><p>${s.rival?`${esc(s.parties[s.rival.pm].leader)} (${esc(s.parties[s.rival.pm].tag)}) tente une coalition (${seats(s,allies(s.rival))}\u00a0voix).`:'Affaires courantes (urgences par redéploiement seul).'}</p></div>
+  title=p.seats>=51?'Former votre gouvernement majoritaire':p.seats>0?`Bâtir une majorité pour gouverner`:'Préparer votre entrée à l’Assemblée'
+  lead=p.seats>=51?`Avec ${p.seats}\u00a0sièges, ${p.name} détient la majorité absolue et peut investir seul ou élargir son accord.`:p.seats>0?`${p.name} dispose de ${p.seats}\u00a0sièges. Il faut 51 voix favorables pour l’investiture : négociez un accord de coalition ou choisissez l’opposition.`:`Votre mouvement part de 0 siège en ${REGION_DATA[p.homeRegion||0].name}. Recrutez, portez des causes locales et répondez à la presse pour franchir le seuil national de 4\u00a0%.`
+ }else if(conf){
+  const dis=conf.mainDissenter
+  const depBill=conf.threatenedBills?.[0]
+  title=`Votre budget dépend de ${dis.name}`
+  lead=`${dis.tag} soutient votre gouvernement, mais refuse ce projet budgétaire (${signed(conf.expDelta,1)}\u00a0Md\u00a0C/an). Ses ${dis.seats}\u00a0sièges peuvent décider du vote de ce soir.${depBill?' Si le budget échoue, « '+policies[depBill.id].title+' » risque d’être retiré.':''}`
+ }else if(br&&br.stage>=1&&!br.resolved&&br.stance===null){
+  title='Aciéries de Bréval · 1\u00a0450 emplois menacés'
+  lead=`FerroNord SA envisage la fermeture de deux lignes dans le Bassin du Nord (décision prévue au ${date(br.resolveAt)}). Choisissez votre ligne avant la clôture : toute aide publique devra ensuite être votée par l’Assemblée.`
+ }else if(ev&&c.answer===null){
+  title=ev.title
+  lead=`${ev.actor} saisit le débat public : ${ev.text}`
+ }else if(s.terr?.localChoice&&!s.terr.localChoice.done){
+  title=s.terr.localChoice.title
+  lead=`${s.terr.localChoice.actor} (${REGION_DATA[s.terr.localChoice.region].name}) : ${s.terr.localChoice.text}`
+ }else{
+  title=inPower(s)?'Conduire le programme du trimestre':p.seats>0?'Construire l’alternance parlementaire':'Développer votre mouvement hors Assemblée'
+  lead=inPower(s)?'Aucune crise immédiate ne bloque la session : avancez sur vos engagements communs, préparez vos textes ou consolidez vos soutiens.':p.seats>0?'Déposez une alternative, contestez un scrutin, ouvrez une enquête parlementaire ou bâtissez un contre-budget.':'Renforcez votre ancrage régional, portez une pétition suivie et répondez à la presse avant les législatives.'
+ }
+ return `<section class="bureauHero">
+  <div class="bureauHeroIn">
+   <div class="bureauHeroTxt">
+    <div class="eyebrow">${esc(kicker)}</div>
+    <h1>${esc(title)}</h1>
+    <p>${esc(lead)}</p>
    </div>
-   ${p.seats>0?actionsBar(btn('deal',ic('vote')+'Négocier un accord','primary'),btn('oppose','Passer dans l’opposition','paper'),reachable.length?btn('profile '+reachable[0],'Examiner '+s.parties[reachable[0]].tag,'soft'):''):actionsBar(btn('oppose','Entrer en action hors Assemblée','primary'))}
-  </section>`
- }
-
- // Si le dossier Bréval est actif et non arbitré, le mettre en avant ou relié au dossier
- if(br&&br.stage>=1&&!br.resolved&&br.stance===null){
-  const promised=hasBrevalPromise(s)
-  return `<section class="dossierCard">
-   <div class="panelHelp">${infoBtn('dossier','Comprendre ce dossier')}</div>
-   <div class="dossierHead">${themeVignetteSvg('crise',116,72)}<div>${small('Dossier prioritaire · Bassin du Nord · Bréval · Étape '+br.stage+'/4')}
-   <h2>Aciéries de Bréval · 1 450 emplois menacés</h2></div></div>
-   <div class="q4Grid">
-    <div><span class="qLbl">Qui demande quoi & compétence</span><p><b>FerroNord SA</b> envisage la fermeture de deux lignes à <b>Bréval</b> (aucun licenciement effectif à ce stade). Les salariés réclament des garanties ; toute aide budgétaire exige une loi votée par l’Assemblée.</p></div>
-    <div><span class="qLbl">Origine & promesse</span><p>Dossier territorial et industriel. ${promised?'<b>Attention :</b> vous avez pris un engagement public sur ces emplois ; la presse vous demandera des comptes.':'Aucune promesse préalable enregistrée sur Bréval.'}</p></div>
-    <div><span class="qLbl">Actions & coût</span><p>Se déplacer, défendre une commande rail, proposer une reconversion ou refuser l’aide : <b>1 PA</b>. En opposition, vous faites pression sans engager directement le Trésor. Résultat FerroNord au <b>${date(br.resolveAt)}</b>.</p></div>
-    <div><span class="qLbl">Réactions & inaction</span><p>Le refus d’aide ou l’inaction renforcent la mobilisation syndicale et exposent les 2 lignes à la fermeture ; une loi avec clause emploi consolide le maintien mais coûte des crédits.</p></div>
+   <div class="bureauHeroSide deskRight">
+    <div class="bureauHeroRole">${partyName(s.me,true)} · <b>${p.seats}\u00a0siège${p.seats>1?'s':''}</b> · Trésorerie ${fmt(p.money,2)}\u00a0M\u00a0C</div>
+    <div style="display:flex;align-items:center;gap:10px">
+     <span class="actioncount" title="Points d’action restants ce trimestre"><span>${[0,1,2].map(j=>'<i class="'+(p.ap>j?'full':'')+'"></i>').join('')}</span>${paStr}</span>
+     ${turnButton()}
+    </div>
    </div>
-   ${actionsBar(btn('openBreval',ic('map')+'Arbitrer le dossier de Bréval','primary'),btn('jumpRegion 1','Voir Bréval sur la carte','paper'),e&&c.answer===null?btn('crisis','Voir aussi : '+e.title,'soft'):'')}
-  </section>`
- }
-
- if(e){
-  const regName=e.region>=0?REGION_DATA[e.region].name:'Tout le pays'
-  const compTxt=e.competence==='locale'?'Compétence communale (subvention, norme ou médiation)':e.competence==='mixte'?'Compétence partagée État / collectivités':'Compétence nationale'
-  const vigTheme=e.id.includes('gaz')||e.id.includes('frontiere')?'diplomatie':e.id.includes('prime')||e.id.includes('panier')?'budget':'crise'
-  return `<section class="dossierCard">
-   <div class="panelHelp">${infoBtn('dossier','Lire un dossier')}</div>
-   <div class="dossierHead">${themeVignetteSvg(vigTheme,116,72)}<div>${small('Dossier du trimestre · '+esc(e.actor)+(e.step?' · Étape '+e.step:'')+' · '+regName)}
-   <h2>${esc(e.title)}</h2></div></div>
-   <p class="dossierLead">${esc(e.text)} ${c.extra?'<b>'+esc(c.extra)+'</b>':''}</p>
-   <div class="q4Grid">
-    <div><span class="qLbl">Compétence & rôle</span><p>${compTxt}. Vous agissez comme <b>${s.gov?.pm===s.me?'Premier ministre':inPower(s)?'membre de la majorité':p.seats>0?'opposition parlementaire (influence publique)':'mouvement hors Assemblée'}</b>.</p></div>
-    <div><span class="qLbl">Statut & échéance</span><p>${c.answer!==null?'<b>Réponse enregistrée :</b> '+esc(e.actions[c.answer][0]):'En attente d’arbitrage avant la clôture de '+date(s.t)+'.'}</p></div>
-    <div><span class="qLbl">Coût & options</span><p>Arbitrer ce dossier coûte <b>1 PA</b> (0 M C du parti). Vous pouvez aussi préparer une loi pérenne ou laisser passer.</p></div>
-    <div><span class="qLbl">Si vous ne répondez pas</span><p>${inPower(s)?'Sans réponse, la tension sociale augmente (+1,5 pt) et le dossier évolue sans votre arbitrage.':'Le gouvernement peut trancher seul à la clôture ; votre silence laisse l’initiative à la majorité.'}</p></div>
-   </div>
-   ${actionsBar(
-    btn('crisis',c.answer!==null?'Relire votre arbitrage':'Ouvrir et arbitrer le dossier','primary'),
-    e.region>=0?btn('jumpRegion '+e.region,ic('map')+'Voir '+regName,'paper'):'',
-    p.seats>0?btn('page parliament 1','Rechercher une loi','soft'):btn('page party 1','Actions hors Assemblée','soft')
-   )}
-  </section>`
- }
-
- if(loc&&!loc.done){
-  return `<section class="dossierCard">
-   <div class="panelHelp">${infoBtn('dossier','Arbitrage territorial')}</div>
-   ${small('Opportunité territoriale · '+esc(loc.actor)+' · '+REGION_DATA[loc.region].name)}
-   <h2>${esc(loc.title)}</h2>
-   <p class="dossierLead">${esc(loc.text)}</p>
-   ${actionsBar(btn('openLocal',ic('map')+'Arbitrer ce projet territorial','primary'),btn('jumpRegion '+loc.region,'Voir la carte','paper'))}
-  </section>`
- }
-
- return `<section class="dossierCard calm">
-  <div class="panelHelp">${infoBtn('bureau','Trimestre d’initiative')}</div>
-  ${small('Trimestre ordinaire · '+date(s.t))}
-  <h2>${inPower(s)?'Conduire le programme de la majorité':p.seats>0?'Construire l’alternance':'Développer votre mouvement hors Assemblée'}</h2>
-  <p class="dossierLead">${inPower(s)?'Aucune urgence immédiate ne bloque le trimestre : c’est le moment d’avancer sur vos engagements de coalition, le budget ou un chantier territorial.':p.seats>0?'Déposez une contre-proposition, ouvrez une commission de contrôle, contestez un vote ou nouez des médiations.':'Recrutez dans vos régions prioritaires, publiez votre programme et intervenez sur L’Agora pour préparer les législatives.'}</p>
-  ${actionsBar(p.seats>0?btn('page pouvoir 1','Rechercher une mesure','primary'):btn('page carriere 1','Recruter & faire campagne','primary'),btn('page country 0',ic('map')+'Explorer l’Atlas d’Astrée','paper'))}
+  </div>
  </section>`
 }
 
-function roleQuickActions(){
- const p=you(),g=s.gov,a=s.phase==='action'
- const items=[]
- if(g?.pm===s.me){
-  if((s.budgetYear<Math.floor(s.t/4)||s.provisional)&&!s.budget)items.push(btn('page gov 1',ic('coin')+'Arbitrer le budget annuel','reminder urgentRem'))
-  items.push(btn('page parliament 1',ic('search')+'Déposer un texte de majorité','soft'))
-  items.push(btn('page gov',ic('gov')+'Suivre les engagements de coalition','soft'))
- }else if(inPower(s)){
-  items.push(btn('page parliament 1',ic('search')+'Déposer un texte (1 PA)','soft'))
-  items.push(btn('page gov',ic('gov')+'Vérifier les engagements communs','soft'))
-  items.push(btn('page party 2',ic('party')+'Relations avec les partenaires','soft'))
- }else if(p.seats>0){
-  items.push(btn('page parliament 1',ic('search')+'Déposer une alternative (1 PA)','soft'))
-  if(g)items.push(btn('page gov',ic('parliament')+'Commission ou censure constructive','soft'))
-  items.push(btn('page party 1',ic('flag')+'Campagne & critique de votes','soft'))
- }else{
-  // 0 siège : actions hors Assemblée bien distinctes
-  items.push(btn('recruit '+(p.homeRegion||0),ic('plus')+'Recruter en '+REGION_DATA[p.homeRegion||0].short+' · 0,6 M C · 1 PA','primary',!a||p.ap<1||p.money<.6?'Indisponible':''))
-  items.push(btn('petition '+(p.homeRegion||0),ic('flag')+'Pétition citoyenne · 1 PA','soft',!a||p.ap<1?'Indisponible':''))
-  items.push(btn('page party 3',ic('mic')+'Parler sur L’Agora','soft'))
-  items.push(btn('page party 2',ic('party')+'Nouer des liens politiques','soft'))
- }
- if(s.crisis?.id==='panier')items.push(btn('compare',ic('price')+'Comparer Chèque vs TVA','reminder'))
- if(canDissolve(s)&&s.president===s.me)items.push(btn('dissolve','Convoquer des législatives anticipées','reminder urgentRem'))
- if(s.terr?.localChoice&&!s.terr.localChoice.done)items.push(btn('openLocal',ic('map')+'Projet : '+s.terr.localChoice.title,'reminder'))
- return `<div class="roleActions"><div class="eyebrow">Actions adaptées à votre rôle (${s.gov?.pm===s.me?'Premier ministre':inPower(s)?'Ministre':p.seats>0?partyStatus(p):'Fondateur · 0 siège'})</div><div class="btns">${items.join('')}</div></div>`
-}
-
-function turnPaceStrip(){
- // Rythme progressif sur les 3 premiers trimestres (surtout Initiation / Découverte)
- if(s.t>=s.start+3)return ''
- if(s.t>s.start&&s.mode!==0&&s.diff!=='decouverte')return ''
- const p=you()
- const step1Done=s.phase!=='formation'&&(!s.crisis||s.crisis.answer!==null)
- const step2Done=p.ap<3||s.queue.some(b=>b.actor===s.me)
- const curStep=!step1Done?1:!step2Done?2:3
- return `<div class="paceStrip" aria-label="Rythme du trimestre">
-  <span class="paceItem ${curStep===1?'now':step1Done?'done':''}"><i>1</i>${s.phase==='formation'?'Choisir majorité ou opposition':'Arbitrer le dossier prioritaire'}</span>
-  <span class="paceItem ${curStep===2?'now':step2Done?'done':''}"><i>2</i>${p.seats>0?'Déposer un texte ou agir (PA)':'Recruter ou parler sur L’Agora'}</span>
-  <span class="paceItem ${curStep===3?'now':''}"><i>3</i>Clore le trimestre & voir l’effet</span>
- </div>`
+function countryPulseBlock(){
+ const m=s.m,last=s.last?.old,dPct=debtPct(m)
+ const candidates=[
+  {k:'Inflation',v:pct(m.inflation),d:last?m.inflation-last.inflation:null,pos:0,st:kpiStatus('infl',m.inflation)},
+  {k:'Chômage',v:pct(m.unemployment),d:last?m.unemployment-last.unemployment:null,pos:0,st:kpiStatus('unemp',m.unemployment)},
+  {k:'Dette / PIB',v:pct(dPct),d:last?dPct-debtPct(last):null,pos:0,st:kpiStatus('debt',dPct)},
+  {k:'Tension sociale',v:fmt(m.tension,0)+'/100',d:last?m.tension-last.tension:null,pos:0,st:kpiStatus('tens',m.tension)},
+  {k:'Services publics',v:fmt(m.services,0)+'/100',d:last?m.services-last.services:null,pos:1,st:kpiStatus('serv',m.services)}
+ ]
+ // Choisir les 2 indicateurs les plus parlants (plus forte variation ou plus tendus au T1)
+ const picked=last
+  ?by(candidates,x=>Math.abs(x.d||0)*(x.k==='Inflation'||x.k==='Chômage'?10:1)).slice(0,2)
+  :candidates.slice(0,2)
+ return `<section class="secRule">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+   <span class="secKicker" style="margin:0">État du pays · ${date(s.t)}</span>
+   <div style="display:flex;gap:12px">
+    ${btn('page country 1','Tous les indicateurs →','projLink')}
+    ${btn('page country 0','Ouvrir l’Atlas →','projLink')}
+   </div>
+  </div>
+  <div class="countryPulse">${picked.map(x=>`<div class="pulseItem">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><span>${x.k}</span><span class="semPill is-${x.st.c}">${x.st.t}</span></div>
+   <strong>${x.v}</strong>
+   ${x.d!==null&&Math.abs(x.d)>=.05?`<small class="${x.d*(x.pos?1:-1)>=0?'good':'bad'}">${signed(x.d)}\u00a0pt depuis ${date(s.t-1)}</small>`:`<small class="muted">Niveau d’ouverture</small>`}
+  </div>`).join('')}</div>
+ </section>`
 }
 
 function advisorWidget(){
  ensureV3(s)
  if(!s.profile?.advisorOn)return ''
  const adv=advisorAdvice(s)
- return `<section class="advisorCard" aria-label="Conseillère de cabinet">
-  ${portraitSvg('advisor',{size:54,accent:'#9c6d27',label:'Maëlys Laurent · Conseillère de cabinet'})}
+ return `<section class="advisorCard" aria-label="Note de cabinet">
+  ${portraitSvg('advisor',{size:46,accent:'#80571e',label:'Maëlys Laurent · Conseillère de cabinet'})}
   <div class="advBody">
-   <div class="advTop"><span class="eyebrow">Conseillère de cabinet · Maëlys Laurent</span>${chip(esc(adv.step))}</div>
+   <div class="advTop"><span class="eyebrow">Note de cabinet · Maëlys Laurent</span></div>
    <p>${esc(adv.text)}</p>
   </div>
   ${btn('toggleAdvisor','Masquer','text advHide')}
  </section>`
 }
 
-function checklistCard(){
- const items=quarterChecklist(s)
- if(!items.length)return ''
- const doneCount=items.filter(x=>x.done).length
- return `<section class="panel checkPanel">
-  <div class="checkHead"><div>${small('Feuille de route · '+date(s.t))}<h3>Checklist du trimestre</h3></div>${chip(doneCount+'/'+items.length,doneCount===items.length?'yes':'')}</div>
-  <div class="checkList">${items.map(it=>`<div class="checkRow ${it.done?'isDone':''} ${it.mandatory&&!it.done?'isMand':''}">
-   <span class="checkDot" aria-hidden="true">${it.done?'✓':it.mandatory?'!':'·'}</span>
-   <div class="checkTxt"><b>${esc(it.label)}</b>${it.mandatory&&!it.done?'<small class="bad">Action obligatoire avant clôture</small>':''}</div>
-   ${!it.done?btn(it.action,esc(it.cta),'soft'):''}
-  </div>`).join('')}</div>
- </section>`
-}
-
-function paGuideBlock(){
- const p=you()
- const pistes=[
-  {pole:'Pouvoir',icon:'parliament',title:s.phase==='formation'?'Négocier la majorité ou préparer l’opposition':p.seats>0?'Déposer une loi ou simuler une majorité':'Rencontrer une personnalité d’influence',
-   sub:s.phase==='formation'?'1\u00a0PA pour la 1re offre · gratuit pour explorer':'Consultez les '+Object.keys(policies).length+' mesures et le simulateur 51/67',
-   act:s.phase==='formation'?'deal':p.seats>0?'page pouvoir 1':'page pouvoir 3',cta:s.phase==='formation'?'Négocier':'Ouvrir'},
-  {pole:'Médias',icon:'mic',title:'Tenir une conférence de presse ou parler sur L’Agora',
-   sub:'Façonnez votre image perçue (L’Agora gratuit · 0\u00a0PA) et lisez la revue à chaud',
-   act:'page medias 0',cta:'Studio'},
-  {pole:'Atlas & Terrain',icon:'map',title:'Inspecter les 6 régions et les 4 pays voisins',
-   sub:'Débloquez des crédits locaux, apaisez une frontière ou visitez Bréval',
-   act:'page country 0',cta:'Atlas'}
- ]
- return `<section class="panel paGuidePanel">${small('Guide d’action · '+p.ap+'\u00a0PA disponibles ce tour')}
-  <h2 style="font-size:1.12rem;margin-bottom:8px">Que faire de vos PA ce tour ?</h2>
-  <div class="paGuideGrid">${pistes.map(x=>`<div class="paGuideItem">
-   <span class="paTag">${esc(x.pole)}</span>
-   <b>${esc(x.title)}</b>
-   <small>${esc(x.sub)}</small>
-   ${btn(x.act,ic(x.icon,15)+x.cta,'soft wide')}
-  </div>`).join('')}</div>
- </section>`
-}
-
 function desk(){
- const g=s.gov,p=you(),pm=g?.pm,need=Math.max(0,51-p.seats)
- const nextPledge=inPower(s)?g?.pledges?.find(q=>q.status==='ouvert'):null
- const env=computeEnvergure(s)
- const roleKey=getPlayerRoleKey(s)
- const roleBanner=getPlayerTitle(s)
- const ribbonRole=roleKey==='president'?'pres':roleKey==='pm'?'pm':roleKey==='gov'?'gov':roleKey==='out'?'out':'opp'
- const ribbon=`<section class="situationRibbon role-${ribbonRole}">
-  <div class="ribCol ribParty">
-   ${partyPortrait(s,s.me,44)}
-   <div>
-    <span class="ribK">${esc(roleBanner)} · Envergure ${env.level}/5 (${esc(env.title)})</span>
-    <strong>${partyName(s.me,false,true)}</strong>
-    <small>${p.seats}\u00a0/\u00a0100 sièges · ${partyStatus(p)} ${p.seats>0&&p.seats<51?`· <b>manque ${need}\u00a0voix</b>`:''}</small>
+ ensureV6(s)
+ const g=s.gov,p=you(),form=s.phase==='formation'
+ const confRaw=detectBudgetConflict(s)
+ const conf=confRaw&&confRaw.hasConflict&&confRaw.mainDissenter?confRaw:null
+ const br=s.terr?.breval,c=s.crisis,ev=c?events.find(x=>x.id===c.id):null
+ const nextItems=unifiedNextItems(s)
+ let leftMain='',rightCard=''
+
+ // 1) CAS PRIORITAIRE A : CONFLIT BUDGÉTAIRE EN COALITION (scène de référence Section 03 & 08)
+ if(conf){
+  const dis=conf.mainDissenter
+  const talk=s.v6.budgetTalk&&s.v6.budgetTalk.t===s.t?s.v6.budgetTalk:null
+  const roundsLeft=talk?Math.max(0,(talk.maxRounds||2)-(talk.roundsUsed||0)):2
+  const outAlly=seatedIds(s).find(id=>id!==s.me&&!allies(g).includes(id)&&s.parties[id].seats>=4)
+  const opts=[
+   {key:'maintain',title:'Maintenir le projet et compter les voix',tag:'Rejet probable',tagCls:'is-bad',
+    desc:'Je protège les crédits promis aux services, mais je risque le rejet du budget et le régime provisoire.',
+    meta:'Coût : 0\u00a0PA · Risque : retrait des textes dépendants de recettes nouvelles'},
+   {key:'sunset',title:'Demander l’abstention de '+dis.tag+' contre une clause d’expiration',tag:'Compromis ciblé',tagCls:'is-good',
+    desc:'Je conserve une partie de l’effort cette année avec une date de fin et une évaluation publique au '+date(s.t+4)+'.',
+    meta:'Coût : '+(p.ap>0&&!talk?.roundsUsed?'1\u00a0PA':'0\u00a0PA')+' · Si '+dis.tag+' s’abstient, la loi ordinaire peut passer'},
+   {key:'redeploy',title:'Redéployer une enveloppe existante',tag:'Effort redéployé',tagCls:'is-warn',
+    desc:'Je limite la hausse nette en désignant une enveloppe à reporter (visible sur l’Atlas).',
+    meta:'Coût : '+(p.ap>0&&!talk?.roundsUsed?'1\u00a0PA':'0\u00a0PA')+' · Les élus du territoire reporté réagiront'},
+   {key:'split',title:'Fractionner la réforme et garantir la première tranche',tag:'Tranche réduite',tagCls:'is-warn',
+    desc:'Je protège les besoins urgents maintenant ; la seconde tranche dépendra du prochain budget.',
+    meta:'Coût : '+(p.ap>0&&!talk?.roundsUsed?'1\u00a0PA':'0\u00a0PA')+' · Élargit la majorité parlementaire'},
+   {key:'outside',title:'Chercher un autre appui pour ce seul vote'+(outAlly?' ('+s.parties[outAlly].tag+')':''),tag:'Appui externe',tagCls:'is-warn',
+    desc:'Je garde davantage de liberté sur le contenu, au prix d’une concession ponctuelle et d’une tension avec '+dis.tag+'.',
+    meta:'Coût : '+(p.ap>0&&!talk?.roundsUsed?'1\u00a0PA':'0\u00a0PA')+' · Le partenaire n’entre pas au gouvernement'}
+  ]
+  const selOpt=opts.find(o=>o.key===budgetChoiceKey)||opts[0]
+  const prev=previewBudgetStrategy(s,budgetChoiceKey)
+  const div=prev?.div||conf.projection,vm=prev?.vm||conf.math
+
+  leftMain=`<section>
+   <div class="secKicker">Entretien avec ${esc(dis.name)} · ${roundsLeft} échange${roundsLeft>1?'s':''} restant${roundsLeft>1?'s':''}</div>
+   <blockquote class="quoteCard">${esc(conf.quote)}<cite>${esc(dis.leader)} · ${esc(dis.name)} (${dis.seats}\u00a0sièges)</cite></blockquote>
+   ${talk?.outcomeNote?note(esc(talk.outcomeNote),talk.refused):''}
+   <div class="optList" role="radiogroup" aria-label="Options sur le projet de budget">${opts.map(o=>`<button type="button" class="optCard ${budgetChoiceKey===o.key?'on':''}" role="radio" aria-checked="${budgetChoiceKey===o.key?'true':'false'}" data-a="pickBudgetOpt ${o.key}">
+    <span class="optRadio" aria-hidden="true"></span>
+    <div>
+     <div class="optTop"><strong>${esc(o.title)}</strong><span class="optTag ${o.tagCls}">${esc(o.tag)}</span></div>
+     <p class="optDesc">${esc(o.desc)}</p>
+     <div class="optMeta">${esc(o.meta)}</div>
+    </div>
+   </button>`).join('')}</div>
+   <a class="mobSkip" href="#projCard">Voir la projection du vote (${div.yes} pour · ${div.no} contre) ↓</a>
+  </section>`
+
+  const swingTxt=!vm.pass&&vm.toYes>0
+   ?`Il manque <b>${vm.toYes} passage${vm.toYes>1?'s':''}</b> du contre au pour (ou <b>${vm.toAbst} abstention${vm.toAbst>1?'s':''}</b>).`
+   :vm.pass?`Majorité relative atteinte (${vm.margin}\u00a0voix d’écart).`:'Quorum ou majorité non atteints.'
+  rightCard=`<aside id="projCard" class="projPaper">
+   <div class="panelHelp">${infoBtn('voteRule','Règle du scrutin budgétaire')}</div>
+   <div class="secKicker">Projection si vous choisissez cette voie</div>
+   <h2>${vm.pass?'Adoption plausible':'Rejet probable'}</h2>
+   <p class="projRule">${esc(vm.rule)}</p>
+   ${projHemicycleSvg(div.yes,div.abstain,div.no,'Projection : '+div.yes+' pour, '+div.abstain+' abstentions, '+div.no+' contre')}
+   <div class="projNums">
+    <span class="cYes"><b>${div.yes}</b>Pour</span>
+    <span class="cAbs"><b>${div.abstain}</b>Abst.</span>
+    <span class="cNo"><b>${div.no}</b>Contre</span>
+   </div>
+   <div class="projKeyRows">
+    <div class="projKeyRow"><span>Mon parti</span><strong>${esc(p.tag)} · ${p.seats}\u00a0sièges</strong></div>
+    <div class="projKeyRow"><span>Investiture</span><strong>${seats(s,allies(g))}\u00a0soutiens (${seats(s,allies(g))-51>=0?'+'+(seats(s,allies(g))-51)+' au-dessus du seuil':'minoritaire'})</strong></div>
+    <div class="projKeyRow"><span>Confiance de ${esc(dis.tag)}</span><strong>${Math.round(dis.trust[s.me]??50)}/100 · désaccord budgétaire</strong></div>
+   </div>
+   <p class="muted" style="margin:0 0 14px">${swingTxt}</p>
+   ${btn('applyBudgetOpt '+budgetChoiceKey,selOpt.key==='maintain'?'Maintenir et passer au budget':selOpt.key==='sunset'?'Proposer la clause à '+dis.tag:selOpt.key==='redeploy'?'Appliquer le redéploiement':selOpt.key==='split'?'Fractionner le projet':'Solliciter cet appui','primary wide large')}
+   <div style="text-align:center;margin-top:4px">${btn('page gov 1','Voir le détail du budget (4 colonnes)','projLink')}</div>
+  </aside>`
+ }else if(s.v6.challenge==='cent_jours'&&s.v6.hundredStep<3){
+  // DÉFI : CENT JOURS POUR CONVAINCRE (3 séquences dans 1 trimestre)
+  const stepData=[
+   {title:'Séquence 1/3 · Consolider votre assise parlementaire',opts:['Proposer une charte de transparence budgétaire aux modérés','S’appuyer sur une déclaration de politique générale ferme','Ouvrir des discussions sur une mesure d’urgence ciblée']},
+   {title:'Séquence 2/3 · Bâtir un compromis sur un texte emblématique',opts:['Accepter un amendement de portée ciblée (soutien élargi)','Défendre le texte intégral financé par contribution','Reculer l’entrée en vigueur d’un trimestre pour rassurer']},
+   {title:'Séquence 3/3 · Défendre vos cent jours devant le pays',opts:['Présenter un bilan chiffré transparent des réussites et limites','Mettre l’accent sur les prochains chantiers territoriaux','Appeler à la mobilisation contre les blocages']}
+  ][s.v6.hundredStep]
+  leftMain=`<section>
+   <div class="secKicker">${esc(stepData.title)}</div>
+   <div class="optList">${stepData.opts.map((lbl,idx)=>`<button type="button" class="optCard" data-a="hundredStep ${idx}">
+    <span class="optRadio" aria-hidden="true"></span>
+    <div><div class="optTop"><strong>${esc(lbl)}</strong><span class="optTag">0\u00a0PA · séquence ${s.v6.hundredStep+1}/3</span></div></div>
+   </button>`).join('')}</div>
+  </section>`
+  rightCard=`<aside class="projPaper">
+   <div class="secKicker">Journal des Cent jours</div>
+   <h2>Assise du cabinet</h2>
+   <div class="projKeyRows">
+    <div class="projKeyRow"><span>Mon parti</span><strong>${esc(p.tag)} · ${p.seats}\u00a0sièges</strong></div>
+    <div class="projKeyRow"><span>Soutiens investis</span><strong>${g?seats(s,allies(g))+'\u00a0voix':'Affaires courantes'}</strong></div>
+    <div class="projKeyRow"><span>Crédibilité</span><strong>${fmt(p.cred,0)}/100</strong></div>
+   </div>
+   ${(s.v6.hundredLog||[]).map(x=>`<p class="fact">${esc(x)}</p>`).join('')||'<p class="muted">Chaque choix pèse sur la séquence suivante sans déclencher trois clôtures économiques.</p>'}
+  </aside>`
+ }else if(form){
+  // CONSULTATIONS D'INVESTITURE
+  const reachable=by(seatedIds(s).filter(i=>i!==s.me),i=>closeness(p,s.parties[i])+(s.parties[i].trust[s.me]??50)/2+s.parties[i].seats*.4).slice(0,4)
+  leftMain=`<section class="panel" style="padding:20px 22px">
+   <div class="panelHelp">${infoBtn('coalition','Négocier une majorité')}</div>
+   <div class="secKicker">Consultations d’ouverture · Investiture à 51 oui</div>
+   <h2>${p.seats>=51?'Former votre gouvernement':p.seats>0?'Construire une majorité ou choisir l’opposition':'Démarrer votre mouvement hors Assemblée'}</h2>
+   <p>${p.seats>0?'La première offre coûte 1 point d’action (3 tours maximum). Comparer, ajuster ou voter l’investiture reste gratuit.':'Avec 0 siège, votre mouvement agit dans les régions, les médias et les pétitions pour franchir 4\u00a0% aux prochaines législatives.'}</p>
+   ${s.rival?note('Initiative concurrente : <b>'+esc(s.parties[s.rival.pm].leader)+' ('+esc(s.parties[s.rival.pm].tag)+')</b> explore une coalition à '+seats(s,allies(s.rival))+' voix.'):''}
+   ${p.seats>0?actionsBar(btn('deal',ic('vote')+'Négocier un accord de gouvernement','primary large'),btn('oppose','Passer dans l’opposition','soft')):actionsBar(btn('oppose','Entrer en action hors Assemblée','primary large'))}
+  </section>`
+  rightCard=`<aside class="projPaper">
+   <div class="secKicker">Partenaires accessibles</div>
+   <h2>Rapport de force</h2>
+   <p class="projRule">Investiture : 51 voix pour obligatoires. Mon parti : ${p.seats}\u00a0siège${p.seats>1?'s':''}.</p>
+   <div class="legend">${reachable.map(i=>{
+    const q=s.parties[i],ti=trustInfo(s,i,s.me)
+    return `<button type="button" class="seat partyTint" style="--party-color:${esc(q.color)}" data-a="profile ${i}">
+     <span class="seatWho">${partyPortrait(s,i,34)}<span><b>${esc(q.name)}</b><small class="seatSub">${esc(q.leader)} · confiance ${ti.value}/100 (${ti.word})</small></span></span>
+     <strong>${q.seats}\u00a0sièges</strong>
+    </button>`
+   }).join('')||'<p class="muted">Aucun partenaire siégeant requis pour votre rôle.</p>'}</div>
+  </aside>`
+ }else if(s.crisis?.id==='prime'&&s.crisis.answer===null){
+  // UNE PRIME DE RISQUE (5 options réelles, Section 08)
+  const primeOpts=[
+   {key:'range',title:'Publier une fourchette de recettes avec clause de correction',tag:'Transparence',tagCls:'is-good',desc:'Apaise la prime de marché (−0,20\u00a0pt) et engage un réexamen si les rentrées déçoivent.'},
+   {key:'maturity',title:'Renégocier la maturité des échéances',tag:'Souplesse immédiate',tagCls:'is-warn',desc:'Allège le refinancement de court terme mais relève légèrement le coupon moyen du stock à terme.'},
+   {key:'freeze',title:'Geler un chantier identifié (Fibre des Hautes-Terres)',tag:'Économie ciblée',tagCls:'is-warn',desc:'Montre une économie immédiate aux créanciers, au prix d’une tension dans les Hautes-Terres.'},
+   {key:'contrib',title:'Annoncer une contribution temporaire soumise au vote',tag:'Recette votée',tagCls:'is-warn',desc:'Toute hausse fiscale devra être adoptée par l’Assemblée ; les créanciers saluent la prudence.'},
+   {key:'hold',title:'Maintenir le projet tel quel et expliquer le risque',tag:'Cap maintenu',tagCls:'is-bad',desc:'Préserve les services mais laisse le taux des nouveaux emprunts monter (+0,25\u00a0pt).'}
+  ]
+  const selP=primeOpts.find(x=>x.key===primeChoiceKey)||primeOpts[0]
+  leftMain=`<section>
+   <div class="secKicker">Arbitrage dette et services · Une prime de risque</div>
+   <div class="optList" role="radiogroup" aria-label="Options sur la prime de risque">${primeOpts.map(o=>`<button type="button" class="optCard ${primeChoiceKey===o.key?'on':''}" role="radio" aria-checked="${primeChoiceKey===o.key?'true':'false'}" data-a="pickPrimeOpt ${o.key}">
+    <span class="optRadio" aria-hidden="true"></span>
+    <div><div class="optTop"><strong>${esc(o.title)}</strong><span class="optTag ${o.tagCls}">${esc(o.tag)}</span></div><p class="optDesc">${esc(o.desc)}</p></div>
+   </button>`).join('')}</div>
+   ${pa('applyPrimeOpt '+selP.key,'Valider cet arbitrage',1,'primary large')}
+  </section>`
+  rightCard=`<aside class="projPaper">
+   <div class="panelHelp">${infoBtn('budget','Dette, taux de marché et coupon moyen')}</div>
+   <div class="secKicker">Comptes publics · ${date(s.t)}</div>
+   <h2>Taux de marché vs stock existant</h2>
+   <div class="projKeyRows">
+    <div class="projKeyRow"><span>Dette / PIB</span><strong>${pct(debtPct(s.m))}</strong></div>
+    <div class="projKeyRow"><span>Taux nouveaux emprunts</span><strong>${pct(s.m.rate,2)}</strong></div>
+    <div class="projKeyRow"><span>Coupon moyen du stock</span><strong>${pct(s.m.coupon,2)}</strong></div>
+   </div>
+   <p class="muted">Le taux des nouveaux emprunts réagit dès la clôture ; le coupon moyen du stock n’évolue que progressivement au fil du refinancement (~1/24 par trimestre).</p>
+   ${btn('page gov 1','Ouvrir le budget complet','projLink')}
+  </aside>`
+ }else if(br&&br.stage>=1&&!br.resolved&&br.stance===null){
+  // DOSSIER BRÉVAL UNIFIÉ
+  leftMain=`<section class="panel" style="padding:20px 22px">
+   <div class="panelHelp">${infoBtn('dossier','Dossier Aciéries de Bréval')}</div>
+   <div class="secKicker">Bassin du Nord · FerroNord SA · Décision au ${date(br.resolveAt)}</div>
+   <h2>1\u00a0450 emplois menacés sur deux lignes</h2>
+   <p>${inPower(s)?'En majorité, votre choix oriente le dialogue industriel ; toute aide ou commande publique exigera ensuite un texte voté par l’Assemblée.':'Hors gouvernement, vous exercez une pression publique et pouvez déposer une alternative sans engager directement le Trésor.'}</p>
+   ${actionsBar(btn('openBreval',ic('map')+'Arbitrer le dossier de Bréval','primary large'),btn('jumpRegion 1','Voir Bréval sur l’Atlas','soft'))}
+  </section>`
+  rightCard=`<aside class="projPaper">
+   <div class="secKicker">Territoire concerné</div>
+   <h2>Bassin du Nord</h2>
+   <div class="projKeyRows">
+    <div class="projKeyRow"><span>Entreprise</span><strong>FerroNord SA (Bréval)</strong></div>
+    <div class="projKeyRow"><span>Emplois directs</span><strong>4\u00a0200 (1\u00a0450 menacés)</strong></div>
+    <div class="projKeyRow"><span>Promesse publique</span><strong>${hasBrevalPromise(s)?'Engagée':'Aucune à ce stade'}</strong></div>
+   </div>
+   <p class="muted">Toute promesse d’emplois garantis fera l’objet d’une question de suivi dans la presse.</p>
+   ${btn('jumpRegion 1','Ouvrir le Bassin du Nord dans l’Atlas →','projLink')}
+  </aside>`
+ }else if(ev&&c.answer===null){
+  leftMain=`<section class="panel" style="padding:20px 22px">
+   <div class="panelHelp">${infoBtn('dossier','Lire un dossier')}</div>
+   <div class="secKicker">Dossier du trimestre · ${esc(ev.actor)}${ev.region>=0?' · '+REGION_DATA[ev.region].name:''}</div>
+   <h2>${esc(ev.title)}</h2>
+   <p>${esc(ev.text)}${c.extra?' <b>'+esc(c.extra)+'</b>':''}</p>
+   <p class="muted">Compétence : ${ev.competence==='locale'?'locale (collectivité)':ev.competence==='mixte'?'partagée État / territoires':'nationale'}. Arbitrer coûte 1 point d’action.</p>
+   ${actionsBar(btn('crisis','Examiner les options','primary large'),ev.region>=0?btn('jumpRegion '+ev.region,'Voir sur l’Atlas','soft'):'',p.seats>0?btn('page pouvoir 1','Explorer les mesures','soft'):'')}
+  </section>`
+  rightCard=bureauContextCard()
+ }else{
+  leftMain=`<section class="panel" style="padding:20px 22px">
+   <div class="secKicker">Initiative libre · ${p.ap}\u00a0point${p.ap>1?'s':''} d’action disponible${p.ap>1?'s':''}</div>
+   <h2>${inPower(s)?'Faire avancer vos priorités':p.seats>0?'Construire une alternative crédible':'Développer votre implantation'}</h2>
+   <p>${inPower(s)?'Préparez un texte, rencontrez un partenaire ou vérifiez les chantiers régionaux avant la clôture.':p.seats>0?'Déposez une contre-proposition, ouvrez une enquête parlementaire ou intervenez dans les médias.':'Recrutez dans votre région d’ancrage, lancez une pétition suivie ou prenez la parole dans les médias.'}</p>
+   ${actionsBar(
+    p.seats>0?btn('page pouvoir 1','Explorer les lois et mesures','primary'):btn('page carriere 1','Recruter et porter une pétition','primary'),
+    btn('page medias 0','Prendre la parole','soft'),
+    btn('page country 0','Consulter l’Atlas','soft')
+   )}
+  </section>`
+  rightCard=bureauContextCard()
+ }
+
+ const nextHtml=`<section class="secRule">
+  <div class="secKicker">Ensuite</div>
+  ${nextItems.length?`<div class="nextList">${nextItems.slice(0,5).map(it=>`<div class="nextRow">
+   <div class="nextRowBody">
+    <div class="nextRowTop"><span class="nextBadge ${it.tier}">${it.tier==='mand'?'Obligatoire':it.tier==='exp'?'Expire ce trimestre':'Facultatif'}</span><b>${esc(it.label)}</b></div>
+    <small>${esc(it.sub)}</small>
+   </div>
+   ${btn(it.act,esc(it.cta),'soft')}
+  </div>`).join('')}</div>`:'<p class="muted">Aucune autre obligation avant la clôture du trimestre.</p>'}
+ </section>`
+
+ return `<div class="deskStack">
+  ${v4UrgentCards()}
+  ${advisorWidget()}
+  <div class="bureauGrid">
+   <div class="bureauCol">
+    ${leftMain}
+    ${nextHtml}
+    ${countryPulseBlock()}
+   </div>
+   <div class="bureauCol">
+    ${rightCard}
+    ${!s.profile?.advisorOn?`<div style="text-align:right">${btn('toggleAdvisor','Afficher la note de cabinet','text')}</div>`:''}
    </div>
   </div>
-  <div class="ribCol">
-   <span class="ribK">Gouvernement</span>
-   <strong>${g?esc(s.parties[pm].leader)+' ('+esc(s.parties[pm].tag)+')':'Affaires courantes'}</strong>
-   <small>${g?seats(s,allies(g))+'\u00a0soutiens · '+g.members.map(i=>s.parties[i].tag).join(', '):'Aucune majorité investie'}</small>
-  </div>
-  <div class="ribCol">
-   <span class="ribK">Intention de vote</span>
-   <strong>${pct(s.poll.pct[s.me])} <small class="muted">(±\u00a0${fmt(diffSpec(s).pollErr)}\u00a0pt)</small></strong>
-   <small>Crédibilité ${fmt(p.cred,0)}/100 · Trésorerie ${fmt(p.money,2)}\u00a0M\u00a0C</small>
-  </div>
-  <div class="ribCol">
-   <span class="ribK">Échéance prioritaire</span>
-   <strong>${s.phase==='formation'?'Investiture':nextPledge?policies[nextPledge.id].title:p.seats===0?'Objectif 4\u00a0% · Législatives':'Législatives'}</strong>
-   <small>${s.phase==='formation'?'Consultations ouvertes':nextPledge?'Avant '+date(nextPledge.due):date(s.leg-1)+' ('+(s.leg-s.t)+'\u00a0trim.)'}</small>
-  </div>
- </section>`
+ </div>`
+}
 
- const miniAtlasPanel=`<section class="panel miniAtlasCard">
-  <div class="miniAtlasHead"><div>${small('Atlas vivant · Astrée & 4 voisins')}</div>${btn('page country 0',ic('map',15)+'Grand Atlas','soft')}</div>
-  ${miniAtlasSvg(s)}
-  <div class="miniDiploBar">${NEIGHBORS.map(nb=>{
-   const d=neighborDiplo(s,nb.id),dm=DIPLO_META[d.status]||DIPLO_META.neutre
-   return `<button type="button" class="miniDiploBtn" data-a="pickNeighbor ${nb.id}">${esc(nb.name.replace(/^(République du |Confédération de |Royaume de |Union de )/,'') )} <span class="semPill" style="background:${dm.bg};color:${dm.txt}">${esc(dm.label)}</span></button>`
-  }).join('')}</div>
- </section>`
-
- return `<div class="deskStack">${ribbon}${turnPaceStrip()}${advisorWidget()}<div class="deskLayout">
-   <div class="deskMain">${v4UrgentCards()}${dossierBrief()}${roleQuickActions()}${inboxBlock()}${paGuideBlock()}</div>
-   <div class="deskSide">${checklistCard()}${miniAtlasPanel}${compactMetrics()}${!s.profile?.advisorOn?btn('toggleAdvisor','Afficher la conseillère de cabinet','text wide'):''}</div>
-  </div></div>`
+function bureauContextCard(){
+ const p=you(),g=s.gov
+ if(p.seats===0){
+  const reg=REGION_DATA[p.homeRegion||0]
+  return `<aside class="projPaper">
+   <div class="secKicker">Mouvement hors Assemblée</div>
+   <h2>Cap vers le seuil de 4\u00a0%</h2>
+   <div class="projKeyRows">
+    <div class="projKeyRow"><span>Intentions actuelles</span><strong>${pct(s.poll.pct[s.me])} (±\u00a0${fmt(diffSpec(s).pollErr)}\u00a0pt)</strong></div>
+    <div class="projKeyRow"><span>Sympathisants</span><strong>${fmtInt(p.supporters)}</strong></div>
+    <div class="projKeyRow"><span>Région d’ancrage</span><strong>${esc(reg.name)}</strong></div>
+    <div class="projKeyRow"><span>Législatives</span><strong>${date(s.leg-1)} (${s.leg-s.t}\u00a0trim.)</strong></div>
+   </div>
+   ${btn('page carriere 1','Actions de terrain et pétitions →','primary wide')}
+  </aside>`
+ }
+ const coalSeats=g?seats(s,allies(g)):0
+ return `<aside class="projPaper">
+  <div class="secKicker">Situation institutionnelle</div>
+  <h2>${g?esc(s.parties[g.pm].leader)+' ('+esc(s.parties[g.pm].tag)+')':'Affaires courantes'}</h2>
+  <div class="projKeyRows">
+   <div class="projKeyRow"><span>Mon parti</span><strong>${esc(p.tag)} · ${p.seats}\u00a0sièges</strong></div>
+   <div class="projKeyRow"><span>Investiture</span><strong>${g?coalSeats+'\u00a0soutiens ('+(coalSeats>=51?'+'+(coalSeats-51)+' au-dessus du seuil':'minoritaire')+')':'Aucune majorité'}</strong></div>
+   <div class="projKeyRow"><span>Intentions de vote</span><strong>${pct(s.poll.pct[s.me])} (±\u00a0${fmt(diffSpec(s).pollErr)}\u00a0pt)</strong></div>
+   <div class="projKeyRow"><span>Crédibilité</span><strong>${fmt(p.cred,0)}/100</strong></div>
+  </div>
+  ${btn('page pouvoir 0','Ouvrir l’Hémicycle et les votes →','projLink')}
+ </aside>`
 }
 
 // --- Sélecteur unifié de mesures (Catalogue, Accords de coalition, Contre-offres, Programme électoral) ---
@@ -420,27 +631,77 @@ function dealForm(){
  const e=endorsement(s,o),sameDeal=s.drafted&&same(o,s.offer)
  const members=o.members,valid=unique(o.program)
  const other=s.draftOffer&&sameDeal&&!same(s.draftOffer,o)
- return `<div class="dealgrid"><div>
- ${small('Composition du cabinet · '+s.round+' / 3 offres envoyées')}
- ${s.parties.map((p,i)=>i===s.me||!p.seats?'':`<div class="partnerPick partyTint" style="--party-color:${esc(p.color)}">
-  <div class="partyHero" style="margin-bottom:6px">${partyPortrait(s,i,38)}<div><b>${esc(p.name)} (${esc(p.tag)})</b><small>${esc(p.leader)} · ${p.seats}\u00a0sièges</small></div></div>
-  ${field('role'+i,'Rôle dans l’accord',['Hors accord','Au gouvernement','Soutien extérieur (confiance & budget)'],members.includes(i)?1:o.outside.includes(i)?2:0)}
-  ${trustGauge(i,true)}
- </div>`).join('')}
- <details><summary>Portefeuilles et méthode d’arbitrage</summary>
- ${ministries.map((m,i)=>i===0?row(m,partyName(o.pm,true)):field('job'+i,m,members.map(k=>s.parties[k].name),o.jobs[i],members)).join('')}
- ${field('method','Désaccord interne',['Vote interne','Médiation'],o.method)}</details>
- <details open><summary>Ligne budgétaire et durée du pacte</summary>
- ${field('frame','Ligne budgétaire',frames,o.frame)}${field('term','Dernière échéance',['4 trimestres','6 trimestres','8 trimestres'],o.term,[4,6,8])}</details>
- </div><div>${proposalDetails(o)}
- ${note('Chaque partenaire doit consentir. Un soutien extérieur reste libre sur les lois ordinaires. Filtrer ou modifier l’offre reste gratuit jusqu’à l’envoi.')}
- ${valid?'':note('Choisissez trois engagements différents.',true)}
- ${other?btn('counter','Étudier la contre-offre','soft wide'):''}
- ${sameDeal&&e.ok?btn('invest 0','Soumettre à l’investiture (gratuit)','primary wide'):s.round<3?pa('negotiate','Transmettre l’offre',s.round?0:1,'primary wide',valid?'':'Engagements en double.'):note('Les trois tours de négociation sont épuisés. Les autres candidatures restent ouvertes.')}
- ${s.invite?btn('invite','Étudier une autre coalition','soft wide'):''}${btn('oppose','Passer dans l’opposition','text wide')}
- ${btn('delay','Reporter les consultations','text wide')}
- </div></div>
- <div class="dealPicker"><h3>Choisir les trois engagements du programme commun</h3>${measurePicker({mode:'deal',selected:o.program})}</div>`
+ const refusals=e.responses.filter(r=>!r.ok)
+ const mainDisagree=refusals[0]?s.parties[refusals[0].i].tag+' : '+refusals[0].why:(e.n<51?'Il manque '+(51-e.n)+' voix pour atteindre 51.':'Aucun désaccord bloquant.')
+ const costTxt=s.round?'0\u00a0PA (révision)':(sameDeal&&e.ok?'0\u00a0PA (investiture)':'1\u00a0PA à l’envoi')
+
+ const stepper=`<div class="coalStepper" role="tablist" aria-label="Étapes de l’accord">
+  ${[['1','Partenaires et statut'],['2','Priorités et concessions'],['3','Relire et envoyer']].map(([num,lbl],idx)=>
+   `<button type="button" class="stepbtn ${coalStep===idx+1?'on':coalStep>idx+1?'done':''}" data-a="coalStep ${idx+1}"><i>${num}</i><span>${lbl}</span></button>`
+  ).join('')}
+ </div>`
+
+ const abBar=`<div class="btns" style="margin-bottom:10px">
+  ${btn('saveCoalDraft A',coalDraftA?'Mettre à jour Projet A':'Enregistrer Projet A','soft')}
+  ${btn('saveCoalDraft B',coalDraftB?'Mettre à jour Projet B':'Enregistrer Projet B','soft')}
+  ${coalDraftA&&coalDraftB?btn('toggleCoalCompare',coalCompare?'Fermer la comparaison A / B':'Comparer Projet A et Projet B','paper'):''}
+ </div>`
+
+ let abHtml=''
+ if(coalCompare&&coalDraftA&&coalDraftB){
+  const eA=endorsement(s,coalDraftA),eB=endorsement(s,coalDraftB)
+  const card=(lbl,dr,ed,k)=>`<div class="coalAbCard">
+   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>Projet ${lbl}</b>${chip(ed.n+'/100 · '+(ed.ok&&ed.n>=51?'Viable':'Incomplet'),ed.ok&&ed.n>=51?'yes':'no')}</div>
+   <small><b>Cabinet :</b> ${dr.members.map(i=>tag(s,i)).join(', ')}</small>
+   <small><b>Soutien extérieur :</b> ${dr.outside.length?dr.outside.map(i=>tag(s,i)).join(', '):'Aucun'}</small>
+   <small><b>Budget :</b> ${frames[dr.frame]} · ${dr.term} trim.</small>
+   <small><b>Priorités :</b> ${dr.program.map(id=>policies[id].title).join(' · ')}</small>
+   <small><b>Désaccords :</b> ${ed.responses.filter(r=>!r.ok).map(r=>tag(s,r.i)).join(', ')||'Aucun'}</small>
+   ${btn('loadCoalDraft '+k,'Reprendre le Projet '+lbl,'soft wide')}
+  </div>`
+  abHtml=`<div class="coalAbGrid">${card('A',coalDraftA,eA,'A')}${card('B',coalDraftB,eB,'B')}</div>`
+ }
+
+ let stepBody=''
+ if(coalStep===1){
+  stepBody=`<p class="muted" style="margin-top:0">Choisissez qui entre au cabinet (portefeuilles partagés) et qui apporte un soutien extérieur (confiance et budget uniquement, sans ministère). Tout réglage reste gratuit jusqu’à l’envoi.</p>
+  <div class="parties">${s.parties.map((p,i)=>i===s.me||!p.seats?'':`<div class="partnerPick partyTint" style="--party-color:${esc(p.color)}">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <div class="partyHero" style="margin:0">${partyPortrait(s,i,38)}<div><b>${esc(p.name)} (${esc(p.tag)})</b><small>${esc(p.leader)} · ${p.seats}\u00a0sièges</small></div></div>
+    <div style="min-width:210px;flex:1">${field('role'+i,'Statut',['Hors accord','Au gouvernement','Soutien extérieur'],members.includes(i)?1:o.outside.includes(i)?2:0)}</div>
+   </div>
+   ${trustGauge(i,true)}
+  </div>`).join('')}</div>
+  ${actionsBar(btn('coalStep 2','Priorités et concessions →','primary'),btn('oppose','Passer dans l’opposition','text'))}`
+ }else if(coalStep===2){
+  stepBody=`<div class="cols">
+   <div>
+    <div class="eyebrow">Cadre budgétaire et durée</div>
+    ${field('frame','Ligne budgétaire',frames,o.frame)}
+    ${field('term','Dernière échéance',['4 trimestres','6 trimestres','8 trimestres'],o.term,[4,6,8])}
+    ${field('method','Règlement des désaccords',['Vote interne','Médiation'],o.method)}
+   </div>
+   <div>
+    <div class="eyebrow">Répartition des 5 portefeuilles clés</div>
+    ${ministries.map((m,i)=>i===0?row(m,partyName(o.pm,true)):field('job'+i,m,members.map(k=>s.parties[k].name),o.jobs[i],members)).join('')}
+   </div>
+  </div>
+  <div class="dealPicker"><h3>Trois engagements du programme commun</h3>${measurePicker({mode:'deal',selected:o.program})}</div>
+  ${actionsBar(btn('coalStep 1','← Partenaires','soft'),btn('coalStep 3','Relire et envoyer →','primary'))}`
+ }else{
+  stepBody=`${proposalDetails(o)}
+  ${valid?'':note('Choisissez trois engagements différents avant d’envoyer.',true)}
+  ${other?btn('counter','Étudier la contre-offre','soft wide'):''}
+  ${sameDeal&&e.ok?btn('invest 0','Soumettre à l’investiture (gratuit)','primary wide large'):s.round<3?pa('negotiate','Transmettre l’offre aux partenaires',s.round?0:1,'primary wide large',valid?'':'Engagements en double.'):note('Les trois tours de négociation sont épuisés. Les autres candidatures restent ouvertes.')}
+  ${actionsBar(btn('coalStep 2','← Ajuster priorités','soft'),s.invite?btn('invite','Étudier une autre coalition','soft'):'',btn('oppose','Passer dans l’opposition','text'),btn('delay','Reporter les consultations','text'))}`
+ }
+
+ const stickyBar=`<div class="coalSticky" aria-live="polite">
+  <div><b>${e.n}\u00a0/\u00a0100\u00a0voix</b> · Seuil 51 · ${refusals.length?refusals.length+' refus':'Tous d’accord'}<small>${esc(mainDisagree)}</small></div>
+  <div style="display:flex;align-items:center;gap:8px"><small>${costTxt} · ${s.round}/3 tours</small>${coalStep<3?btn('coalStep '+(coalStep+1),'Suivant →','paper'):''}</div>
+ </div>`
+
+ return stepper+abBar+abHtml+stepBody+stickyBar
 }
 
 function policyEditor(amend=false){

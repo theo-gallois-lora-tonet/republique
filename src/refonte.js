@@ -397,6 +397,8 @@ function withdrawnBillActionCmd(s,payload){
  const {id,action}=payload||{}
  const wd=s.v6.withdrawnBills.find(w=>w.id===id&&['retire','reporte'].includes(w.status))
  check(wd&&['redeploy','hold','abandon'].includes(action),'Aucun texte retiré correspondant.')
+ const sessItem=(s.v6.lastWithdrawnInSession||[]).find(w=>w.id===id)
+ if(sessItem)sessItem.choice=action
  if(action==='redeploy'){
   const redraft=draft(wd.id,s.me,{...params(wd.bill),fund:2,repeal:false})
   const issue=billIssue(s,redraft,false)

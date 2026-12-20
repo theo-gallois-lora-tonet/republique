@@ -3,25 +3,47 @@ function voteHistory(v){
 }
 
 function procedure(){
+ ensureV6(s)
  const b=s.agenda?.[0],v=s.votes[0],a=s.race,p=you()
  if(s.phase==='vote'){
   const t=s.amendment||b,pol=policies[t.id],d=division(s,t,p.seats?0:2,s.amendment?b:null)
+  const vm=voteMath(s,d,t)
   const change=s.amendment
-  const tight=typeof isSuspenseVote==='function'&&isSuspenseVote(d)
-  return pairs(stack(panel(billTitle(t),`${tight?`<div class="note danger"><b>Scrutin à suspense :</b> projection serrée (${d.yes}\u00a0pour, ${d.no}\u00a0contre). Chaque groupe compte !</div>`:''}
-   <p>${pol?esc(pol.desc):t.kind==='budget'?'Autoriser le budget annuel. Un rejet reconduit provisoirement les crédits précédents.':'Remplacer le gouvernement sans modifier les échéances.'}</p>
+  const tight=vm.tight
+  const swingHint=!vm.pass&&vm.toYes>0
+   ?`À ce stade (${d.yes} pour, ${d.no} contre, ${d.abstain} abst.), il manque ${vm.toYes} passage${vm.toYes>1?'s':''} du contre au pour${vm.toAbst?' ou '+vm.toAbst+' abstention'+(vm.toAbst>1?'s':''):''}.${vm.swingGroups.length?' Groupes capables de faire basculer seuls le vote : '+vm.swingGroups.map(x=>tag(s,x.id)+' ('+x.seats+' sièges)').join(', ')+'.':''}`
+   :`Marge projetée : ${vm.margin}\u00a0voix (${d.yes} pour, ${d.no} contre, ${d.abstain} abstentions).`
+  return pairs(stack(panel(billTitle(t),`${tight?`<div class="note danger"><b>Scrutin serré :</b> écart projeté de ${vm.margin}\u00a0voix (${d.yes}\u00a0pour, ${d.no}\u00a0contre). Chaque groupe peut faire basculer l’issue.</div>`:''}
+   <p>${pol?esc(pol.desc):t.kind==='budget'?'Autoriser le budget annuel. Un rejet reconduit provisoirement les crédits précédents (3/12es) et retire les textes dépendant de nouvelles recettes ou dépenses.':'Remplacer le gouvernement sans modifier les échéances.'}</p>
    ${change?note('Le vote porte sur l’amendement. Le texte définitif sera voté ensuite.'):''}
    ${pol?`${row('Intensité',pct(factors[t.scale]*100,0))}${row('Prise d’effet',date(terms(s,t).start))}${row('Coût net initial',money(terms(s,t).net))}${row('Financement',funds[t.fund])}${row('Durée',terms(s,t).dur?terms(s,t).dur+'\u00a0trim.':'Pérenne')}${t.clause?row('Clause','Maintien de l’emploi (+12\u00a0% coût)'):''}
-   <p>${t.repeal?'Les versements et effets futurs prendront fin.':effectWords(pol,t)}</p>`:b.o?proposalDetails(b.o):row('Ajustement annuel',money([0,4,-5][t.frame]*s.m.gdp/500))}
+   <p>${t.repeal?'Les versements et effets futurs prendront fin.':effectWords(pol,t)}</p>`:b.o?proposalDetails(b.o):row('Ajustement annuel proposé',signed([0,4,-5][t.frame]*s.m.gdp/500,1)+'\u00a0Md\u00a0C/an ('+signed([0,4,-5][t.frame]*s.m.gdp/2000,2)+'\u00a0Md\u00a0C/trim.)')}
    ${pol&&p.seats>0&&!change&&!b.amended&&!b.read&&!b.repeal?btn('openAmend',ic('file')+'Proposer un amendement','soft wide'):''}`,(change?'Amendement':b.read?'Seconde lecture':'Proposé par '+esc(tag(s,b.actor)))+' · '+s.agenda.length+' dossier(s) restant(s)','','voteRule')+
    panel(p.seats>0?'Votre consigne':'Séance parlementaire (0 siège)',p.seats>0
-    ?actionsBar(btn('cast 0','Pour','green'),btn('cast 1','Contre','red'),btn('cast 2','Abstention'))+`<p class="muted">${esc(d.why)}. Voter ne coûte aucun point.</p>`
+    ?actionsBar(btn('cast 0','Pour','green'),btn('cast 1','Contre','red'),btn('cast 2','Abstention'))+`<p class="muted">${esc(vm.rule)}. Voter ne coûte aucun point d’action.</p>`
     :note('Votre mouvement compte 0 siège à l’Assemblée : vous ne pouvez pas voter en séance. Suivez le scrutin pour réagir dans la presse.')+btn('cast 2','Suivre le scrutin','primary wide'),'','','voteRule')),
-   panel('Rapport de force',chamber(d,!!pol?.revision)+supportTable(d),p.seats>0?'Si votre groupe vote pour':'Projection des groupes siégeant','','hemicycle'))
+   panel('Rapport de force',`<p class="projRule">${esc(vm.rule)}</p>`+chamber(d,!!pol?.revision)+`<p class="muted" style="margin:6px 0 8px">${esc(swingHint)}</p>`+supportTable(d),p.seats>0?'Projection si votre groupe vote pour':'Projection des groupes siégeant','','hemicycle'))
  }
  if(s.phase==='résultat'){
-  const tight=typeof isSuspenseVote==='function'&&isSuspenseVote(v)
-  return pairs(panel(esc(v.title),`${tight?chip('Scrutin serré · dépouillement groupe par groupe','warn'):''}<h2 class="${v.pass?'good':'bad'}">${v.pass?'Adopté':'Rejeté'}</h2><p>${esc(s.message)}</p>${btn('next',s.after==='vote'?'Revenir au texte':s.after==='signature'?'Passer à la présidence':s.agenda.length>1?'Scrutin suivant':'Résoudre le trimestre','primary wide')}`,date(s.t)),panel('Détail du vote',voteHistory(v),'','','voteRule'))
+  const vm=voteMath(s,v,null)
+  const tight=vm.tight
+  const withdrawn=s.v6.lastWithdrawnInSession||[]
+  const withdrawnHtml=withdrawn.length?withdrawn.map(wb=>`<div class="withdrawBox">
+   <h3>${esc(v.title)} rejeté · ${v.yes} pour, ${v.no} contre${v.abstain?', '+v.abstain+' abst.':''}</h3>
+   <p>${esc(wb.reason)} Votre texte <b>« ${esc(wb.title)} »</b> ne peut plus être examiné sous cette forme.</p>
+   ${wb.choice?note('Suite retenue : <b>'+(wb.choice==='redeploy'?'brouillon par redéploiement préparé pour le prochain trimestre':wb.choice==='hold'?'texte conservé pour le prochain budget':'proposition abandonnée')+'</b>.'):`
+    <div class="btns" style="margin-top:10px">
+     ${btn('withdrawnAct '+wb.id+' redeploy','Préparer une version par redéploiement','primary')}
+     ${btn('withdrawnAct '+wb.id+' hold','Conserver le texte pour le prochain budget','soft')}
+     ${btn('withdrawnAct '+wb.id+' abandon','Abandonner la proposition','text')}
+    </div>
+    <small style="margin-top:6px">La séance ne permet plus d’amender ce texte aujourd’hui : la première action prépare un brouillon recevable pour la prochaine fenêtre parlementaire.</small>`}
+  </div>`).join(''):''
+  const remainCount=Math.max(0,s.agenda.length-1)
+  return pairs(
+   panel(esc(v.title),`${tight?chip('Scrutin serré · '+vm.margin+' voix d’écart','warn'):''}<h2 class="${v.pass?'good':'bad'}">${v.pass?'Adopté':'Rejeté'} · ${v.yes} pour, ${v.no} contre${v.abstain?', '+v.abstain+' abst.':''}</h2><p>${esc(s.message)}</p>${withdrawnHtml}${btn('next',s.after==='vote'?'Revenir au texte':s.after==='signature'?'Passer à la présidence':remainCount>0?'Scrutin suivant ('+remainCount+' restant'+(remainCount>1?'s':'')+')':'Clore la séance et voir le bilan','primary wide')}`,date(s.t)),
+   panel('Détail du vote',`<p class="projRule">${esc(vm.rule)} · Écart : ${vm.margin}\u00a0voix.</p>`+voteHistory(v),'','','voteRule')
+  )
  }
  if(s.phase==='signature')return panel(billTitle(b),`<p>Vous occupez la présidence. La Cour contrôle la procédure, la compétence et les garanties de liberté. Une seule nouvelle lecture est permise.</p>${court(s,b)?note(court(s,b),true):''}${actionsBar(btn('sign 0','Promulguer','primary',court(s,b)),btn('sign 1','Nouvelle lecture'),btn('sign 2','Saisir la Cour'))}`)
  if(s.phase==='duel'){
@@ -72,7 +94,7 @@ function bars(values,seatsArr=null,snap=null){
  const pids=list.map((_,i)=>i)
  return '<div class="bars">'+by(pids,i=>values[i]||0).filter(i=>(values[i]||0)>.05||(seatsArr&&seatsArr[i]>0)).map(i=>{
   const p=list[i]
-  return `<div><div class="line"><span>${dot(p)}${esc(p.name)}${p.orientation?` <em class="orient">(${esc(p.orientation)})</em>`:''}</span><strong>${pct(values[i]||0)}${seatsArr?' · '+seatsArr[i]+'\u00a0s.':''}</strong></div><div class="track"><i style="width:${limit(values[i]||0,0,100)}%;--c:${esc(p.color)}"></i></div></div>`
+  return `<div><div class="line"><span>${dot(p)}${esc(p.name)}${p.orientation?` <em class="orient">(${esc(p.orientation)})</em>`:''}</span><strong>${pct(values[i]||0)}${seatsArr?' · '+seatsArr[i]+'\u00a0siège'+(seatsArr[i]>1?'s':''):''}</strong></div><div class="track"><i style="width:${limit(values[i]||0,0,100)}%;--c:${esc(p.color)}"></i></div></div>`
  }).join('')+'</div>'
 }
 function regionTable(r){
@@ -116,24 +138,47 @@ function cabinet(tabIdx=0){
  const g=s.gov,r=forecast(s),y=annualPlan(s),last=s.accounts.at(-1),due=s.phase==='action'&&g&&s.budgetYear<Math.floor(s.t/4)||s.phase==='action'&&g&&s.provisional
  const subBar=`<div class="subSwitchRow">${btn('govSub 0',ic('gov',16)+'Conseil des 7 ministres, Coalition & Opposition',tabIdx===0?'primary':'soft')}${btn('govSub 1',ic('coin',16)+'Cycle PLF, 7 Enveloppes & Finances'+(due?' · À arbitrer':''),tabIdx===1?'primary':'soft')}</div>`
  if(tabIdx===1){
-  const f=s.m.gdp/500,envSum=sum(s.v5.plfEnvelopes)
-  const plfSimHtml=`<div class="eyebrow" style="margin-top:10px">Simulateur budgétaire PLF · 7 enveloppes ministérielles ${infoBtn('budget','Fonctionnement du PLF')}</div>
-   <p class="muted" style="margin:2px 0 8px">Solde net des arbitrages : <b>${signed(envSum*.8,1)}\u00a0Md\u00a0C/an</b> · Effet estimé sur taux directeur : <b>${envSum>2?'+0,06\u00a0pt':envSum<-2?'−0,06\u00a0pt':'Neutre'}</b>.</p>
-   <div class="plfGrid">${MINISTRIES_V5.map((m,idx)=>{
-    const cur=s.v5.plfEnvelopes[idx]||0
-    const canEdit=s.phase==='action'&&g?.pm===s.me
-    return `<div class="plfRow">
-     <div><b>${esc(m.name)}</b><small>${esc(m.effect)}</small></div>
-     <div class="btns">${[[-1,'−1\u00a0Éco'],[0,'0\u00a0Éq.'],[1,'+1\u00a0Prio']].map(([v,lbl])=>btn(`plfEnv ${idx} ${v}`,lbl,cur===v?'primary':'soft',canEdit?'':'Réservé au Premier ministre en phase d’action.')).join('')}</div>
-    </div>`
-   }).join('')}</div>`
-  return subBar+pairs(stack(panel('PLF · Exercice '+(2027+Math.floor(s.t/4)),(s.provisional?note('Budget rejeté. Trois douzièmes des crédits précédents et aucun financement nouveau.',true):'')+
-  row('Orientation votée',frames[s.frame])+row('Taux directeur / Coupon moyen',pct(s.m.rate,2)+' · '+pct(s.m.coupon,2))+row('Ajustement global des crédits',money(r.adjust*4))+
-  (due?`<h3>Budget annuel à voter</h3><p>Le texte est inscrit d’office. Une hausse soutient les services ; une coupe les fragilise et calme la dette.</p>${g.pm===s.me?frames.map((x,j)=>btn('budget '+j,x+' · '+signed([0,4,-5][j]*f)+'\u00a0Md\u00a0C\u00a0/\u00a0an',(s.budget?.frame??g.frame)===j?'primary wide':'soft wide')).join(''):''}${row('Proposé',frames[s.budget?.frame??g.frame])}`:'<p>En T3–T4, préparez vos 7 enveloppes ci-dessous avant le vote solennel du PLF.</p>')+plfSimHtml,'','','budget'),
-  panel('Exercice · Recettes détaillées & Crédits',accounts(y)+`<div class="eyebrow" style="margin-top:8px">Recettes (TVA, IR, IS, énergie/douanes)</div>${y.sources.map((v,j)=>row(incomeLabels[j],money(v))).join('')}${row('Mesures fiscales',money(y.tax))}
+  ensureV6(s)
+  const f=s.m.gdp/500,envSum=sum(s.v5.plfEnvelopes),enactedSum=sum(s.v6.enactedEnvelopes)
+  const chosenFrame=s.budget?.frame??g?.frame??s.frame
+  const frameDelta=[0,4,-5][chosenFrame]*f
+  const enactedFrameDelta=s.provisional?0:[0,4,-5][s.frame]*f
+  const envBase=[18,50,18,15,25,45,12]
+  const canEdit=s.phase==='action'&&g?.pm===s.me
+  const plfTableHtml=`<div class="eyebrow" style="margin-top:12px">Sept enveloppes ministérielles (en Md\u00a0C / an) ${infoBtn('budget','Fonctionnement du PLF')}</div>
+   <p class="muted" style="margin:2px 0 8px">
+    <b>Budget de l’État en milliards (Md\u00a0C)</b> — distinct de la trésorerie de votre parti (${fmt(you().money,2)}\u00a0M\u00a0C).<br>
+    Ajustement global proposé : <b>${signed(frameDelta,1)}\u00a0Md\u00a0C/an</b> (${signed(frameDelta/4,2)}\u00a0Md\u00a0C/trim.) · Arbitrages d’enveloppes (ajoutés avant compensation) : <b>${signed(envSum*.8,1)}\u00a0Md\u00a0C/an</b> · Total hors mesures nouvelles : <b>${signed(frameDelta+envSum*.8,1)}\u00a0Md\u00a0C/an</b>.
+   </p>
+   <div class="plfTableWrap"><table class="plfTable">
+    <thead><tr><th>Enveloppe</th><th>En vigueur</th><th>Mon projet</th><th>Écart</th><th>Après le vote</th><th>Arbitrage</th></tr></thead>
+    <tbody>${MINISTRIES_V5.map((m,idx)=>{
+     const base=round(envBase[idx]*f,1)
+     const curEnacted=s.provisional?0:(s.v6.enactedEnvelopes[idx]||0)
+     const curDraft=s.v5.plfEnvelopes[idx]||0
+     const vigVal=round(base+curEnacted*.8,1)
+     const projVal=round(base+curDraft*.8,1)
+     const diffVal=round(projVal-vigVal,1)
+     const afterTxt=s.provisional&&!due?'3/12es ('+fmt(vigVal,1)+')':due?fmt(projVal,1)+' si adopté':fmt(vigVal,1)
+     return `<tr>
+      <td><b>${esc(m.name)}</b><small>${esc(m.effect)}</small></td>
+      <td>${fmt(vigVal,1)}</td>
+      <td><b>${fmt(projVal,1)}</b></td>
+      <td class="${diffVal>0?'isPos':diffVal<0?'isNeg':''}">${diffVal===0?'0,0':signed(diffVal,1)}</td>
+      <td>${afterTxt}</td>
+      <td><div class="btns" style="justify-content:flex-end;gap:4px">${[[-1,'−0,8'],[0,'0'],[1,'+0,8']].map(([v,lbl])=>btn(`plfEnv ${idx} ${v}`,lbl,curDraft===v?'primary':'soft',canEdit?'':'Réservé au Premier ministre en phase d’action.')).join('')}</div></td>
+     </tr>`
+    }).join('')}</tbody>
+   </table></div>
+   <small class="muted">En cas de rejet du budget, aucune hausse du seul projet rejeté n’est exécutée : les crédits antérieurs en vigueur (${signed(enactedFrameDelta+enactedSum*.8,1)}\u00a0Md\u00a0C/an) s’appliquent par trois douzièmes provisoires et seul le redéploiement reste autorisé.</small>`
+  const sunsetHtml=(s.v6.sunsetClauses||[]).length?`<div class="note" style="margin-top:8px"><b>Clauses d’expiration actives :</b> ${s.v6.sunsetClauses.map(c=>esc(c.label)+' (échéance '+date(c.due)+', '+esc(tag(s,c.partner))+')').join(' · ')}</div>`:''
+  return subBar+pairs(stack(panel('PLF · Exercice '+(2027+Math.floor(s.t/4)),(s.provisional?note('Régime provisoire (3/12es) : le dernier budget a été rejeté. Les crédits antérieurs sont reconduits sans financement nouveau. Un nouveau budget peut être déposé dès ce trimestre.',true):'')+
+  row('Orientation votée en vigueur',s.provisional?'Crédits provisoires (3/12es)':frames[s.frame])+row('Taux nouveaux emprunts / Coupon du stock',pct(s.m.rate,2)+' · '+pct(s.m.coupon,2))+row('Ajustement global en vigueur',money(r.adjust*4)+' / an ('+money(r.adjust)+' / trim.)')+
+  (due?`<h3>Projet de budget annuel à soumettre</h3><p>Une hausse soutient les services (+4,0\u00a0Md\u00a0C/an = +1,0\u00a0Md\u00a0C/trim.) ; une coupe calme la dette mais fragilise les services.</p>${g.pm===s.me?frames.map((x,j)=>btn('budget '+j,x+' · '+signed([0,4,-5][j]*f)+'\u00a0Md\u00a0C/an',chosenFrame===j?'primary wide':'soft wide')).join(''):''}${row('Projet retenu pour la séance',frames[chosenFrame])}`:'<p class="muted">Le prochain vote annuel du budget interviendra à l’ouverture de l’exercice suivant.</p>')+plfTableHtml+sunsetHtml,'','','budget'),
+  panel('Exercice · Recettes détaillées et crédits',accounts(y)+`<div class="eyebrow" style="margin-top:8px">Recettes (TVA, IR, IS, énergie et douanes)</div>${y.sources.map((v,j)=>row(incomeLabels[j],money(v))).join('')}${row('Mesures fiscales',money(y.tax))}
   <details><summary>Crédits primaires par mission</summary>${y.uses.map((v,j)=>row(outLabels[j],money(v))).join('')}${row('Mesures et arbitrages',money(y.adjust+y.spend))}</details>`,y.known+'\u00a0trim. réalisés · reste à bases constantes')),
   stack(panel('Comptes trimestriels',accounts(last||r)+(last?execution(last):''),last?'Réalisé · '+date(last.t):'Prévision d’ouverture'),
-  panel('Historique annuel',annual()+note('Le déficit augmente la dette. La crédibilité du PLF agit directement sur le taux directeur et le refinancement (~1/24 du stock/trim.).'))))
+  panel('Historique annuel',annual()+note('Le déficit s’ajoute à la dette publique (en Md\u00a0C). Le taux des nouveaux emprunts réagit vite ; le coupon moyen du stock évolue au rythme du refinancement (~1/24 par trimestre).'))))
  }
 
  // tabIdx === 0 : Conseil des 7 ministres (portraits, compétence, loyauté, remaniement), Présidence, Programme commun, Décrets & Opposition
@@ -366,7 +411,7 @@ function country(){
     btn('speechRegion '+j,ic('mic',15)+'Discours régional','soft'),
     btn('jumpRegionLaws '+j,'Lois '+r.short+' →','soft')
    )}
-  `,'Tiroir d’inspection · '+r.weight+'\u00a0% de la population')
+  `,'Fiche régionale · '+r.weight+'\u00a0% de la population')
 
   return t+`<div class="atlasLayout">
    <div class="stack"><section class="panel atlasCard"><div class="panelHelp">${infoBtn('map','Aide sur l’Atlas')}</div>

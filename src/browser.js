@@ -170,24 +170,34 @@ function quickSearchModal(){
  if(!s)return
  popup='quickSearch'
  const q=normText(quickSearchQuery)
- const items=[]
- // 110 mesures
- for(const p of Object.values(policies))items.push({cat:'Loi',title:p.title,sub:areas[p.area]+' · '+fmtBudgetImpact(p.cost),hay:p.title+' '+p.desc+' '+areas[p.area]+' '+p.tags.join(' '),act:'law '+p.id})
- // 6 régions + 10 villes/POI + 4 voisins
- REGION_DATA.forEach((r,j)=>items.push({cat:'Région',title:r.name,sub:r.summary,hay:r.name+' '+r.summary+' '+r.cities.map(c=>c.name).join(' '),act:'jumpRegion '+j}))
- ATLAS_POIS.forEach(pt=>items.push({cat:'Site',title:pt.name,sub:pt.desc,hay:pt.name+' '+pt.desc,act:'openPoi '+pt.id}))
- NEIGHBORS.forEach(nb=>items.push({cat:'Voisin',title:nb.name,sub:nb.relation,hay:nb.name+' '+nb.party+' '+nb.relation,act:'pickNeighbor '+nb.id}))
- // 7 ministres + 22 personnalités + 5 corps intermédiaires + 12 sujets médias
+ const groups={Personne:[],Lieu:[],Mesure:[],Dossier:[]}
+ // Personnes : partis + personnalités + journalistes + ministres + société civile
+ s.parties.forEach(p=>groups.Personne.push({cat:'Parti',title:p.name+' ('+p.tag+')',sub:p.leader+' · '+p.seats+' siège'+(p.seats>1?'s':''),hay:p.name+' '+p.tag+' '+p.leader+' '+(p.orientation||''),act:'profile '+p.id}))
+ allFigures(s).filter(f=>!f.isParty).forEach(f=>groups.Personne.push({cat:'Personnalité',title:f.name,sub:f.role,hay:f.name+' '+f.role+' '+f.bio,act:'openFigure '+f.id}))
  ensureV5(s)
- s.v5.ministers.forEach(m=>items.push({cat:'Ministre',title:m.name+' · '+m.holder,sub:s.parties[m.partyId]?.name||'',hay:m.name+' '+m.holder,act:'page pouvoir 2'}))
- allFigures(s).forEach(f=>items.push({cat:'Personnalité',title:f.name,sub:f.role,hay:f.name+' '+f.role+' '+f.bio,act:f.isParty?'relDetails '+f.partyId:'openFigure '+f.id}))
- SOCIAL_GROUPS_V5.forEach(sg=>items.push({cat:'Société civile',title:sg.name,sub:sg.leader+' · '+sg.desc,hay:sg.name+' '+sg.leader+' '+sg.desc,act:'page pouvoir 4'}))
- AGORA_THEMES.forEach((th,ti)=>items.push({cat:'Médias',title:th.label,sub:'Studio Médias & L’Agora',hay:th.label+' '+th.angles.map(a=>a.label).join(' '),act:'jumpMediaTheme '+ti}))
+ s.v5.ministers.forEach(m=>groups.Personne.push({cat:'Ministre',title:m.holder+' · '+m.name,sub:s.parties[m.partyId]?.name||'',hay:m.name+' '+m.holder,act:'page pouvoir 2'}))
+ SOCIAL_GROUPS_V5.forEach(sg=>groups.Personne.push({cat:'Organisation',title:sg.leader+' · '+sg.name,sub:sg.desc,hay:sg.name+' '+sg.leader+' '+sg.desc,act:'page pouvoir 4'}))
+ // Lieux : régions + sites + voisins
+ REGION_DATA.forEach((r,j)=>groups.Lieu.push({cat:'Région',title:r.name,sub:r.summary,hay:r.name+' '+r.summary+' '+r.cities.map(c=>c.name).join(' '),act:'jumpRegion '+j}))
+ ATLAS_POIS.forEach(pt=>groups.Lieu.push({cat:'Site',title:pt.name,sub:pt.desc,hay:pt.name+' '+pt.desc,act:'openPoi '+pt.id}))
+ NEIGHBORS.forEach(nb=>groups.Lieu.push({cat:'Voisin',title:nb.name,sub:nb.relation,hay:nb.name+' '+nb.party+' '+nb.relation,act:'pickNeighbor '+nb.id}))
+ // Mesures : 110 lois
+ for(const p of Object.values(policies))groups.Mesure.push({cat:'Mesure',title:p.title,sub:areas[p.area]+' · '+fmtBudgetImpact(p.cost),hay:p.title+' '+p.desc+' '+areas[p.area]+' '+p.tags.join(' '),act:'law '+p.id})
+ // Dossiers & presse
+ if(s.terr?.breval?.stage>=1)groups.Dossier.push({cat:'Dossier',title:'Aciéries de Bréval (FerroNord)',sub:s.terr.breval.resolved?'Clos · archive consultable':'Bassin du Nord · 1 450 emplois menacés',hay:'breval acierie ferronord nord emplois',act:s.terr.breval.resolved?'jumpRegion 1':'openBreval'})
+ if(s.crisis){const ev=events.find(e=>e.id===s.crisis.id);if(ev)groups.Dossier.push({cat:'Dossier',title:ev.title,sub:ev.actor,hay:ev.title+' '+ev.actor+' '+ev.text,act:'crisis'})}
+ ;(s.press?.inbox||[]).forEach(it=>groups.Dossier.push({cat:'Presse',title:it.title,sub:it.media+(it.status==='answered'?' · clos':' · en attente'),hay:it.title+' '+it.media+' '+it.prompt+' elodie thomas',act:it.status==='answered'?'page medias 0':'openPress '+it.id}))
+ AGORA_THEMES.forEach((th,ti)=>groups.Dossier.push({cat:'Médias',title:th.label,sub:'Prendre la parole dans Médias',hay:th.label+' '+th.angles.map(a=>a.label).join(' '),act:'jumpMediaTheme '+ti}))
 
- const hits=q?items.filter(it=>normText(it.hay).includes(q)).slice(0,22):items.filter(it=>['Région','Voisin','Ministre','Société civile'].includes(it.cat)).slice(0,14)
- show('Recherche globale rapide (⌘K)',`
-  <label class="searchField" style="margin-bottom:10px">${ic('search',17)}<input type="search" data-k="quickSearch" value="${esc(quickSearchQuery)}" placeholder="Chercher une loi, région, ville, voisin, ministre, personnalité, syndicat, thème média…" aria-label="Recherche globale"></label>
-  <div class="encyList">${hits.map(it=>`<button type="button" class="pick" style="min-height:48px;margin-bottom:6px" data-a="quickJump ${esc(it.act)}"><span><span class="chip">${esc(it.cat)}</span> <b>${esc(it.title)}</b><small>${esc(it.sub)}</small></span><strong>→</strong></button>`).join('')||'<p class="muted">Aucun résultat pour « '+esc(quickSearchQuery)+' ».</p>'}</div>
+ const sections=Object.entries(groups).map(([gName,arr])=>{
+  const hits=q?arr.filter(it=>normText(it.hay).includes(q)).slice(0,6):arr.slice(0,3)
+  if(!hits.length)return ''
+  return `<div class="eyebrow" style="margin:10px 0 4px">${gName} (${hits.length})</div>`+hits.map(it=>`<button type="button" class="pick" style="min-height:46px;margin-bottom:5px" data-a="quickJump ${esc(it.act)}"><span><span class="chip">${esc(it.cat)}</span> <b>${esc(it.title)}</b><small>${esc(it.sub)}</small></span><strong>→</strong></button>`).join('')
+ }).filter(Boolean).join('')
+
+ show('Recherche rapide (⌘K / Ctrl+K)',`
+  <label class="searchField" style="margin-bottom:10px">${ic('search',17)}<input type="search" data-k="quickSearch" value="${esc(quickSearchQuery)}" placeholder="Chercher Élodie, Bréval, UC, chèque, hôpital, Sévérie…" aria-label="Recherche rapide"></label>
+  <div class="encyList">${sections||'<p class="muted">Aucun résultat pour « '+esc(quickSearchQuery)+' ».</p>'}</div>
  `,true)
 }
 function restore(source){
@@ -444,17 +454,53 @@ function crisisView(){
  const c=s.crisis,e=events.find(y=>y.id===c.id)
  show(e.title,small(e.actor+(e.step?' · Étape '+e.step:'')+(e.region>=0?' · '+REGION_DATA[e.region].name:''))+(!inPower(s)?note('Hors gouvernement : vous pouvez défendre une proposition publique (influence réduite, sans engager directement le Trésor).'):'')+`<p>${esc(e.text)}</p>${c.extra?`<p><b>${esc(c.extra)}</b></p>`:''}${c.answer!==null?note('Votre choix · '+e.actions[c.answer][0]):s.phase==='action'?e.actions.map(([n,fx],j)=>`<div class="project">${pa('answer '+j,n,1,'soft wide')}<small>${Object.entries(fx).map(([k,v])=>(effects[k]||({confidence:'Confiance',cost:'Coût en Md C',unemployment:'Chômage',growth:'Activité'})[k]||k)+(v>0?' en hausse':' en baisse')).join(' · ')}</small></div>`).join('')+note('Si vous laissez le dossier ouvert, le gouvernement peut intervenir. Sans réponse, la tension augmente.'):btn('deal','Choisir une majorité','primary')}`)
 }
+let pendingLaunch=null
+function launchNewGame(cfg,force=false){
+ const isTutorial=cfg.mode===0
+ if(s&&!force){
+  pendingLaunch=cfg
+  show('Protéger votre partie en cours',`
+   <p>Une partie est déjà enregistrée : <b>${esc(you().name)} · ${date(s.t)}</b> (${esc(resumeStake(s))}).</p>
+   <p class="muted">${isTutorial?'L’initiation guidée ne doit jamais écraser votre carrière : votre partie sera conservée dans « Partie précédente » (et vous pouvez l’exporter en JSON dès maintenant).':'Avant de lancer une nouvelle partie, vous pouvez exporter votre sauvegarde actuelle en fichier JSON ou la conserver dans « Partie précédente ».'}</p>
+   ${actionsBar(
+    btn('export','Exporter en JSON d’abord','paper'),
+    btn('confirmLaunch','Conserver dans « Partie précédente » et lancer','primary'),
+    btn('close','Annuler','text')
+   )}
+  `)
+  return
+ }
+ const fresh=create(cfg)
+ if(s){
+  save('prev',isTutorial?'Carrière conservée avant initiation':'Partie précédente')
+ }
+ s=fresh
+ if(!isTutorial||!load('auto'))save()
+ else save('auto','Initiation · '+you().tag)
+ pendingLaunch=null
+ picking=0;guide=0;mSearch='';mArea=-1;mTag='';lawPage=0;lawRegion=-1;lawCompare=[];mapMode='poll';mapLayer='party';mapDisplayMode='map';mapHighlightLaw='';foundDraft=null;feedbackPage='bureau';simSelected=[];tvDebateState=null;electionNightPlayedFor=-1;coalStep=1;coalDraftA=null;coalDraftB=null;coalCompare=false;budgetChoiceKey='maintain';primeChoiceKey='range'
+ goto('bureau');sound('paper')
+}
+
 function confirmTurn(){
- const g=s.gov,due=g?.pledges.filter(p=>p.due===s.t&&p.status==='ouvert')||[]
- const openPress=(s.press?.inbox||[]).filter(x=>x.status==='open'||x.status==='relance').length
- const msgs=[...due.map(c=>'Dernier délai d’engagement · '+policies[c.id].title),...s.queue.filter(b=>b.actor===s.me).map(b=>billTitle(b)+' · '+(b.ready>s.t?'en préparation':'candidat au vote')),
- s.crisis&&s.crisis.answer===null?'Dossier ouvert · '+events.find(e=>e.id===s.crisis.id).title:'',
- s.terr?.breval?.stage>=1&&!s.terr.breval.resolved&&s.terr.breval.stance===null?'Dossier Bréval encore ouvert (FerroNord).':'',
- openPress?openPress+' sollicitation(s) facultative(s) dans votre boîte de réception presse.':'',
- g&&(s.provisional||s.budgetYear<Math.floor(s.t/4))?'Budget soumis · '+frames[s.budget?.frame??g.frame]:'',
- s.pres===s.t+1?'Présidentielle après les votes.':'',s.leg===s.t+1?'Législatives après les votes. Les textes en attente seront caducs.':''].filter(Boolean)
- if(!msgs.length&&!you().ap)return dispatch('end')
- show('Clore la phase d’action',msgs.map(m=>'<p class="fact">'+esc(m)+'</p>').join('')+note(you().ap+' PA non utilisés. Les autres partis prendront position avant les votes.')+actionsBar(btn('end','Passer aux votes','primary'),btn('close','Revenir au bureau')))
+ const items=typeof unifiedNextItems==='function'?unifiedNextItems(s):[]
+ const mand=items.filter(x=>x.tier==='mand')
+ const exp=items.filter(x=>x.tier==='exp')
+ const opt=items.filter(x=>x.tier==='opt')
+ const p=you()
+ const queuedMine=s.queue.filter(b=>b.actor===s.me)
+ const caducNote=s.leg===s.t+1&&queuedMine.some(b=>b.ready>s.t)?note('Attention : les législatives ont lieu dès la fin de ce trimestre. Tout texte encore en préparation sera caduc avant d’être voté.',true):''
+ const renderTier=(title,cls,list)=>list.length?`<div class="eyebrow" style="margin-top:10px">${title}</div>`+list.map(it=>`<div class="nextRow"><div class="nextRowBody"><span class="nextBadge ${cls}">${title}</span> <b>${esc(it.label)}</b><small>${esc(it.sub)}</small></div>${btn('closeAndAct '+it.act,esc(it.cta),'soft')}</div>`).join(''):''
+ if(!items.length&&!p.ap&&!queuedMine.length)return dispatch('end')
+ show('Clore la phase d’action · '+date(s.t),`
+  ${renderTier('Obligatoire','mand',mand)}
+  ${renderTier('Expire ce trimestre','exp',exp)}
+  ${renderTier('Facultatif','opt',opt)}
+  ${queuedMine.length?`<div class="eyebrow" style="margin-top:10px">Textes déposés par votre groupe</div>`+queuedMine.map(b=>`<p class="fact">${esc(billTitle(b))} · ${b.ready>s.t?'en préparation (vote au '+date(b.ready)+')':'inscrit à la séance de ce trimestre'}</p>`).join(''):''}
+  ${caducNote}
+  ${p.ap>0?note('Il vous reste <b>'+p.ap+' point'+(p.ap>1?'s':'')+' d’action (PA)</b>. À la clôture, les autres formations arbitrent leurs propres dossiers puis les textes passent en séance ; les dossiers laissés sans réponse suivent la décision de référence du gouvernement ou des collectivités.'):note('À la clôture, les autres formations prennent position puis les textes inscrits passent au vote.')}
+  ${actionsBar(btn('end','Passer aux votes','primary'),btn('close','Revenir au bureau','soft'))}
+ `,true)
 }
 function compare(){
  guide=s.learn&&s.phase==='formation'?4:0
@@ -501,19 +547,25 @@ function refreshActivePicker(){
  else if(modal.open&&popup==='pillar')pillarModal()
  else render(false)
 }
-function applyQuizAnswers(){
- const nextX=[0,0,0,0,0],areaCounts={}
- QUIZ.forEach((q,qi)=>{
-  const opt=q.options[quizAnswers[qi]]||q.options[1]
-  if(q.axis>=0)nextX[q.axis]=opt.delta
+function applyQuizAnswers(mode='keep'){
+ const qSet=setupQuizSet||pickQuizSet(options.seed)
+ const nextX=[...options.custom.x],areaCounts={}
+ qSet.forEach((q,qi)=>{
+  const aIdx=quizAnswers[qi]
+  if(aIdx===null||aIdx===undefined)return
+  const opt=q.options[aIdx]
+  if(!opt)return
+  if(q.axis>=0&&(mode==='all'||!setupManualAxes.includes(q.axis)))nextX[q.axis]=opt.delta
   if(opt.area!==undefined)areaCounts[opt.area]=(areaCounts[opt.area]||0)+2
   if(opt.areas)opt.areas.forEach((a,idx)=>areaCounts[a]=(areaCounts[a]||0)+(3-idx))
  })
  const topAreas=by(Object.keys(areaCounts).map(Number),a=>areaCounts[a]).slice(0,3)
  while(topAreas.length<3){for(let k=0;k<areas.length;k++)if(!topAreas.includes(k)){topAreas.push(k);break}}
  options.custom.x=nextX
- options.custom.goals=topAreas
- notify('Vos 6 arbitrages ont été traduits sur les 5 axes et vos 3 priorités. Ajustez librement avant de confirmer.')
+ if(Object.keys(areaCounts).length)options.custom.goals=topAreas
+ if(mode==='all')setupManualAxes=[]
+ setupQuizMode=false
+ notify(mode==='keep'&&setupManualAxes.length?'Questionnaire appliqué en conservant vos réglages manuels.':'Vos arbitrages ont été traduits sur vos cinq axes et vos trois priorités.')
  render(false)
 }
 
@@ -521,43 +573,75 @@ function click(a,trigger=null){
  const [k,v,w,z]=a.split(' '),j=Number(v)
  switch(k){
  case 'close':close();break
+ case 'closeAndAct':{const rest=a.slice('closeAndAct '.length);close();click(rest);break}
  case 'closeInfo':closeInfo();break
  case 'info':openInfo(v,trigger);break
  case 'infoDeep':openInfoDeep(v);break
  case 'home':goto('home');break
- case 'quickStart':{
-  const fresh=create({...defaults,seed:seed(),mode:2,scenario:-1,diff:'standard',me:0,custom:clone(profiles[0])})
-  if(s&&!save('prev','Partie précédente')&&!confirm('Stockage indisponible. Remplacer la partie en mémoire ?'))return
-  s=fresh;save();picking=0;guide=0;mSearch='';mArea=-1;mTag='';mapMode='poll';mapLayer='party';mapDisplayMode='map';mapHighlightLaw='';foundDraft=null;feedbackPage='bureau';simSelected=[];tvDebateState=null;electionNightPlayedFor=-1;goto('bureau');sound('paper');break}
+ case 'quickStart':
+  launchNewGame({...defaults,seed:seed(),mode:2,scenario:-1,diff:'standard',me:0,custom:clone(profiles[0])});break
+ case 'confirmLaunch':
+  if(pendingLaunch)launchNewGame(pendingLaunch,true);break
  case 'setup':startSettings();break
  case 'tutorial':startSettings(true);break
  case 'setupStep':setupStep=j;render(true);break
+ case 'toggleScenes':setupShowScenarios=!setupShowScenarios;if(setupShowScenarios&&options.scenario<0)options.scenario=0;render(false);break
+ case 'pickChallenge':{
+  if(options.challenge===v){options.challenge=null}
+  else{
+   options.challenge=v
+   const ch=CHALLENGES_V6.find(x=>x.id===v)
+   if(ch){
+    options.mode=ch.mode
+    options.founder=v==='bassin_assemblee'
+    if(options.founder){options.homeRegion=1;options.custom={name:'Collectif du Bassin',tag:'CB',color:'#206378',leader:'Alex Mercier',goals:[8,2,7],x:[-2,-1,0,1,-2]}}
+   }
+  }
+  render(false);break}
  case 'pickMode':
-  options.mode=j
+  options.mode=j;options.challenge=null
   if(j===4){options.founder=true;if(!options.custom||profiles.some(p=>p.tag===options.custom.tag))options.custom={name:'Mouvement Citoyen',tag:'MC',color:'#1c6e7d',leader:'Alex Mercier',goals:[0,3,7],x:[0,-1,-1,0,-1]}}
   else if(options.founder&&j===0){options.founder=false;options.custom=clone(profiles[options.me])}
   render(false);break
  case 'pickDiff':options.diff=v;render(false);break
- case 'pickScene':options.scenario=j;render(false);break
- case 'rerollSeed':options.seed=seed();render(false);break
+ case 'pickScene':options.scenario=j;if(j===-1)setupShowScenarios=false;render(false);break
+ case 'rerollSeed':options.seed=seed();setupQuizSet=pickQuizSet(options.seed);render(false);break
  case 'founderMode':
   options.founder=!!j
   if(options.founder)options.custom={name:'Mouvement Citoyen',tag:'MC',color:'#1c6e7d',leader:'Alex Mercier',goals:[0,3,7],x:[0,-1,-1,0,-1]}
   else options.custom=clone(profiles[options.me])
   render(false);break
- case 'pick':options.me=j;options.founder=false;options.custom=clone(profiles[j]);options.portraitId='party_'+j;render(false);break
+ case 'pick':options.me=j;options.founder=false;options.custom=clone(profiles[j]);options.portraitId='party_'+j;setupManualAxes=[];render(false);break
  case 'pickPortrait':options.portraitId=v;render(false);break
  case 'portraitFilter':portraitFilter=v||'all';render(false);break
  case 'pickOrigin':options.originId=v;render(false);break
+ case 'toggleCustomize':setupCustomize=!setupCustomize;render(false);break
+ case 'setQuizMode':setupQuizMode=!!j;setupQuizStep=0;render(false);break
  case 'quiz':quizAnswers[j]=Number(w);render(false);break
- case 'applyQuiz':applyQuizAnswers();break
- case 'resetLine':options.custom=clone(profiles[options.me]);notify('Ligne héritée du parti rétablie.');render(false);break
+ case 'quizNav':{const qLen=(setupQuizSet||QUIZ).length;setupQuizStep=limit(setupQuizStep+j,0,qLen);render(false);break}
+ case 'quizSkip':{const qLen=(setupQuizSet||QUIZ).length;quizAnswers[setupQuizStep]=null;setupQuizStep=limit(setupQuizStep+1,0,qLen);render(false);break}
+ case 'applyQuiz':applyQuizAnswers(v||'keep');break
+ case 'resetLine':options.custom=clone(profiles[options.me]);setupManualAxes=[];notify('Ligne héritée du parti rétablie.');render(false);break
  case 'beginKeep':
   options.founder=false;options.custom=clone(profiles[options.me])
- case 'begin':{
-  const fresh=create(options)
-  if(s&&!save('prev','Partie précédente')&&!confirm('Stockage indisponible. Remplacer la partie en mémoire ?'))return
-  s=fresh;save();picking=0;guide=0;mSearch='';mArea=-1;mTag='';mapMode='poll';mapLayer='party';mapHighlightLaw='';foundDraft=null;simSelected=[];tvDebateState=null;electionNightPlayedFor=-1;goto('bureau');sound('paper');break}
+ case 'begin':
+  launchNewGame(options);break
+ case 'pickBudgetOpt':budgetChoiceKey=v||'maintain';render(false);break
+ case 'applyBudgetOpt':dispatch('budgetStrategy',{choice:v||budgetChoiceKey},true);break
+ case 'pickPrimeOpt':primeChoiceKey=v||'range';render(false);break
+ case 'applyPrimeOpt':dispatch('primeChoice',v||primeChoiceKey,true);break
+ case 'withdrawnAct':dispatch('withdrawnAct',{id:v,action:w},true);break
+ case 'hundredStep':dispatch('hundredStep',j,true);break
+ case 'coalStep':coalStep=limit(j,1,3);deal();break
+ case 'saveCoalDraft':
+  if(v==='A')coalDraftA=clone(edit);else coalDraftB=clone(edit)
+  notify('Projet '+v+' enregistré pour comparaison.');deal();break
+ case 'loadCoalDraft':
+  if(v==='A'&&coalDraftA)edit=clone(coalDraftA)
+  else if(v==='B'&&coalDraftB)edit=clone(coalDraftB)
+  if(s.round<3&&unique(edit.program)){s=reduce(s,command(s,'editOffer',edit));save()}
+  coalCompare=false;deal();break
+ case 'toggleCoalCompare':coalCompare=!coalCompare;deal();break
  case 'resume':goto('bureau');break
  case 'saves':savesScreen();break
  case 'save':if(!load(v)||confirm('Remplacer cet emplacement ?')){check(save(v,$('[data-k="saveName"]')?.value||date(s.t)),localError);savesScreen();notify('Sauvegarde enregistrée.')}break
@@ -869,6 +953,7 @@ document.addEventListener('change',async e=>{
    let data;try{data=JSON.parse(await el.files[0].text())}catch{throw Error('JSON illisible. Partie conservée.')}
    restore(data);return
   }
+  if(k==='expandedLandscape'&&page==='setup'){options.expandedLandscape=!!el.checked;render(false);return}
   if(!k||el.tagName!=='SELECT')return
   if(modal.open){
    if(popup==='settings'){settings[k]=['sound','tips','reduced','fast'].includes(k)?!!n:n;storeLocal('settings',settings);render(false);sound()}
@@ -893,9 +978,10 @@ document.addEventListener('change',async e=>{
     foundationModal()
    }
   }else if(page==='setup'){
-   if(k[0]==='x'){options.custom.x[+k[1]]=n;render(false)}
+   if(k[0]==='x'){const ax=+k[1];options.custom.x[ax]=n;if(!setupManualAxes.includes(ax))setupManualAxes.push(ax);render(false)}
    else if(k[0]==='g'){options.custom.goals[+k[1]]=n;render(false)}
    else if(k==='homeRegion'){options.homeRegion=n;render(false)}
+   else if(k==='compareParty'){setupCompareParty=n-1;render(false)}
    else{options[k]=n;render(false)}
   }
   document.querySelector((modal.open?'#modal ':'#root ')+'[data-k="'+k+'"]')?.focus({preventScroll:true})

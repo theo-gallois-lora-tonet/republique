@@ -12,7 +12,17 @@ const DEEP_SHEETS={
   cons:['Ignorer un dossier urgent ou une échéance de coalition dégrade tension ou confiance à la clôture.'],
   outcomes:'Chaque décision consomme vos 3 PA trimestriels ; à la clôture, les 8 autres partis jouent puis les textes inscrits passent au vote.',
   reactors:'Votre majorité, l’opposition parlementaire, les régions touchées et les 3 rédactions suivent vos priorités dès le premier tour.',
-  tip:'Utilisez le bloc « Que faire de vos PA ce tour ? » si vous hésitez sur votre prochaine action.'
+  tip:'Commencez par l’arbitrage principal du trimestre, puis consultez la liste Ensuite pour voir ce qui expire.'
+ },
+ formats:{
+  horizon:'Choix de départ · avant le Tour 1',
+  howToAct:'Sélectionnez le format adapté au temps dont vous disposez (6 à 16 trimestres, ou illimité en Carrière) puis le niveau de difficulté.',
+  links:[],
+  pros:['Initiation accompagne les premiers choix sans écraser une partie existante ; Express va droit au scrutin en 6 trimestres.','Mandat couvre une législature complète, Carrière ouvre les alternances successives, et Percée vous fait partir de 0 siège.'],
+  cons:['Les 4 niveaux de difficulté ne trichent jamais sur vos 3 PA ni vos 6 M C : en Difficile ou Expert, seuls la conjoncture, les marges de sondage et l’exigence des partenaires se durcissent.'],
+  outcomes:'Les 3 défis optionnels (La voix décisive, Cent jours pour convaincre, Du bassin à l’Assemblée) proposent des points d’entrée ciblés avec des règles dédiées.',
+  reactors:'Tous les partis disposent des mêmes règles institutionnelles (51 voix pour gouverner, 67 pour réviser la Constitution).',
+  tip:'Pour découvrir la profondeur du budget et des coalitions dès le premier trimestre, choisissez Mandat en Standard.'
  },
  dossier:{
   horizon:'Immédiat · effets en chaîne 1–3 trim.',
