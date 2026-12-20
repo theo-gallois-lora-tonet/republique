@@ -457,7 +457,8 @@ function feedbackStrip(){
  if(!stage())return ''
  const f=s.feedback
  if(!f||f.t!==s.t)return ''
- const samePage=feedbackPage===page
+ const isBureauConflict=page==='bureau'&&typeof detectBudgetConflict==='function'&&!!detectBudgetConflict(s)?.hasConflict
+ const samePage=feedbackPage===page&&!isBureauConflict
  if(!samePage){
   return `<div class="feedbackMini" role="status"><span><b>${esc(f.title)}</b> · ${esc(f.immediate)}</span>${btn('dismissFeedback','×','icon smallIcon')}</div>`
  }
@@ -478,7 +479,7 @@ function layout(){
  const roleLabel=getPlayerTitle(s)
  const season=quarterSeason(s.t)
  const isEditorialBureau=page==='bureau'&&stage()
- const paText=s.t===s.start?p.ap+'\u00a0points d’action (PA)':p.ap+'\u00a0PA'
+ const paText=s.t===s.start?p.ap+'\u00a0point'+(p.ap>1?'s':'')+' d’action (PA)':p.ap+'\u00a0PA'
  const mainHtml=isEditorialBureau?desk()
   :page==='bureau'?procedure()
   :page==='country'?country()

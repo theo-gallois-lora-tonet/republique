@@ -835,7 +835,16 @@ function click(a,trigger=null){
   if(tvDebateState)dispatch('tvDebate',{rivalId:tvDebateState.rivalId,momentum:tvDebateState.momentum,quote:tvDebateState.bestQuote,promiseLabel:tvDebateState.promiseLabel},true)
   tvDebateState=null;break
  case 'resetDebate':startTvDebate(s,'prep');render(false);break
- case 'replayElectionNight':if(typeof openElectionNight==='function')openElectionNight(s);break
+ case 'replayElectionNight':if(typeof openElectionNight==='function')openElectionNight(s,0);break
+ case 'electionStep':if(typeof openElectionNight==='function')openElectionNight(s,j);break
+ case 'replaySameSeed':if(s)launchNewGame(clone(s.config));break
+ case 'commitFilter':commitFilter=v||'all';render(false);break
+ case 'petCreate':{
+  const cause=PETITION_CAUSES[petCauseIdx]||PETITION_CAUSES[0]
+  dispatch('petition',{action:'create',causeId:cause.id,region:petRegionIdx,recipient:PET_RECIPS[petRecipIdx]||PET_RECIPS[0]},true)
+  break}
+ case 'petRelay':dispatch('petition',{action:'relay',petitionId:v},true);break
+ case 'petDeliver':dispatch('petition',{action:'deliver',petitionId:v},true);break
  case 'openPoi':{
   const pt=ATLAS_POIS.find(x=>x.id===v)
   const workLaw=v?.startsWith('work_')?policies[v.slice(5)]:null
@@ -873,7 +882,10 @@ function click(a,trigger=null){
  case 'acceptChallenge':{
   if(!pendingChallenge)break
   const ch=pendingChallenge;pendingChallenge=null
-  const fresh=create({...defaults,seed:ch.seed,scenario:-1,mode:ch.mode,diff:ch.diff,me:ch.party,custom:clone(profiles[ch.party]||profiles[0])})
+  const isFounder=ch.mode===4||!!ch.founder
+  const cfg={...defaults,seed:ch.seed,scenario:ch.scenario??-1,mode:ch.mode,diff:ch.diff,me:ch.party,founder:isFounder,homeRegion:ch.homeRegion??0}
+  if(!isFounder)cfg.custom=clone(profiles[ch.party]||profiles[0])
+  const fresh=create(cfg)
   if(s)save('prev','Partie précédente')
   s=fresh;save();goto('bureau');notify('Défi #'+ch.seed+' lancé !');break}
  case 'dismissChallenge':pendingChallenge=null;render(false);break
@@ -1020,6 +1032,9 @@ document.addEventListener('change',async e=>{
   if(k==='studioFmtSel'&&!modal.open){studioFormat=STUDIO_FORMATS[n]?.id||'conference';render(false);return}
   if(k==='pressToneSel'&&!modal.open){pressTone=STUDIO_TONES[n]?.id||'pedagogique';render(false);return}
   if(k==='studioRegSel'&&!modal.open){studioRegion=n;render(false);return}
+  if(k==='petCause'&&!modal.open){petCauseIdx=n;render(false);return}
+  if(k==='petRegion'&&!modal.open){petRegionIdx=n;render(false);return}
+  if(k==='petRecip'&&!modal.open){petRecipIdx=n;render(false);return}
   if(!k||el.tagName!=='SELECT')return
   if(modal.open){
    if(popup==='settings'){settings[k]=['sound','tips','reduced','fast'].includes(k)?!!n:n;storeLocal('settings',settings);render(false);sound()}
@@ -1058,8 +1073,13 @@ try{
  const params=typeof location!=='undefined'?new URLSearchParams(location.search):null
  const sd=params?Number(params.get('seed')):0
  if(int(sd,1,4294967295)){
-  const pt=Number(params.get('party')??0),md=Number(params.get('mode')??2),df=params.get('diff')||'standard'
-  pendingChallenge={seed:sd,party:int(pt,0,profiles.length-1)?pt:0,mode:int(md,0,4)?md:2,diff:diffKey(df)}
+  const pRaw=params.get('party')
+  const byTag=pRaw?profiles.findIndex(pr=>pr.tag.toLowerCase()===pRaw.toLowerCase()):-1
+  const pt=byTag>=0?byTag:Number(pRaw??0)
+  const md=Number(params.get('mode')??2),df=params.get('diff')||'standard'
+  const scRaw=params.get('scenario'),scNum=scRaw!==null&&scRaw!==''?Number(scRaw):-1
+  const hr=Number(params.get('region')??0)
+  pendingChallenge={seed:sd,party:int(pt,0,profiles.length-1)?pt:0,mode:int(md,0,4)?md:2,diff:diffKey(df),scenario:int(scNum,-1,2)?scNum:-1,founder:params.get('founder')==='1'||md===4,homeRegion:int(hr,0,5)?hr:0}
  }
 }catch{}
 try{const current=load('auto');if(current)s=unpack(current.data)}catch{localError='La sauvegarde automatique est incompatible. Les autres emplacements restent disponibles.'}

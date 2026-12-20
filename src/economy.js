@@ -146,9 +146,9 @@ function updateDemo(s,v){
  // Population active : les visas de travail et l'intégration renforcent le taux d'activité
  const activeDelta=(workIn-18000)/d.residents*.35+v('integration')*.0004
  d.activeShare=limit(d.activeShare+(0.64-d.activeShare)*.05+activeDelta,.615,.668)
- // Corps électoral distinct des résidents temporaires : évolue lentement via naturalisations & intégration
+ // Corps électoral distinct des résidents temporaires : évolue lentement via naturalisations & démographie citoyenne
  const naturalizations=Math.round(9500*(d.integrationIndex/54))
- const naturalGrowth=Math.round((d.residents-32000000)*.002)
+ const naturalGrowth=Math.round((d.voters-29800000)*.001)
  d.voters=limit(d.voters+naturalizations+naturalGrowth,28500000,d.residents-800000)
  d.nonVoters=Math.max(0,d.residents-d.voters)
  // Répartition de l'accueil : soulage Grand-Val/Azurine quand la loi repartition_accueil est active

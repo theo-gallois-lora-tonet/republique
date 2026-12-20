@@ -111,7 +111,7 @@ button.partyTint:hover{transform:translateY(-1px)}
 .bureauHero .eyebrow{color:var(--gold);font-size:.76rem;letter-spacing:.11em;margin-bottom:6px}
 .bureauHero h1{font-size:clamp(1.75rem,3vw,2.45rem);line-height:1.14;margin:0 0 10px;color:var(--ink)}
 .bureauHero p{font-size:1.02rem;line-height:1.58;max-width:62ch;margin:0;color:#274059}
-.bureauHeroSide{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0}
+.bureauHeroSide{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0;background:rgba(248,244,234,.9);backdrop-filter:blur(4px);padding:10px 14px;border-radius:12px;border:1px solid rgba(16,40,63,.13);box-shadow:0 4px 14px rgba(16,40,63,.06)}
 .bureauHeroRole{font-size:.84rem;color:var(--ink-muted);text-align:right}
 .bureauHeroRole b{color:var(--ink)}
 
@@ -184,6 +184,11 @@ button.partyTint:hover{transform:translateY(-1px)}
 .coalStepper{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
 .coalSticky{position:sticky;bottom:0;z-index:4;background:var(--navy);color:#fff;border-radius:10px;padding:11px 14px;margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;box-shadow:0 -4px 18px rgba(16,40,63,.22)}
 .coalSticky small{color:#cfdbe6;margin:0}
+.coalSticky .paper,.coalSticky button.paper{background:#fffef9;color:#10283f;border-color:rgba(255,254,249,.75);font-weight:700}
+.coalSticky .paper:hover{background:#f1e7d2;color:#10283f}
+.atlasGroupBar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;width:100%}
+.atlasOneBar{padding-right:44px}
+.dispatchStack{flex-direction:column!important;align-items:stretch!important;gap:10px!important}
 .coalAbGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0}
 .coalAbCard{border:1px solid var(--border);border-radius:10px;padding:13px 15px;background:var(--surface-decision)}
 

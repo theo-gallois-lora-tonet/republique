@@ -111,7 +111,7 @@ button.partyTint:hover{transform:translateY(-1px)}
 .bureauHero .eyebrow{color:var(--gold);font-size:.76rem;letter-spacing:.11em;margin-bottom:6px}
 .bureauHero h1{font-size:clamp(1.75rem,3vw,2.45rem);line-height:1.14;margin:0 0 10px;color:var(--ink)}
 .bureauHero p{font-size:1.02rem;line-height:1.58;max-width:62ch;margin:0;color:#274059}
-.bureauHeroSide{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0}
+.bureauHeroSide{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0;background:rgba(248,244,234,.9);backdrop-filter:blur(4px);padding:10px 14px;border-radius:12px;border:1px solid rgba(16,40,63,.13);box-shadow:0 4px 14px rgba(16,40,63,.06)}
 .bureauHeroRole{font-size:.84rem;color:var(--ink-muted);text-align:right}
 .bureauHeroRole b{color:var(--ink)}
 
@@ -184,6 +184,11 @@ button.partyTint:hover{transform:translateY(-1px)}
 .coalStepper{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
 .coalSticky{position:sticky;bottom:0;z-index:4;background:var(--navy);color:#fff;border-radius:10px;padding:11px 14px;margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;box-shadow:0 -4px 18px rgba(16,40,63,.22)}
 .coalSticky small{color:#cfdbe6;margin:0}
+.coalSticky .paper,.coalSticky button.paper{background:#fffef9;color:#10283f;border-color:rgba(255,254,249,.75);font-weight:700}
+.coalSticky .paper:hover{background:#f1e7d2;color:#10283f}
+.atlasGroupBar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;width:100%}
+.atlasOneBar{padding-right:44px}
+.dispatchStack{flex-direction:column!important;align-items:stretch!important;gap:10px!important}
 .coalAbGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0}
 .coalAbCard{border:1px solid var(--border);border-radius:10px;padding:13px 15px;background:var(--surface-decision)}
 
@@ -2671,10 +2676,10 @@ const SEARCH_SYNONYMS={
  cheque:['aide','pouvoir achat','redistribution','menages'],
  migration:['immigration','asile','visas','frontieres','integration','accueil','titres sejour'],
  immigration:['migration','asile','visas','frontieres','integration','accueil'],
- breval:['acieries','acier','ferronord','usines','former','rail','reconversion','reindustrialisation','siderurgie'],
- acier:['acieries','siderurgie','ferronord','breval','usines','reconversion','rail','industrie'],
+ breval:['acieries','acier','ferronord','usines','reconversion','reindustrialisation','siderurgie','fret','bassin du nord'],
+ acier:['acieries','siderurgie','ferronord','breval','usines','reconversion','fret','reindustrialisation'],
  acierie:['acieries','acier','siderurgie','ferronord','breval','usines','reconversion'],
- ferronord:['breval','acieries','acier','usines','rail','reconversion'],
+ ferronord:['breval','acieries','acier','usines','reconversion','fret'],
  train:['rail','ferroviaire','fret','transports','gares','lignes'],
  emploi:['chomage','travail','embauche','formation','pme','usines','visas','salaires','reconversion'],
  logement:['loyers','hlm','bail','vacants','isoler','accueil','urbanisme','construction'],
@@ -2719,6 +2724,7 @@ function searchPoliciesRanked(query='',areaFilter=-1,quickTag='',regionFilter=-1
    ?normText(p.zones.map(z=>REGION_DATA[z].name+' '+REGION_DATA[z].cities.map(c=>c.name).join(' ')).join(' '))
    :''
   const strongHay=titleNorm+' '+descNorm+' '+tagsNorm+' '+localRegNorm
+  const paddedStrong=' '+strongHay+' '
   const fullHay=strongHay+' '+areaNorm
 
   let matchedStrong=0,matchedSyn=0,ok=true
@@ -2727,14 +2733,14 @@ function searchPoliciesRanked(query='',areaFilter=-1,quickTag='',regionFilter=-1
    if(areaNorm.includes(tok)){matchedStrong+=.5;continue}
    let synHit=false
    for(const [k,list] of Object.entries(SEARCH_SYNONYMS)){
-    if((k===tok||k.startsWith(tok)||tok.startsWith(k))&&list.some(w=>strongHay.includes(normText(w)))){synHit=true;break}
+    if((k===tok||k.startsWith(tok)||tok.startsWith(k))&&list.some(w=>paddedStrong.includes(' '+normText(w)))){synHit=true;break}
    }
    if(synHit){matchedSyn++;continue}
    ok=false;break
   }
   if(!ok)continue
 
-  const isLocalSite=queryRegion>=0&&(p.region===queryRegion||(p.zones.length<6&&p.zones.includes(queryRegion)))
+  const isLocalSite=queryRegion>=0&&(p.region===queryRegion||(p.zones.length<=2&&p.zones.includes(queryRegion)))
   const exactTitle=tokens.some(t=>titleNorm.includes(t)||tagsNorm.includes(t))
   const exactDesc=tokens.some(t=>descNorm.includes(t))
   const coreDirectHit=exactTitle||exactDesc||(p.region===queryRegion)
@@ -2910,9 +2916,9 @@ function updateDemo(s,v){
  // Population active : les visas de travail et l'intégration renforcent le taux d'activité
  const activeDelta=(workIn-18000)/d.residents*.35+v('integration')*.0004
  d.activeShare=limit(d.activeShare+(0.64-d.activeShare)*.05+activeDelta,.615,.668)
- // Corps électoral distinct des résidents temporaires : évolue lentement via naturalisations & intégration
+ // Corps électoral distinct des résidents temporaires : évolue lentement via naturalisations & démographie citoyenne
  const naturalizations=Math.round(9500*(d.integrationIndex/54))
- const naturalGrowth=Math.round((d.residents-32000000)*.002)
+ const naturalGrowth=Math.round((d.voters-29800000)*.001)
  d.voters=limit(d.voters+naturalizations+naturalGrowth,28500000,d.residents-800000)
  d.nonVoters=Math.max(0,d.residents-d.voters)
  // Répartition de l'accueil : soulage Grand-Val/Azurine quand la loi repartition_accueil est active
@@ -6823,7 +6829,7 @@ function ensureV5(s){
  if(!s.v5.ministers||s.v5.ministers.length!==7)s.v5.ministers=buildMinisters(s)
  const govSig=s.gov?(s.gov.pm+':'+s.gov.members.join(',')+':'+(s.gov.jobs||[]).join(',')):''
  if(s.gov&&(s.v5.ministerGovSig!==govSig||s.v5.ministers.some(m=>!s.gov.members.includes(m.partyId)))){
-  syncCabinetMinisters(s,true)
+  syncCabinetMinisters(s,true,s.v5.ministerGovSig!==govSig)
   s.v5.ministerGovSig=govSig
  }
  if(!s.v5.plfEnvelopes||s.v5.plfEnvelopes.length!==7)s.v5.plfEnvelopes=MINISTRIES_V5.map(()=>0)
@@ -6834,13 +6840,15 @@ function ensureV5(s){
  return s
 }
 
-function syncCabinetMinisters(s,skipEnsure=false){
+function syncCabinetMinisters(s,skipEnsure=false,govChanged=false){
  if(!skipEnsure)ensureV5(s)
  if(!s.gov||!s.gov.members?.length)return
  const rebuilt=buildMinisters(s)
+ const wasAllSame=s.gov.members.length>1&&s.v5.ministers.every(x=>x.partyId===s.gov.pm)
  s.v5.ministers.forEach((m,idx)=>{
   const target=rebuilt[idx]
-  if(!s.gov.members.includes(m.partyId)||(s.gov.members.length>1&&s.v5.ministers.every(x=>x.partyId===s.gov.pm))){
+  const reshuffledHere=m.lastReshuffle>=s.gov.since
+  if(!s.gov.members.includes(m.partyId)||wasAllSame||(govChanged&&!reshuffledHere)){
    m.partyId=target.partyId
    m.holder=target.holder
    m.portrait=target.portrait
@@ -7256,16 +7264,18 @@ function voteMath(s,v,b=null){
  const present=v.yes+v.no+v.abstain
  const rule=v.rule||'loi'
  const needed=rule==='révision'?67:['confiance','censure'].includes(rule)?51:0
+ const pass=needed?(v.yes>=needed):(present>=51&&v.yes>v.no)
  const ruleTitle=rule==='révision'?'Révision constitutionnelle · 67 voix favorables requises'
   :rule==='confiance'?'Investiture · 51 voix favorables requises'
   :rule==='censure'?'Censure constructive · 51 voix favorables requises'
   :'Scrutin ordinaire · 51 présents (abstentions incluses) et Pour > Contre'
- let margin=0,tight=false,swingText='',swingGroups=[]
+ let margin=0,tight=false,swingText='',swingGroups=[],toYes=0,toAbst=0
  if(needed){
   margin=v.yes-needed
   tight=Math.abs(margin)<=4
-  if(!v.pass){
+  if(!pass){
    const miss=needed-v.yes
+   toYes=miss
    swingText=`Il manque ${miss} voix favorables pour atteindre le seuil de ${needed}.`
    swingGroups=s.parties.filter(p=>p.seats>0&&v.ballots?.[p.id]!==0).sort((a,b)=>b.seats-a.seats).filter(p=>p.seats>=miss).map(p=>p.tag+' ('+p.seats+' sièges)')
   }else{
@@ -7278,11 +7288,12 @@ function voteMath(s,v,b=null){
   if(quorumShort>0){
    swingText=`Quorum non atteint : ${present} présents sur 51 requis (${quorumShort} présents manquants).`
   }else if(v.yes===v.no){
+   toYes=1;toAbst=1
    swingText=`Égalité exacte (${v.yes} contre ${v.no}) : le texte est rejeté. Une seule voix supplémentaire (ou une abstention de plus côté Contre) ferait basculer le scrutin.`
-  }else if(!v.pass){
+  }else if(!pass){
    const gap=v.no-v.yes
-   const toYes=Math.floor(gap/2)+1
-   const toAbst=gap+1
+   toYes=Math.floor(gap/2)+1
+   toAbst=gap+1
    swingText=`Pour faire basculer ${v.yes} contre ${v.no} (si les autres camps ne bougent pas) : ${toYes} passages du Contre au Pour, ou ${toAbst} passages du Contre à l’Abstention.`
    const oppGroups=s.parties.filter(p=>p.seats>0&&v.ballots?.[p.id]===1)
    swingGroups=oppGroups.filter(p=>p.seats>=toYes).sort((a,b)=>b.seats-a.seats).map(p=>p.tag+' ('+p.seats+' sièges'+(p.seats>=toAbst?' · abstention suffisante':' · passage au Pour requis')+')')
@@ -7290,7 +7301,7 @@ function voteMath(s,v,b=null){
    swingText=`Adopté avec ${margin} voix d’avance (${present} présents, quorum de 51 atteint).`
   }
  }
- return {rule,needed,present,margin,tight,ruleTitle,swingText,swingGroups}
+ return {rule,needed,present,pass,margin,tight,ruleTitle,swingText,swingGroups,toYes,toAbst}
 }
 
 // --- Détection et conduite du conflit budgétaire de coalition (ex. UC à 22 sièges) ---
@@ -7311,7 +7322,7 @@ function detectBudgetConflict(s){
  const coalAllies=allies(s.gov).filter(id=>id!==s.me&&s.parties[id]?.seats>0)
  const dissenters=coalAllies.filter(id=>proj.ballots[id]===1).map(id=>{
   const p=s.parties[id],u=utility(s,draftB,id)
-  return {id,party:p,seats:p.seats,trust:Math.round(p.trust[s.me]??50),why:u.why,score:u.score}
+  return {id,tag:p.tag,name:p.name,leader:p.leader,party:p,seats:p.seats,trust:Math.round(p.trust[s.me]??50),why:u.why,score:u.score}
  }).sort((a,b)=>b.seats-a.seats)
  const mainDissenter=dissenters[0]||null
  const threatenedBills=[...s.queue,...(s.agenda||[])].filter(b=>!b.kind&&!b.repeal&&policies[b.id]?.cost>0&&b.fund!==2)
@@ -7319,10 +7330,10 @@ function detectBudgetConflict(s){
  const expDelta=draftB.frame===1?'+4,0\u00a0Md\u00a0C/an':draftB.frame===2?'−5,0\u00a0Md\u00a0C/an':'0,0\u00a0Md\u00a0C/an'
  const quote=mainDissenter?(
   draftB.frame===1
-   ?`« Nous vous avons donné l’investiture. Les 4\u00a0Md\u00a0C supplémentaires, eux, n’étaient pas dans notre accord. Qu’allez-vous arrêter de financer si les recettes déçoivent ? »`
+   ?`«\u00a0Nous vous avons donné l’investiture. Les 4\u00a0Md\u00a0C supplémentaires, eux, n’étaient pas dans notre accord. Qu’allez-vous arrêter de financer si les recettes déçoivent\u00a0?\u00a0»`
    :draftB.frame===2
-   ?`« Nous soutenons le cabinet, mais ces coupes de 5\u00a0Md\u00a0C heurtent nos priorités sociales. Comment protégez-vous les services essentiels ? »`
-   :`« Nous vous faisons confiance, mais l’équilibre de ce budget franchit notre limite de dette (${fmt(debtPct(s.m))}\u00a0%). Quelle garantie de calendrier proposez-vous ? »`
+   ?`«\u00a0Nous soutenons le cabinet, mais ces coupes de 5\u00a0Md\u00a0C heurtent nos priorités sociales. Comment protégez-vous les services essentiels\u00a0?\u00a0»`
+   :`«\u00a0Nous vous faisons confiance, mais l’équilibre de ce budget franchit notre limite de dette (${fmt(debtPct(s.m))}\u00a0%). Quelle garantie de calendrier proposez-vous\u00a0?\u00a0»`
  ):''
  return {draftBudget:draftB,projection:proj,math,dissenters,mainDissenter,threatenedBills,coalSeats,expDelta,quote,hasConflict:!!mainDissenter||!proj.pass}
 }
@@ -7342,8 +7353,8 @@ function getCommitmentRegistry(s){
  ensureV6(s)
  const list=[]
  const me=s.parties[s.me]
- // 1. Pacte de coalition
- if(s.gov?.pledges){
+ // 1. Pacte de coalition (uniquement si le joueur appartient à la majorité)
+ if(s.gov?.pledges&&inPower(s)){
   for(const q of s.gov.pledges){
    const pol=policies[q.id]
    const inLaw=s.laws.find(l=>l.id===q.id),inPend=s.pending.find(l=>l.id===q.id),inQ=s.queue.find(b=>b.id===q.id)
@@ -7553,7 +7564,7 @@ function petitionV6Cmd(s,payload){
   log(s,'Pétition relayée · '+p.tag,pet.causeLabel+' atteint '+fmtInt(pet.signatures)+' signatures (+'+fmtInt(addSig)+').','société')
   setFeedback(s,'Pétition relayée (+'+fmtInt(addSig)+' signatures)','Immédiat : '+fmtInt(pet.signatures)+' signatures cumulées (0,30\u00a0M\u00a0C, 1\u00a0PA).','À suivre : remettez-la à une élue ou au destinataire pour obtenir une suite concrète.','Carrière → Campagne')
  }else if(act==='deliver'){
-  const pet=s.v6.petitions.find(x=>x.id===payload?.id&&pet.status==='ouverte')
+  const pet=s.v6.petitions.find(x=>x.id===payload?.id&&x.status==='ouverte')
   check(pet,'Pétition introuvable ou déjà close.')
   spend(s,i,1,0)
   // Chercher un groupe parlementaire proche susceptible de relayer la cause à l'Assemblée
@@ -7778,13 +7789,13 @@ function create(settings={}){
 
  if(founder){
   const spec=c.custom||{name:'Nouveau Mouvement',tag:'NM',color:'#1c6e7d',leader:'Alex Mercier',goals:[0,3,7],x:[0,-1,-1,0,-1],line:'Mouvement citoyen émergent'}
-  check([spec.name,spec.tag,spec.leader].every(y=>typeof y==='string'&&y.trim().length>0&&y.length<=35)&&spec.tag.length<=5&&!profiles.some(a=>a.tag===spec.tag)&&/^#[0-9a-f]{6}$/i.test(spec.color),'Nom, sigle unique et dirigeant requis pour fonder un mouvement.')
+  check([spec.name,spec.tag,spec.leader].every(y=>typeof y==='string'&&y.trim().length>0&&y.length<=80)&&spec.tag.length<=5&&!profiles.some(a=>a.tag===spec.tag)&&/^#[0-9a-f]{6}$/i.test(spec.color),'Nom, sigle unique et dirigeant requis pour fonder un mouvement.')
   check(spec.goals.length===3&&unique(spec.goals)&&spec.goals.every(g=>int(g,0,areas.length-1))&&spec.x.length===5&&spec.x.every(a=>int(a,-3,3)),'Trois priorités distinctes et cinq axes valides requis.')
   addPartyToState(s,{...spec,controller:'human',seats:0,money:4.2,org:17,supporters:1400,homeRegion:c.homeRegion??0,localBoost:7})
  }else if(c.custom){
   const p=s.parties[s.me]
   const {name,tag:tg,color,leader,goals,x}=c.custom
-  check([name,tg,leader].every(y=>typeof y==='string'&&y.trim().length>0&&y.length<=35)&&tg.length<=5&&!profiles.some(a=>a.id!==s.me&&a.tag===tg)&&/^#[0-9a-f]{6}$/i.test(color),'Nom, sigle unique et dirigeant requis.')
+  check([name,tg,leader].every(y=>typeof y==='string'&&y.trim().length>0&&y.length<=80)&&tg.length<=5&&!profiles.some(a=>a.id!==s.me&&a.tag===tg)&&/^#[0-9a-f]{6}$/i.test(color),'Nom, sigle unique et dirigeant requis.')
   check(goals.length===3&&unique(goals)&&goals.every(g=>int(g,0,areas.length-1))&&x.length===5&&x.every(a=>int(a,-3,3)),'Trois priorités distinctes requises.')
   p.rupture=distance(x,p.x)+goals.filter(g=>!p.goals.includes(g)).length*.35
   Object.assign(p,{name,tag:tg,color,leader,goals:[...goals],x:[...x],image:[...x],orientation:inferOrientation(x)})
@@ -7979,7 +7990,7 @@ function consultCommand(s,type,d){
 function attemptFoundationCmd(s,d){
  const cur=s.parties[s.me]
  check(s.parties.length<12,'Nombre maximal de formations atteint.')
- check(d&&[d.name,d.tag,d.leader].every(y=>typeof y==='string'&&y.trim().length>0&&y.length<=35)&&d.tag.length<=5&&/^#[0-9a-f]{6}$/i.test(d.color),'Nom, sigle (5 car. max), couleur et dirigeant requis.')
+ check(d&&[d.name,d.tag,d.leader].every(y=>typeof y==='string'&&y.trim().length>0&&y.length<=80)&&d.tag.length<=5&&/^#[0-9a-f]{6}$/i.test(d.color),'Nom, sigle (5 car. max), couleur et dirigeant requis.')
  check(!s.parties.some(q=>q.tag.toLowerCase()===d.tag.trim().toLowerCase()),'Ce sigle existe déjà.')
  check(Array.isArray(d.goals)&&d.goals.length===3&&unique(d.goals)&&d.goals.every(g=>int(g,0,areas.length-1)),'Trois priorités distinctes requises.')
  check(Array.isArray(d.x)&&d.x.length===5&&d.x.every(a=>int(a,-3,3)),'Positions sur 5 axes (−3 à +3) requises.')
@@ -9381,18 +9392,22 @@ function pressStudioView(){
 
  // 1. « ON VOUS DEMANDE DE RÉAGIR » (en premier : 2 demandes pertinentes max en tête)
  const reactPanel=panel('On vous demande de réagir',openReqs.length?openReqs.slice(0,2).map(it=>{
-  const who=it.media.includes('Radio')?'Thomas Lefèvre':'Élodie Chassagne'
-  return `<div class="dispatchItem ${it.status==='relance'?'urgent':''}">
-   <div class="partyHero" style="margin:0;flex:1;min-width:0">
-    ${portraitSvg(it.media.includes('Radio')?'fig_radio':'fig_courrier',{size:42,accent:'#80571e',label:who})}
-    <div style="min-width:0">
-     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="chip ${it.status==='relance'?'no':''}">${it.status==='relance'?'Relance':'Question'}</span><small>${esc(it.media)}</small></div>
-     <b>${esc(it.title)}</b>
-     <small>${esc(it.context)}</small>
+  const isLocal=it.media.includes('Invitation locale')||it.media.includes('Débat')
+  const isRadio=it.media.includes('Radio')
+  const who=isLocal?'Élus et habitants':isRadio?'Thomas Lefèvre':'Élodie Chassagne'
+  const portId=isLocal?'fig_valroyal':isRadio?'fig_radio':'fig_courrier'
+  const ctaLbl=isLocal?'Participer au débat':'Répondre à '+who.split(' ')[0]
+  return `<div class="dispatchItem dispatchStack ${it.status==='relance'?'urgent':''}">
+   <div class="partyHero" style="margin:0;width:100%;min-width:0">
+    ${portraitSvg(portId,{size:44,accent:'#80571e',label:who})}
+    <div style="min-width:0;flex:1">
+     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px"><span class="chip ${it.status==='relance'?'no':''}">${it.status==='relance'?'Relance':'Question'}</span><small>${esc(it.media)}</small></div>
+     <b style="display:block;font-size:.98rem;line-height:1.3">${esc(it.title)}</b>
+     <small style="margin-top:2px">${esc(it.context)}</small>
     </div>
    </div>
-   <div class="btns">
-    ${btn('openPress '+it.id,'Répondre à '+who.split(' ')[0],'primary')}
+   <div class="btns" style="margin-top:4px">
+    ${btn('openPress '+it.id,ctaLbl,'primary')}
     ${it.canDefer&&it.status==='open'?btn(`pressAct ${it.id} defer 0`,'Répondre plus tard','soft'):''}
    </div>
   </div>`
@@ -9721,43 +9736,125 @@ function tvDebatePanel(){
  `,isRehearsal?'Répétition sans effet':'Direct unique du trimestre · 1 PA et 0,50 M C débités une seule fois','','press')
 }
 
-// 2. SOIRÉE ÉLECTORALE 20H00 EN DIRECT (séquence ~4s avec bouton Passer, Hémicycle progressif & bascule des 6 régions)
+// 2. SOIRÉE ÉLECTORALE EN 3 TEMPS (1. 20h00 Estimations / 2. Verdict & Tous les partis / 3. Majorités & À suivre)
 let electionNightPlayedFor=-1,electionNightTimer=null
 
-function openElectionNight(s){
+function openElectionNight(s,stepTab=0){
  if(!s||s.phase!=='bilan'||!s.result)return
+ const firstTime=electionNightPlayedFor!==s.t
  electionNightPlayedFor=s.t
- const r=s.result
- const topParties=by(s.parties.map(p=>p.id),i=>r.seats[i]||0).slice(0,4)
- popup='electionNight'
- show('20H00 — SOIRÉE ÉLECTORALE D’ASTRÉE',`
-  <div class="tvBanner isLive"><span>20H00 — ESTIMATIONS EN DIRECT</span><b>LÉGISLATIVES · ${date(s.t).toUpperCase()}</b><span>100 SIÈGES</span></div>
+ electionTab=stepTab
+ const r=s.result,meP=s.parties[s.me]
+ const deltaSeats=r.seats[s.me]-(r.previous[s.me]||0)
+ const pollBefore=s.poll?.pct?.[s.me]??r.pct[s.me]
+ const pollGap=round(r.pct[s.me]-pollBefore)
+ const bestReg=by(REGION_IDS,j=>r.regional[j]?.[s.me]||0)[0]??0
+ const bestRegScore=r.regional[bestReg]?.[s.me]||0
+ const bestRegFirst=by(s.parties.map(p=>p.id),k=>r.regional[bestReg]?.[k]||0)[0]===s.me
+ // Tri déterministe : sièges décroissants, départage aux suffrages exprimés
+ const rankedAll=s.parties.map(p=>p.id).sort((a,b)=>(r.seats[b]-r.seats[a])||(r.pct[b]-r.pct[a]))
+ const topParties=rankedAll.slice(0,4)
+ const myHeadline=deltaSeats>0
+  ?`Vous gagnez ${deltaSeats} siège${deltaSeats>1?'s':''}.${bestRegFirst?' '+REGION_DATA[bestReg].name+' vous place en tête.':''}`
+  :deltaSeats<0
+  ?`Vous reculez de ${Math.abs(deltaSeats)} siège${Math.abs(deltaSeats)>1?'s':''} (${r.seats[s.me]} élu${r.seats[s.me]>1?'s':''}).`
+  :r.seats[s.me]>0?`Vous conservez vos ${r.seats[s.me]} siège${r.seats[s.me]>1?'s':''}.`:`Vous terminez à ${pct(r.pct[s.me])} (sous le seuil national de 4\u00a0%).`
+
+ const pendingFollows=[]
+ if(s.terr?.breval?.stage>=1&&!s.terr.breval.resolved){
+  pendingFollows.push(`Aciéries de Bréval : résultat FerroNord attendu au ${date(s.terr.breval.resolveAt)} (encore inconnu à l’issue de cette campagne, suivi conservé en Carrière).`)
+ }
+ for(const cl of s.v6?.sunsetClauses||[])if(cl.status==='active')pendingFollows.push(`${cl.title} : réexamen obligatoire au ${date(cl.dueT)}.`)
+ const openPets=(s.v6?.petitions||[]).filter(x=>!x.delivered)
+ if(openPets.length)pendingFollows.push(`${openPets.length} pétition(s) citoyenne(s) ouverte(s) à remettre.`)
+
+ // Majorités arithmétiques simples (>= 51)
+ const majPairs=[]
+ for(let a=0;a<rankedAll.length;a++){
+  if(r.seats[rankedAll[a]]>=51){majPairs.push([rankedAll[a]]);break}
+  for(let b=a+1;b<rankedAll.length;b++){
+   if(r.seats[rankedAll[a]]+r.seats[rankedAll[b]]>=51){majPairs.push([rankedAll[a],rankedAll[b]]);if(majPairs.length>=3)break}
+   for(let c=b+1;c<rankedAll.length;c++){
+    if(majPairs.length<3&&r.seats[rankedAll[a]]+r.seats[rankedAll[b]]+r.seats[rankedAll[c]]>=51)majPairs.push([rankedAll[a],rankedAll[b],rankedAll[c]])
+   }
+  }
+  if(majPairs.length>=3)break
+ }
+
+ const stepBar=`<div class="coalStepper" style="margin-bottom:12px">
+  ${[['0','20h00 · Estimations'],['1','Verdict et tous les partis'],['2','Majorités et à suivre']].map(([k,lbl])=>
+   `<button type="button" class="stepbtn ${electionTab===+k?'on':''}" data-a="electionStep ${k}"><i>${+k+1}</i><span>${lbl}</span></button>`
+  ).join('')}
+ </div>`
+
+ let content=''
+ if(electionTab===0){
+  content=`<div class="briefing" style="margin-top:0">
+   <h3 style="margin:0 0 4px">${esc(myHeadline)}</h3>
+   <p style="margin:0">Avec <b>${pct(r.pct[s.me])}</b> des suffrages exprimés, <b>${esc(meP.name)}</b> passe de ${r.previous[s.me]||0} à <b>${r.seats[s.me]}\u00a0élu${r.seats[s.me]>1?'s':''}</b>. ${esc(s.parties[r.winner].name)} arrive en tête avec ${r.seats[r.winner]}\u00a0sièges.${r.seats[r.winner]<51?' Aucun parti ne peut gouverner seul.':''}</p>
+   ${pendingFollows[0]?`<p style="margin:6px 0 0"><b>À suivre :</b> ${esc(pendingFollows[0])}</p>`:''}
+  </div>
   <div class="enGrid">
    <div class="enHemi">
     <div id="enHemiBox">${chamber()}</div>
-    <div class="enStatus" id="enStatus">Dépouillement national en cours… Seuil de majorité : 51 sièges</div>
+    <div class="enStatus" id="enStatus">Résultats définitifs · Seuil de majorité : 51 sièges</div>
    </div>
    <div class="enSide">
+    <small class="muted" style="margin-bottom:5px">4 premiers groupes par sièges (départagés aux suffrages exprimés) · ${btn('electionStep 1','Voir tous les partis ('+rankedAll.length+')','projLink')}</small>
     <div class="enLeaders">${topParties.map(id=>{
      const q=s.parties[id]
-     return `<div class="enLeaderCard" style="--party-color:${esc(q.color)}">${partyPortrait(s,id,48)}<div><b>${esc(q.leader)}</b><small>${esc(q.tag)} · ${pct(r.pct[id])}</small></div><strong>${r.seats[id]}</strong></div>`
+     return `<div class="enLeaderCard" style="--party-color:${esc(q.color)}">${partyPortrait(s,id,46)}<div><b>${esc(q.leader)}</b><small>${esc(q.tag)} · ${pct(r.pct[id])}</small></div><strong>${r.seats[id]}</strong></div>`
     }).join('')}</div>
     <div class="enRegions" id="enRegions">${REGION_DATA.map((rg,j)=>{
      const sc=r.regional[j]||[],lead=by(sc.map((_,k)=>k),k=>sc[k]||0)[0]??0,lp=s.parties[lead]
      return `<div class="enRegChip" data-reg="${j}" data-clr="${esc(lp?.color||'#566371')}"><span>${esc(rg.short)}</span><b>${lp?esc(lp.tag)+' '+fmt(sc[lead]||0)+'\u00a0%':''}</b></div>`
     }).join('')}</div>
    </div>
-  </div>
-  ${actionsBar(btn('close','Passer vers le bilan détaillé →','primary wide'))}
+  </div>`
+ }else if(electionTab===1){
+  content=`<div class="cols">
+   <div>
+    <div class="eyebrow">Tous les partis (${rankedAll.length}) · 100 sièges attribués</div>
+    ${bars(r.pct,r.seats)}
+   </div>
+   <div>
+    <div class="eyebrow">Lecture de votre résultat</div>
+    ${row('Votre score national',pct(r.pct[s.me])+' ('+r.seats[s.me]+' siège'+(r.seats[s.me]>1?'s':'')+', '+signed(deltaSeats,0)+')')}
+    ${row('Dernier sondage avant scrutin',pct(pollBefore)+' (écart '+signed(pollGap)+'\u00a0pt · marge ±\u00a0'+fmt(diffSpec(s).pollErr)+'\u00a0pt)')}
+    ${row('Meilleur territoire',REGION_DATA[bestReg].name+' · '+pct(bestRegScore))}
+    ${row('Participation constatée',pct(r.turnout))}
+    <p class="note" style="margin-top:10px"><b>Méthode de calcul :</b> proportionnelle nationale sur les suffrages exprimés (hors abstention), seuil national inclusif de 4\u00a0% et attribution des 100 sièges à la méthode D’Hondt. Les voix régionales sont agrégées au niveau national.</p>
+   </div>
+  </div>`
+ }else{
+  content=`<div class="cols">
+   <div>
+    <div class="eyebrow">Majorités arithmétiques envisageables (≥ 51 sièges)</div>
+    ${majPairs.length?majPairs.map(arr=>`<div class="fact"><b>${arr.map(id=>tag(s,id)+' ('+r.seats[id]+')').join(' + ')}</b> = <b>${sum(arr.map(id=>r.seats[id]))}\u00a0sièges</b></div>`).join(''):'<p class="muted">Assemblée très fragmentée : une coalition à quatre groupes ou un soutien extérieur sera nécessaire.</p>'}
+   </div>
+   <div>
+    <div class="eyebrow">Dossiers et engagements qui se poursuivent</div>
+    ${pendingFollows.length?pendingFollows.map(txt=>`<p class="fact">${esc(txt)}</p>`).join(''):'<p class="muted">Aucun dossier en attente de résolution différée.</p>'}
+   </div>
+  </div>`
+ }
+
+ popup='electionNight'
+ show('20H00 — SOIRÉE ÉLECTORALE D’ASTRÉE',`
+  <div class="tvBanner isLive"><span>LÉGISLATIVES · ${date(s.t).toUpperCase()}</span><b>PARTICIPATION ${pct(r.turnout).toUpperCase()}</b><span>100 SIÈGES</span></div>
+  ${stepBar}${content}
+  ${actionsBar(
+   electionTab<2?btn('electionStep '+(electionTab+1),'Étape suivante →','primary'):btn('close','Accéder au bilan complet →','primary'),
+   btn('close','Fermer et lire le bilan','soft')
+  )}
  `,true)
 
- // Animation progressive sur ~3,6 s (désactivée proprement si prefers-reduced-motion)
- const reduced=settings.reduced||(typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion:reduce)').matches)
+ if(electionTab!==0)return
+ const reduced=!firstTime||settings.reduced||settings.fast||(typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion:reduce)').matches)
  const circles=[...modal.querySelectorAll('#enHemiBox circle')]
  const regChips=[...modal.querySelectorAll('#enRegions .enRegChip')]
  if(reduced){
   regChips.forEach(c=>{c.style.background=c.dataset.clr;c.classList.add('flipped')})
-  const st=$('#enStatus');if(st)st.textContent='Résultats définitifs : '+s.parties[r.winner].name+' en tête ('+r.seats[r.winner]+' sièges).'
   return
  }
  circles.forEach(c=>{c.style.opacity='0.12'})
@@ -9775,9 +9872,8 @@ function openElectionNight(s){
   if(step>=10){
    clearInterval(electionNightTimer)
    if(typeof AudioFX!=='undefined')AudioFX.gavel()
-   const st=$('#enStatus');if(st)st.textContent='20H00 · '+s.parties[r.winner].name+' arrive en tête ('+r.seats[r.winner]+' sièges · '+s.parties[s.me].tag+' : '+s.parties[s.me].seats+' siège'+(s.parties[s.me].seats>1?'s':'')+').'
   }
- },340)
+ },260)
 }
 
 // 3. VOTE À SUSPENSE (marge réelle serrée selon la règle active — jamais 53/26/21 !)
@@ -9855,10 +9951,65 @@ function legacyMapSvg(s){
  </svg>`
 }
 
+function buildThreeScenes(s){
+ ensureV3(s);ensureV4(s);if(typeof ensureV6==='function')ensureV6(s)
+ const p=s.parties[s.me],passed=s.votes.filter(v=>v.author===s.me&&v.pass)
+ const failed=s.votes.filter(v=>v.author===s.me&&!v.pass)
+ const pets=s.v6?.petitions||[]
+ const reg=typeof getCommitmentRegistry==='function'?getCommitmentRegistry(s):[]
+ const startSeats=s.initialSeats??s.initial[s.me]??0
+
+ // Scène 1 : Une réussite datée (valorise majorité, opposition ET mouvement à 0 siège)
+ let success={t:s.t,kicker:'Une réussite',title:'Un ancrage préservé',text:`À la tête de ${p.name}, ${p.leader} a maintenu sa présence publique de ${date(s.start)} à ${date(s.t)} (${fmtInt(p.supporters)} adhérents).`}
+ if(passed.length){
+  const v=passed[0]
+  success={t:v.t,kicker:'Une réussite parlementaire',title:`Adoption de « ${v.title} »`,text:`Le ${date(v.t)}, votre texte a rassemblé ${v.yes} voix pour (${v.no} contre${v.abstain?', '+v.abstain+' abst.':''}), inscrivant une marque durable dans la législation d’Astrée.`}
+ }else if(s.terr?.breval?.outcome==='saved_all'){
+  success={t:s.terr.breval.resolveAt,kicker:'Une victoire de terrain',title:'Les aciéries de Bréval maintenues',text:`Au ${date(s.terr.breval.resolveAt)}, les deux lignes de FerroNord ont été préservées dans le Bassin du Nord (1\u00a0450 emplois maintenus).`}
+ }else if(startSeats===0&&p.seats>0){
+  success={t:s.t,kicker:'Une percée électorale',title:`Entrée à l’Assemblée (${p.seats} siège${p.seats>1?'s':''})`,text:`Parti hors Assemblée, ${p.name} a franchi le seuil national de 4\u00a0% et fait élire ${p.seats} député${p.seats>1?'s':''}.`}
+ }else if(pets.some(x=>x.delivered)){
+  const pt=pets.find(x=>x.delivered)
+  success={t:pt.createdT,kicker:'Une victoire citoyenne hors séance',title:`Pétition portée : ${pt.title}`,text:`Malgré l’absence de majorité, ${fmtInt(pt.signatures)} signatures ont permis de remettre le dossier (${pt.recipient}) et d’obtenir une réponse publique.`}
+ }else if(s.v5?.shadowCabinet||s.v5?.inquiryT>=0){
+  success={t:Math.max(s.start,s.v5.inquiryT??s.start),kicker:'Un contre-pouvoir actif',title:'Opposition structurée',text:`Dans l’opposition (${p.seats} siège${p.seats>1?'s':''}), ${p.name} a imposé ses contre-propositions et contrôlé l’action du cabinet.`}
+ }
+
+ // Scène 2 : Un coût ou une épreuve datée
+ let cost={t:s.t,kicker:'Un coût assumé',title:'Pression budgétaire et sociale',text:`Entre ${date(s.start)} et ${date(s.t)}, la dette publique est passée à ${pct(debtPct(s.m))} du PIB pour une tension sociale mesurée à ${fmt(s.m.tension,0)}/100.`}
+ const wd=(s.v6?.withdrawnBills||[])[0]
+ const lk=(s.v4.pacts||[]).find(x=>x.leaked)
+ const sc=(s.v4.scandalHistory||[])[0]
+ if(wd){
+  cost={t:wd.t,kicker:'Un revers de procédure',title:`Retrait de « ${wd.title} »`,text:`Au ${date(wd.t)}, le rejet budgétaire a empêché l’examen du texte sous sa forme initiale (${wd.reason}).`}
+ }else if(lk){
+  cost={t:lk.leakAt||lk.t,kicker:'Un coût politique',title:`Accord discret révélé (${lk.partyTag})`,text:`La publication dans Le Courrier d’Astrée de vos tractations avec ${lk.partyName} a pesé sur la confiance de vos partenaires.`}
+ }else if(sc){
+  cost={t:sc.t,kicker:'Une épreuve interne',title:sc.title,text:`Affaire ${sc.status==='etablie'?'établie':sc.status==='blanchie'?'classée après contrôle':'restée ouverte'} : la gestion de ce dossier a directement testé la cohésion de ${p.name}.`}
+ }else if(failed.length){
+  const v=failed[0]
+  cost={t:v.t,kicker:'Un échec en séance',title:`Rejet de « ${v.title} »`,text:`Au ${date(v.t)}, l’Assemblée a écarté le texte (${v.yes} pour, ${v.no} contre), rappelant la fragilité des majorités.`}
+ }
+
+ // Scène 3 : Un dossier transmis ou encore ouvert
+ let handed={t:s.t,kicker:'Un dossier transmis',title:'Cap vers le cycle suivant',text:`Le prochain cycle s’ouvre avec ${s.laws.length} loi${s.laws.length>1?'s':''} en vigueur et une inflation à ${pct(s.m.inflation)}.`}
+ if(s.terr?.breval?.stage>=1&&!s.terr.breval.resolved){
+  handed={t:s.terr.breval.resolveAt,kicker:'Un dossier encore ouvert',title:'Résultat de Bréval en attente',text:`La décision finale de FerroNord sur les deux lignes de Bréval est attendue au ${date(s.terr.breval.resolveAt)} : le résultat reste inconnu à la fin de cette période et se poursuit en Carrière.`}
+ }else if((s.v6?.sunsetClauses||[]).some(c=>c.status==='active')){
+  const cl=s.v6.sunsetClauses.find(c=>c.status==='active')
+  handed={t:cl.dueT,kicker:'Une clause à réexaminer',title:cl.title,text:`Les crédits votés sous clause d’expiration reviendront obligatoirement devant l’Assemblée au ${date(cl.dueT)}.`}
+ }else if(reg.some(x=>['Promis','En négociation','Déposé'].includes(x.status))){
+  const op=reg.find(x=>['Promis','En négociation','Déposé'].includes(x.status))
+  handed={t:op.dueT||s.t+1,kicker:'Un engagement transmis',title:op.label,text:`Issu de « ${op.source} » (${op.status}), cet engagement reste ouvert pour la législature suivante.`}
+ }
+ return [success,cost,handed]
+}
+
 function chronicleView(s){
  ensureV3(s);ensureV4(s)
  const p=s.parties[s.me],env=computeEnvergure(s),tn=computeTraitsAndNickname(s)
  const epitaph=computeHistoriansEpitaph(s)
+ const scenes=buildThreeScenes(s)
  const passedVotes=s.votes.filter(v=>v.author===s.me&&v.pass)
  const failedVotes=s.votes.filter(v=>v.author===s.me&&!v.pass)
  const leakedPacts=(s.v4.pacts||[]).filter(x=>x.leaked)
@@ -9871,8 +10022,8 @@ function chronicleView(s){
     ${partyPortrait(s,s.me,86)}
     <div>
      <h2>${esc(p.leader)}</h2>
-     <p class="chronSub">${esc(p.name)} (${esc(p.orientation||'')}) · Période ${date(s.start)} – ${date(s.t)} · Envergure ${env.level}/5 (${esc(env.title)})</p>
-     <p class="chronNick">Surnommé par la presse : <b>« ${esc(tn.nickname)} »</b> · Cap : <i>« ${esc(s.profile.slogan)} »</i></p>
+     <p class="chronSub">${esc(p.name)} (${esc(p.orientation||'')}) · ${esc(getPlayerTitle(s))} · Période ${date(s.start)} – ${date(s.t)} · Envergure ${env.level}/5 (${esc(env.title)})</p>
+     <p class="chronNick">Surnom de presse : <b>« ${esc(tn.nickname)} »</b> · Cap : <i>« ${esc(s.profile.slogan)} »</i></p>
     </div>
    </div>
    <blockquote class="chronEpitaph">
@@ -9881,10 +10032,17 @@ function chronicleView(s){
    </blockquote>
   </header>
 
+  <div class="eyebrow" style="margin-bottom:8px">Trois scènes datées de votre parcours</div>
+  <div class="cards" style="margin-bottom:18px">${scenes.map(sc=>`<section class="panel contextCard" style="padding:14px 16px">
+   <div class="eyebrow">${esc(sc.kicker)} · ${date(sc.t)}</div>
+   <h3 style="margin:2px 0 6px">${esc(sc.title)}</h3>
+   <p style="margin:0;font-size:.9rem">${esc(sc.text)}</p>
+  </section>`).join('')}</div>
+
   <div class="cols">
    <div class="stack">
     <section class="panel contextCard">
-     ${small('Œuvre législative & coulisses')}
+     ${small('Œuvre législative et coulisses')}
      <h3>Lois, crises et affaires marquantes</h3>
      <div class="kpiGrid smallKpi">
       <div class="kpiTile"><span>Lois adoptées</span><strong class="good">${passedVotes.length}</strong></div>
@@ -9893,7 +10051,7 @@ function chronicleView(s){
       <div class="kpiTile"><span>Fuites</span><strong class="${leakedPacts.length?'bad':'good'}">${leakedPacts.length}</strong></div>
      </div>
      ${passedVotes.length?`<div class="eyebrow">Lois adoptées sous votre impulsion</div><ul class="chronList">${passedVotes.slice(0,6).map(v=>`<li><b>${date(v.t)}</b> — ${esc(v.title)} (${v.yes} pour, ${v.no} contre)</li>`).join('')}</ul>`:'<p class="muted">Aucune loi promulguée à votre nom pour le moment.</p>'}
-     ${s.v4.scandalHistory.length||leakedPacts.length?`<div class="eyebrow" style="margin-top:10px">Scandales & pactes révélés</div><ul class="chronList">${[...s.v4.scandalHistory.map(sc=>`<li><b>${date(sc.t)}</b> — ${esc(sc.title)} (${sc.covered?(sc.leaked?'couvert puis révélé':'couvert'):'sanctionné'})</li>`),...leakedPacts.map(pk=>`<li><b>${date(pk.t)}</b> — Pacte secret avec ${esc(pk.partyName)} révélé dans Le Courrier</li>`)].join('')}</ul>`:''}
+     ${s.v4.scandalHistory.length||leakedPacts.length?`<div class="eyebrow" style="margin-top:10px">Affaires et accords révélés</div><ul class="chronList">${[...s.v4.scandalHistory.map(sc=>`<li><b>${date(sc.t)}</b> — ${esc(sc.title)} (${sc.status==='etablie'?'faute établie':sc.status==='blanchie'?'blanchi':'affaire ouverte'})</li>`),...leakedPacts.map(pk=>`<li><b>${date(pk.t)}</b> — Accord discret avec ${esc(pk.partyName)} révélé dans Le Courrier</li>`)].join('')}</ul>`:''}
     </section>
     <section class="panel">
      ${small('Chronologie datée')}
@@ -9907,7 +10065,12 @@ function chronicleView(s){
      <h3>Carte de votre bilan régional</h3>
      ${legacyMapSvg(s)}
      <p class="muted" style="margin-top:8px">Intensité proportionnelle à votre score dans chacune des 6 régions d’Astrée (${s.lastElection?'scrutin archivé '+s.lastElection.date:'intentions '+date(s.t)}).</p>
-     ${actionsBar(btn('openShare',ic('download')+'Télécharger la carte de bilan PNG','primary wide'))}
+     ${actionsBar(
+      s.phase==='bilan'?btn('next','Continuer en carrière','primary wide'):'',
+      btn('openShare',ic('download')+'Carte de bilan PNG','primary wide'),
+      btn('replaySameSeed','Rejouer ce départ (#'+s.config.seed+')','soft wide'),
+      btn('setup','Nouvelle situation','text wide')
+     )}
     </section>
    </div>
   </div>
@@ -10373,7 +10536,8 @@ function feedbackStrip(){
  if(!stage())return ''
  const f=s.feedback
  if(!f||f.t!==s.t)return ''
- const samePage=feedbackPage===page
+ const isBureauConflict=page==='bureau'&&typeof detectBudgetConflict==='function'&&!!detectBudgetConflict(s)?.hasConflict
+ const samePage=feedbackPage===page&&!isBureauConflict
  if(!samePage){
   return `<div class="feedbackMini" role="status"><span><b>${esc(f.title)}</b> · ${esc(f.immediate)}</span>${btn('dismissFeedback','×','icon smallIcon')}</div>`
  }
@@ -10394,7 +10558,7 @@ function layout(){
  const roleLabel=getPlayerTitle(s)
  const season=quarterSeason(s.t)
  const isEditorialBureau=page==='bureau'&&stage()
- const paText=s.t===s.start?p.ap+'\u00a0points d’action (PA)':p.ap+'\u00a0PA'
+ const paText=s.t===s.start?p.ap+'\u00a0point'+(p.ap>1?'s':'')+' d’action (PA)':p.ap+'\u00a0PA'
  const mainHtml=isEditorialBureau?desk()
   :page==='bureau'?procedure()
   :page==='country'?country()
@@ -10620,13 +10784,22 @@ function v4UrgentCards(){
  return cards.join('')
 }
 
+function deParty(name){
+ if(!name)return ''
+ if(/^(Union|Alliance)\b/i.test(name))return 'de l’'+name
+ if(/^(Écologie|Avenir)\b/i.test(name))return 'd’'+name
+ if(/^(Bloc|Pacte|Mouvement|Front|Rassemblement)\b/i.test(name))return 'du '+name
+ if(/^(Ligue|Voix)\b/i.test(name))return 'de la '+name
+ return 'de '+name
+}
+
 function bureauHeroBand(){
  ensureV6(s)
  const p=you(),g=s.gov,roleLabel=getPlayerTitle(s),season=quarterSeason(s.t)
  const confRaw=detectBudgetConflict(s)
  const conf=confRaw&&confRaw.hasConflict&&confRaw.mainDissenter?confRaw:null
  const br=s.terr?.breval,c=s.crisis,ev=c?events.find(x=>x.id===c.id):null
- const paStr=s.t===s.start?`${p.ap}\u00a0points d’action (PA)`:`${p.ap}\u00a0PA`
+ const paStr=s.t===s.start?`${p.ap}\u00a0point${p.ap>1?'s':''} d’action (PA)`:`${p.ap}\u00a0PA`
  let kicker=`${date(s.t)} · ${season.short} · ${roleLabel}`
  let title='',lead=''
  if(s.v6.challenge==='cent_jours'&&s.v6.hundredStep<3){
@@ -10641,8 +10814,8 @@ function bureauHeroBand(){
  }else if(conf){
   const dis=conf.mainDissenter
   const depBill=conf.threatenedBills?.[0]
-  title=`Votre budget dépend de ${dis.name}`
-  lead=`${dis.tag} soutient votre gouvernement, mais refuse ce projet budgétaire (${signed(conf.expDelta,1)}\u00a0Md\u00a0C/an). Ses ${dis.seats}\u00a0sièges peuvent décider du vote de ce soir.${depBill?' Si le budget échoue, « '+policies[depBill.id].title+' » risque d’être retiré.':''}`
+  title=`Votre budget dépend ${deParty(dis.name)}`
+  lead=`${dis.tag} soutient votre gouvernement, mais refuse ce projet budgétaire (${conf.expDelta}). Ses ${dis.seats}\u00a0sièges peuvent décider du vote de ce soir.${depBill?' Si le budget échoue, « '+policies[depBill.id].title+' » risque d’être retiré.':''}`
  }else if(br&&br.stage>=1&&!br.resolved&&br.stance===null){
   title='Aciéries de Bréval · 1\u00a0450 emplois menacés'
   lead=`FerroNord SA envisage la fermeture de deux lignes dans le Bassin du Nord (décision prévue au ${date(br.resolveAt)}). Choisissez votre ligne avant la clôture : toute aide publique devra ensuite être votée par l’Assemblée.`
@@ -10775,7 +10948,7 @@ function desk(){
    <div class="panelHelp">${infoBtn('voteRule','Règle du scrutin budgétaire')}</div>
    <div class="secKicker">Projection si vous choisissez cette voie</div>
    <h2>${vm.pass?'Adoption plausible':'Rejet probable'}</h2>
-   <p class="projRule">${esc(vm.rule)}</p>
+   <p class="projRule">${esc(vm.ruleTitle)}</p>
    ${projHemicycleSvg(div.yes,div.abstain,div.no,'Projection : '+div.yes+' pour, '+div.abstain+' abstentions, '+div.no+' contre')}
    <div class="projNums">
     <span class="cYes"><b>${div.yes}</b>Pour</span>
@@ -10785,7 +10958,7 @@ function desk(){
    <div class="projKeyRows">
     <div class="projKeyRow"><span>Mon parti</span><strong>${esc(p.tag)} · ${p.seats}\u00a0sièges</strong></div>
     <div class="projKeyRow"><span>Investiture</span><strong>${seats(s,allies(g))}\u00a0soutiens (${seats(s,allies(g))-51>=0?'+'+(seats(s,allies(g))-51)+' au-dessus du seuil':'minoritaire'})</strong></div>
-    <div class="projKeyRow"><span>Confiance de ${esc(dis.tag)}</span><strong>${Math.round(dis.trust[s.me]??50)}/100 · désaccord budgétaire</strong></div>
+    <div class="projKeyRow"><span>Confiance de ${esc(dis.tag)}</span><strong>${dis.trust}/100 · désaccord budgétaire</strong></div>
    </div>
    <p class="muted" style="margin:0 0 14px">${swingTxt}</p>
    ${btn('applyBudgetOpt '+budgetChoiceKey,selOpt.key==='maintain'?'Maintenir et passer au budget':selOpt.key==='sunset'?'Proposer la clause à '+dis.tag:selOpt.key==='redeploy'?'Appliquer le redéploiement':selOpt.key==='split'?'Fractionner le projet':'Solliciter cet appui','primary wide large')}
@@ -11408,7 +11581,7 @@ function procedure(){
   const remainCount=Math.max(0,s.agenda.length-1)
   return pairs(
    panel(esc(v.title),`${tight?chip('Scrutin serré · '+vm.margin+' voix d’écart','warn'):''}<h2 class="${v.pass?'good':'bad'}">${v.pass?'Adopté':'Rejeté'} · ${v.yes} pour, ${v.no} contre${v.abstain?', '+v.abstain+' abst.':''}</h2><p>${esc(s.message)}</p>${withdrawnHtml}${btn('next',s.after==='vote'?'Revenir au texte':s.after==='signature'?'Passer à la présidence':remainCount>0?'Scrutin suivant ('+remainCount+' restant'+(remainCount>1?'s':'')+')':'Clore la séance et voir le bilan','primary wide')}`,date(s.t)),
-   panel('Détail du vote',`<p class="projRule">${esc(vm.rule)} · Écart : ${vm.margin}\u00a0voix.</p>`+voteHistory(v),'','','voteRule')
+   panel('Détail du vote',`<p class="projRule">${esc(vm.ruleTitle)} · Écart : ${signed(vm.margin,0)}\u00a0voix.</p>`+voteHistory(v),'','','voteRule')
   )
  }
  if(s.phase==='signature')return panel(billTitle(b),`<p>Vous occupez la présidence. La Cour contrôle la procédure, la compétence et les garanties de liberté. Une seule nouvelle lecture est permise.</p>${court(s,b)?note(court(s,b),true):''}${actionsBar(btn('sign 0','Promulguer','primary',court(s,b)),btn('sign 1','Nouvelle lecture'),btn('sign 2','Saisir la Cour'))}`)
@@ -11428,7 +11601,10 @@ function procedure(){
   const avgPartnerTrust=s.parties.length>1?sum(s.parties.filter(q=>q.id!==i).map(q=>q.trust[i]??50))/(s.parties.length-1):50
   const bestReg=by(REGION_IDS,j=>r.regional[j][i]||0)[0]
   const epitaph=typeof computeHistoriansEpitaph==='function'?computeHistoriansEpitaph(s):''
-  return stack(`<div class="banner"><div>${small('Résultats définitifs · « '+esc(arch.title)+' »')}<h2>${esc(s.parties[r.winner].name)} en tête</h2><p>${esc(p.name)} recueille ${pct(r.pct[i])} des voix et obtient <b>${p.seats}\u00a0sièges</b> (${signed(p.seats-r.previous[i],0)}). ${p.seats>=51?'Vous détenez la majorité absolue.':p.seats>=5?'Vous formez un groupe parlementaire ; une coalition reste nécessaire pour gouverner.':p.seats>0?'Vous obtenez des élus non-inscrits (<\u00a05\u00a0sièges).':'Sous le seuil national de 4\u00a0%, vous poursuivez l’action hors Assemblée.'}</p>${actionsBar(btn('next','Continuer en carrière','primary'),btn('replayElectionNight',ic('play')+'Soirée 20h00','soft'),btn('openShare',ic('share')+'Carte de bilan PNG','paper'),btn('home','Menu principal','soft'))}</div></div>`+
+  const regAll=typeof getCommitmentRegistry==='function'?getCommitmentRegistry(s):[]
+  const otherComms=regAll.filter(x=>x.source!=='Promesse électorale')
+  const brevalPending=s.terr?.breval?.stage>=1&&!s.terr.breval.resolved
+  return stack(`<div class="banner"><div>${small('Résultats définitifs · « '+esc(arch.title)+' »')}<h2>${esc(s.parties[r.winner].name)} en tête</h2><p>${esc(p.name)} recueille ${pct(r.pct[i])} des voix et obtient <b>${p.seats}\u00a0siège${p.seats>1?'s':''}</b> (${signed(p.seats-r.previous[i],0)}). ${p.seats>=51?'Vous détenez la majorité absolue.':p.seats>=5?'Vous formez un groupe parlementaire ; une coalition reste nécessaire pour gouverner.':p.seats>0?'Vous obtenez des élus non-inscrits (<\u00a05\u00a0sièges).':'Sous le seuil national de 4\u00a0%, vous poursuivez l’action hors Assemblée.'}</p>${brevalPending?`<p><b>À suivre :</b> le dossier de Bréval n’a pas encore livré son résultat (attendu au ${date(s.terr.breval.resolveAt)}) et se poursuit si vous continuez en Carrière.</p>`:''}${actionsBar(btn('next','Continuer en carrière','primary'),btn('replayElectionNight',ic('play')+'Soirée 20h00 (3 temps)','soft'),btn('openShare',ic('share')+'Carte de bilan PNG','paper'),btn('replaySameSeed','Rejouer ce départ','soft'),btn('setup','Nouvelle situation','text'))}</div></div>`+
   pairs(panel('Assemblée renouvelée',bars(r.pct,r.seats)+row('Participation (corps électoral)',pct(r.turnout))+regionTable(r)+note('Proportionnelle nationale. Seuil inclusif de 4\u00a0% des suffrages exprimés, attribution par D’Hondt. Les voix régionales sont agrégées en suffrages nationaux.'),'','','hemicycle'),
   panel('Bilan & Livre d’Histoire · « '+esc(arch.title)+' »',`
    <p class="muted">${esc(arch.sub)}</p>
@@ -11436,14 +11612,15 @@ function procedure(){
    ${small('Faits mesurés sur la période')}
    ${row('Lois portées et adoptées',p.passed)}
    ${row('Engagements de campagne',p.promises.length?p.promises.filter(y=>y.done).length+'\u00a0/\u00a0'+p.promises.length:'Aucun annoncé')}
+   ${row('Autres engagements publics (presse, terrain, pacte)',otherComms.length?otherComms.length+' suivi(s) · '+otherComms.filter(x=>['Voté','En application','Résultat vérifié'].includes(x.status)).length+' concrétisé(s)':'Aucun enregistré')}
    ${goalSummary()}
    ${row('Variation dette / PIB',signed(debtPct(m)-debtPct(s.origin))+'\u00a0pt')}
    ${row('Chômage',signed(m.unemployment-s.origin.unemployment)+'\u00a0pt')}
    ${row('Institutions',fmt(m.institutions,0)+'\u00a0/\u00a0100')}
    ${row('Confiance moyenne des autres partis',fmt(avgPartnerTrust,0)+'\u00a0/\u00a0100')}
    ${small('Interprétations (facteurs multiples)')}
-   <p>Votre meilleur territoire est <b>${REGION_DATA[bestReg].name}</b> (${pct(r.regional[bestReg][i]||0)}). Le dernier sondage vous créditait de ${pct(s.poll.pct[i])} : l’écart combine marge d’erreur (±\u00a0${fmt(diffSpec(s).pollErr)}\u00a0pt), participation différentielle, usure gouvernementale et mobilisation locale.</p>
-   ${actionsBar(btn('openShare',ic('download')+'Carte de bilan (PNG)','primary'),btn('page carriere 4',ic('book')+'Ouvrir le Livre d’Histoire','paper'))}
+   <p>Votre meilleur territoire est <b>${REGION_DATA[bestReg].name}</b> (${pct(r.regional[bestReg][i]||0)}). Le dernier sondage vous créditait de ${pct(s.poll.pct[i])} : l’écart (${signed(r.pct[i]-s.poll.pct[i])}\u00a0pt) combine marge d’erreur (±\u00a0${fmt(diffSpec(s).pollErr)}\u00a0pt), participation différentielle (${pct(r.turnout)}), usure gouvernementale et mobilisation locale.</p>
+   ${actionsBar(btn('openShare',ic('download')+'Carte de bilan (PNG)','primary'),btn('page carriere 4',ic('book')+'Ouvrir le Livre d’Histoire','paper'),btn('page carriere 5','Registre des engagements','soft'))}
   `,'','','indicators')))
  }
  const r=s.last.rec
@@ -11807,8 +11984,8 @@ function country(){
       ${btn('mapMode poll','Intentions',mapMode==='poll'?'primary':'soft')}
       ${btn('mapMode election','Dernier scrutin',mapMode==='election'?'primary':'soft')}
      </div>
-     <div class="atlasLayerRail">${MAP_GROUPS.map(gr=>btn('mapGroup '+gr.id,gr.label,'chipBtn compactChip '+(curGroupId===gr.id?'on':''))).join('')}</div>
     </div>
+    <div class="atlasGroupBar" role="group" aria-label="Couches cartographiques">${MAP_GROUPS.map(gr=>btn('mapGroup '+gr.id,gr.label,'chipBtn compactChip '+(curGroupId===gr.id?'on':''))).join('')}</div>
     ${subLayerBar}
     <small class="muted" style="margin:2px 0 6px"><b>${esc(curLayerSpec.label)}</b> · ${useElec?'Dernier scrutin ('+s.lastElection.date+')':'Sondage et données du '+date(s.t)} · ${esc(curLayerSpec.legend)}</small>
     ${mapMode==='election'&&!s.lastElection?`<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>Aucun scrutin législatif n’est encore archivé dans cette partie (prochain scrutin : ${date(s.leg-1)}).</span>${btn('mapMode poll','Voir les intentions actuelles','soft')}</div>`:''}
@@ -12087,33 +12264,92 @@ function mediasView(){
  return t+pressStudioView()
 }
 
-// --- POLE 5 : CARRIÈRE (Mon parti & Programme, Campagne, Sondages, Ascension & Jalons, Livre d'Histoire) ---
+let commitFilter='all',petCauseIdx=0,petRegionIdx=0,petRecipIdx=0
+const PET_RECIPS=['Maire / Conseil régional','Ministre compétent','Président de groupe parlementaire']
+
+function commitmentsView(){
+ ensureV6(s)
+ const all=getCommitmentRegistry(s)
+ const shown=all.filter(c=>{
+  if(commitFilter==='active')return ['Promis','Déposé','En négociation'].includes(c.status)
+  if(commitFilter==='done')return ['Voté','En application','Résultat vérifié','Renégocié'].includes(c.status)
+  if(commitFilter==='blocked')return ['Bloqué','Abandonné'].includes(c.status)
+  if(commitFilter==='moyen')return c.kind==='moyen'
+  if(commitFilter==='resultat')return c.kind==='résultat'
+  return true
+ })
+ const pillCls=st=>['Voté','En application','Résultat vérifié','Renégocié'].includes(st)?'is-good':['Bloqué','Abandonné'].includes(st)?'is-bad':'is-warn'
+ return panel('Registre daté des engagements ('+all.length+')',`
+  <p class="muted" style="margin-top:0">Regroupe vos engagements de coalition, promesses électorales, déclarations presse, clauses budgétaires, entretiens sociaux et pétitions. Distingue un <b>engagement de moyen</b> (ex. demander une audition) d’un <b>engagement de résultat</b> (ex. faire voter une loi ou sauvegarder des emplois).</p>
+  <div class="chipRow chipRail" style="margin-bottom:12px">
+   ${[['all','Tous ('+all.length+')'],['active','En cours'],['done','Concrétisés'],['blocked','Bloqués / abandonnés'],['moyen','De moyen'],['resultat','De résultat']].map(([k,l])=>btn('commitFilter '+k,l,'chipBtn '+(commitFilter===k?'on':''))).join('')}
+  </div>
+  ${shown.length?`<div class="nextList">${shown.map(c=>`<div class="nextRow">
+   <div class="nextRowBody">
+    <div class="nextRowTop">
+     <span class="semPill ${pillCls(c.status)}">${esc(c.status)}</span>
+     <span class="chip">${c.kind==='résultat'?'Résultat':'Moyen'}</span>
+     <span class="chip">${esc(c.source)}</span>
+     <b>${esc(c.label)}</b>
+    </div>
+    <small>${date(c.t)}${c.dueT!==undefined?' · Échéance '+date(c.dueT):''} — « ${esc(c.quote)} »</small>
+   </div>
+   ${c.lawId&&policies[c.lawId]?btn('law '+c.lawId,'Voir le texte','soft'):''}
+  </div>`).join('')}</div>`:'<p class="muted">Aucun engagement enregistré dans ce filtre pour le moment.</p>'}
+ `,'Mémoire unifiée de la législature','','press')
+}
+
+// --- POLE 5 : CARRIÈRE (Mon parti & Programme, Campagne, Sondages, Ascension & Jalons, Livre d'Histoire, Engagements) ---
 function carriereView(){
+ ensureV6(s)
  const p=you(),a=s.phase==='action'
- const t=tabs(['Mon parti & Programme','Campagne','Sondages','Ascension & Jalons','Livre d’Histoire'])
+ const t=tabs(['Mon parti & Programme','Campagne','Sondages','Ascension & Jalons','Livre d’Histoire','Engagements ('+getCommitmentRegistry(s).length+')'])
+ if(sub===5)return t+commitmentsView()
  if(sub===4)return t+chronicleView(s)
  if(sub===3)return t+ascensionView()
  if(sub===2)return t+pairs(panel('Intentions de vote',bars(s.poll.pct)+row('Participation estimée (corps électoral)',pct(s.poll.turnout))+note('Parmi les suffrages exprimés, hors abstention. Incertitude indicative de ±\u00a0'+fmt(diffSpec(s).pollErr)+'\u00a0points ('+DIFFS[diffKey(s.diff)].name+'), sans garantie du résultat.'),date(s.t),'','indicators'),stack(panel('Votre trajectoire',spark('pct')+regionTable(s.poll))+panel('Débat public',climateDisplay(),'','contextCard')))
  if(sub===1){
+  const pets=s.v6.petitions||[]
+  const petCard=panel('Pétitions citoyennes suivies ('+pets.length+')',`
+   <p class="muted" style="margin-top:0">Choisissez une cause, un territoire et un destinataire. Une pétition ouverte ne peut pas être dupliquée : vous pouvez la relayer puis la remettre officiellement pour obtenir une réponse (même à 0 siège).</p>
+   ${a?`<div class="form three" style="margin-bottom:8px">
+    ${field('petCause','Cause',PETITION_CAUSES.map(c=>c.title),petCauseIdx)}
+    ${field('petRegion','Territoire',REGION_DATA.map(r=>r.name),petRegionIdx)}
+    ${field('petRecip','Destinataire',PET_RECIPS,petRecipIdx)}
+   </div>
+   ${pa('petCreate','Ouvrir cette pétition · 0\u00a0M\u00a0C',1,'primary wide')}`:'<small class="muted">Ouverture disponible en phase d’action.</small>'}
+   ${pets.length?`<div class="nextList" style="margin-top:12px">${pets.map(pt=>`<div class="nextRow">
+    <div class="nextRowBody">
+     <div class="nextRowTop"><span class="semPill ${pt.delivered?'is-good':'is-warn'}">${pt.delivered?'Remise':'En cours'}</span><b>${esc(pt.title)}</b></div>
+     <small>${REGION_DATA[pt.region].name} · Destinataire : ${esc(pt.recipient)} · <b>${fmtInt(pt.signatures)}\u00a0signatures</b> (${pt.relays}/2 relais)</small>
+     ${pt.response?`<small style="color:var(--ink)"><b>Réponse :</b> ${esc(pt.response)}</small>`:''}
+    </div>
+    ${!pt.delivered&&a?`<div class="btns">
+     ${pt.relays<2?pa('petRelay '+pt.id,'Relayer · 0,2\u00a0M\u00a0C',1,'soft',campaignError(.2)):''}
+     ${pa('petDeliver '+pt.id,'Remettre au destinataire',1,'primary')}
+    </div>`:''}
+   </div>`).join('')}</div>`:''}
+  `,'Action citoyenne suivie dans le temps')
   return t+pairs(
    stack(
     panel(p.seats===0?'Développement hors Assemblée (0 siège)':'Campagne de terrain',`
      ${row('Solde partisan',fmt(p.money,2)+'\u00a0M\u00a0C')}
      ${row('Dépensé ce trimestre (plafond 6\u00a0M\u00a0C)',fmt(p.spent)+'\u00a0/\u00a06\u00a0M\u00a0C')}
      ${row('Adhérents estimés',fmt(p.supporters||1200,0))}
-     ${p.seats===0?note('Sans député, recrutez, lancez des pétitions et tenez des réunions dans vos régions clés pour dépasser le seuil national de 4\u00a0%.'):''}
+     ${p.seats===0?note('Sans député, recrutez, portez des pétitions suivies et tenez des réunions dans vos régions clés pour dépasser le seuil national de 4\u00a0%.'):''}
      ${REGION_DATA.map((r,j)=>`<div class="regCampRow">
       <div class="line"><span><b>${esc(r.name)}</b> <small>Implantation ${fmt(p.local[j]||0)}</small></span><strong>${pct(s.poll.regional[j][s.me]||0)}</strong></div>
-      ${a?actionsBar(pa('recruit '+j,'Recruter · 0,6\u00a0M\u00a0C',1,'soft',campaignError(.6)),pa('campaign '+j,'Meeting · 1,8\u00a0M\u00a0C',1,'soft',campaignError(1.8)),pa('petition '+j,'Pétition · 0\u00a0M\u00a0C',1,'soft')):''}
+      ${a?actionsBar(pa('recruit '+j,'Recruter · 0,6\u00a0M\u00a0C',1,'soft',campaignError(.6)),pa('campaign '+j,'Meeting · 1,8\u00a0M\u00a0C',1,'soft',campaignError(1.8))):''}
      </div>`).join('')}
-    `)
+    `),
+    petCard
    ),
    stack(
     panel('Critiquer un vote',s.votes.filter(v=>v.code!==undefined&&v.pass&&v.author!==s.me&&s.t-v.t<=4&&!p.attacks?.includes(v.code)).slice(0,3).map(v=>row(esc(v.title),v.yes+'\u00a0pour')+(a?pa('critique '+v.code,'Contester · 0,65\u00a0M\u00a0C',1,'soft wide',campaignError(.65)):'')).join('')||'<p class="muted">Pas de vote récent à contester.</p>','Une critique divise les alliés','contextCard')+
-    panel('Débat national rapide',`<p>Pour un face-à-face en 3 manches avec piège et sondage express, utilisez aussi le <b>Grand Débat TV</b> dans l’onglet Médias.</p>
+    panel('Débat national rapide',`<p>Pour un face-à-face en 3 manches préparé avec preuves et réactions contrastées, utilisez le <b>Grand Débat TV</b> dans l’onglet Médias.</p>
      ${row('Croissance',pct(s.m.growth))+row('Inflation',pct(s.m.inflation))+row('Tension',fmt(s.m.tension,0)+'/100')}
      ${a?['Défendre le bilan économique','Dénoncer les prix ou les retards','Appeler au compromis social'].map((l,i)=>pa('debate '+i,l,1,'soft wide',p.debated?'Débat déjà tenu.':campaignError(.8))).join(''):''}`,'Participation · 0,8\u00a0M\u00a0C')+
-    panel('Vos engagements électoraux',p.promises.length?p.promises.map(q=>row(policies[q.id].title,q.done?'Tenu':'En attente')).join(''):note('Annoncez trois lois à obtenir avant les législatives. Un engagement manqué coûte 3\u00a0points de crédibilité.')+(a?pa('program','Choisir le programme',1,'primary wide'):''))
+    panel('Vos engagements électoraux',p.promises.length?p.promises.map(q=>row(policies[q.id].title,q.done?'Tenu':'En attente')).join(''):note('Annoncez trois lois à obtenir avant les législatives. Un engagement manqué coûte 3\u00a0points de crédibilité.')+(a?pa('program','Choisir le programme',1,'primary wide'):'')+'<div style="margin-top:8px">'+btn('page carriere 5','Ouvrir tout le registre des engagements →','projLink')+'</div>')
    )
   )
  }
@@ -13024,7 +13260,16 @@ function click(a,trigger=null){
   if(tvDebateState)dispatch('tvDebate',{rivalId:tvDebateState.rivalId,momentum:tvDebateState.momentum,quote:tvDebateState.bestQuote,promiseLabel:tvDebateState.promiseLabel},true)
   tvDebateState=null;break
  case 'resetDebate':startTvDebate(s,'prep');render(false);break
- case 'replayElectionNight':if(typeof openElectionNight==='function')openElectionNight(s);break
+ case 'replayElectionNight':if(typeof openElectionNight==='function')openElectionNight(s,0);break
+ case 'electionStep':if(typeof openElectionNight==='function')openElectionNight(s,j);break
+ case 'replaySameSeed':if(s)launchNewGame(clone(s.config));break
+ case 'commitFilter':commitFilter=v||'all';render(false);break
+ case 'petCreate':{
+  const cause=PETITION_CAUSES[petCauseIdx]||PETITION_CAUSES[0]
+  dispatch('petition',{action:'create',causeId:cause.id,region:petRegionIdx,recipient:PET_RECIPS[petRecipIdx]||PET_RECIPS[0]},true)
+  break}
+ case 'petRelay':dispatch('petition',{action:'relay',petitionId:v},true);break
+ case 'petDeliver':dispatch('petition',{action:'deliver',petitionId:v},true);break
  case 'openPoi':{
   const pt=ATLAS_POIS.find(x=>x.id===v)
   const workLaw=v?.startsWith('work_')?policies[v.slice(5)]:null
@@ -13062,7 +13307,10 @@ function click(a,trigger=null){
  case 'acceptChallenge':{
   if(!pendingChallenge)break
   const ch=pendingChallenge;pendingChallenge=null
-  const fresh=create({...defaults,seed:ch.seed,scenario:-1,mode:ch.mode,diff:ch.diff,me:ch.party,custom:clone(profiles[ch.party]||profiles[0])})
+  const isFounder=ch.mode===4||!!ch.founder
+  const cfg={...defaults,seed:ch.seed,scenario:ch.scenario??-1,mode:ch.mode,diff:ch.diff,me:ch.party,founder:isFounder,homeRegion:ch.homeRegion??0}
+  if(!isFounder)cfg.custom=clone(profiles[ch.party]||profiles[0])
+  const fresh=create(cfg)
   if(s)save('prev','Partie précédente')
   s=fresh;save();goto('bureau');notify('Défi #'+ch.seed+' lancé !');break}
  case 'dismissChallenge':pendingChallenge=null;render(false);break
@@ -13209,6 +13457,9 @@ document.addEventListener('change',async e=>{
   if(k==='studioFmtSel'&&!modal.open){studioFormat=STUDIO_FORMATS[n]?.id||'conference';render(false);return}
   if(k==='pressToneSel'&&!modal.open){pressTone=STUDIO_TONES[n]?.id||'pedagogique';render(false);return}
   if(k==='studioRegSel'&&!modal.open){studioRegion=n;render(false);return}
+  if(k==='petCause'&&!modal.open){petCauseIdx=n;render(false);return}
+  if(k==='petRegion'&&!modal.open){petRegionIdx=n;render(false);return}
+  if(k==='petRecip'&&!modal.open){petRecipIdx=n;render(false);return}
   if(!k||el.tagName!=='SELECT')return
   if(modal.open){
    if(popup==='settings'){settings[k]=['sound','tips','reduced','fast'].includes(k)?!!n:n;storeLocal('settings',settings);render(false);sound()}
@@ -13247,8 +13498,13 @@ try{
  const params=typeof location!=='undefined'?new URLSearchParams(location.search):null
  const sd=params?Number(params.get('seed')):0
  if(int(sd,1,4294967295)){
-  const pt=Number(params.get('party')??0),md=Number(params.get('mode')??2),df=params.get('diff')||'standard'
-  pendingChallenge={seed:sd,party:int(pt,0,profiles.length-1)?pt:0,mode:int(md,0,4)?md:2,diff:diffKey(df)}
+  const pRaw=params.get('party')
+  const byTag=pRaw?profiles.findIndex(pr=>pr.tag.toLowerCase()===pRaw.toLowerCase()):-1
+  const pt=byTag>=0?byTag:Number(pRaw??0)
+  const md=Number(params.get('mode')??2),df=params.get('diff')||'standard'
+  const scRaw=params.get('scenario'),scNum=scRaw!==null&&scRaw!==''?Number(scRaw):-1
+  const hr=Number(params.get('region')??0)
+  pendingChallenge={seed:sd,party:int(pt,0,profiles.length-1)?pt:0,mode:int(md,0,4)?md:2,diff:diffKey(df),scenario:int(scNum,-1,2)?scNum:-1,founder:params.get('founder')==='1'||md===4,homeRegion:int(hr,0,5)?hr:0}
  }
 }catch{}
 try{const current=load('auto');if(current)s=unpack(current.data)}catch{localError='La sauvegarde automatique est incompatible. Les autres emplacements restent disponibles.'}

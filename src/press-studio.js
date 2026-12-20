@@ -198,18 +198,22 @@ function pressStudioView(){
 
  // 1. « ON VOUS DEMANDE DE RÉAGIR » (en premier : 2 demandes pertinentes max en tête)
  const reactPanel=panel('On vous demande de réagir',openReqs.length?openReqs.slice(0,2).map(it=>{
-  const who=it.media.includes('Radio')?'Thomas Lefèvre':'Élodie Chassagne'
-  return `<div class="dispatchItem ${it.status==='relance'?'urgent':''}">
-   <div class="partyHero" style="margin:0;flex:1;min-width:0">
-    ${portraitSvg(it.media.includes('Radio')?'fig_radio':'fig_courrier',{size:42,accent:'#80571e',label:who})}
-    <div style="min-width:0">
-     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="chip ${it.status==='relance'?'no':''}">${it.status==='relance'?'Relance':'Question'}</span><small>${esc(it.media)}</small></div>
-     <b>${esc(it.title)}</b>
-     <small>${esc(it.context)}</small>
+  const isLocal=it.media.includes('Invitation locale')||it.media.includes('Débat')
+  const isRadio=it.media.includes('Radio')
+  const who=isLocal?'Élus et habitants':isRadio?'Thomas Lefèvre':'Élodie Chassagne'
+  const portId=isLocal?'fig_valroyal':isRadio?'fig_radio':'fig_courrier'
+  const ctaLbl=isLocal?'Participer au débat':'Répondre à '+who.split(' ')[0]
+  return `<div class="dispatchItem dispatchStack ${it.status==='relance'?'urgent':''}">
+   <div class="partyHero" style="margin:0;width:100%;min-width:0">
+    ${portraitSvg(portId,{size:44,accent:'#80571e',label:who})}
+    <div style="min-width:0;flex:1">
+     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px"><span class="chip ${it.status==='relance'?'no':''}">${it.status==='relance'?'Relance':'Question'}</span><small>${esc(it.media)}</small></div>
+     <b style="display:block;font-size:.98rem;line-height:1.3">${esc(it.title)}</b>
+     <small style="margin-top:2px">${esc(it.context)}</small>
     </div>
    </div>
-   <div class="btns">
-    ${btn('openPress '+it.id,'Répondre à '+who.split(' ')[0],'primary')}
+   <div class="btns" style="margin-top:4px">
+    ${btn('openPress '+it.id,ctaLbl,'primary')}
     ${it.canDefer&&it.status==='open'?btn(`pressAct ${it.id} defer 0`,'Répondre plus tard','soft'):''}
    </div>
   </div>`

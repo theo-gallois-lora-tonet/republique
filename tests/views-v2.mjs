@@ -15,8 +15,8 @@ function verify(html,label=''){
  screens++
 }
 function tour(){
- // 5 pôles V5 : bureau(1), country/Atlas(3), pouvoir(5), medias(3), carriere(5)
- for(const [j,n] of [1,3,5,3,5].entries()){
+ // 5 pôles : bureau(1), country/Atlas(3), pouvoir(5), medias(3), carriere(6)
+ for(const [j,n] of [1,3,5,3,6].entries()){
   page=nav[j][0]
   for(sub=0;sub<n;sub++)verify(layout(),page+':'+sub)
  }

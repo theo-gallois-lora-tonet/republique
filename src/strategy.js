@@ -184,13 +184,22 @@ function v4UrgentCards(){
  return cards.join('')
 }
 
+function deParty(name){
+ if(!name)return ''
+ if(/^(Union|Alliance)\b/i.test(name))return 'de l’'+name
+ if(/^(Écologie|Avenir)\b/i.test(name))return 'd’'+name
+ if(/^(Bloc|Pacte|Mouvement|Front|Rassemblement)\b/i.test(name))return 'du '+name
+ if(/^(Ligue|Voix)\b/i.test(name))return 'de la '+name
+ return 'de '+name
+}
+
 function bureauHeroBand(){
  ensureV6(s)
  const p=you(),g=s.gov,roleLabel=getPlayerTitle(s),season=quarterSeason(s.t)
  const confRaw=detectBudgetConflict(s)
  const conf=confRaw&&confRaw.hasConflict&&confRaw.mainDissenter?confRaw:null
  const br=s.terr?.breval,c=s.crisis,ev=c?events.find(x=>x.id===c.id):null
- const paStr=s.t===s.start?`${p.ap}\u00a0points d’action (PA)`:`${p.ap}\u00a0PA`
+ const paStr=s.t===s.start?`${p.ap}\u00a0point${p.ap>1?'s':''} d’action (PA)`:`${p.ap}\u00a0PA`
  let kicker=`${date(s.t)} · ${season.short} · ${roleLabel}`
  let title='',lead=''
  if(s.v6.challenge==='cent_jours'&&s.v6.hundredStep<3){
@@ -205,8 +214,8 @@ function bureauHeroBand(){
  }else if(conf){
   const dis=conf.mainDissenter
   const depBill=conf.threatenedBills?.[0]
-  title=`Votre budget dépend de ${dis.name}`
-  lead=`${dis.tag} soutient votre gouvernement, mais refuse ce projet budgétaire (${signed(conf.expDelta,1)}\u00a0Md\u00a0C/an). Ses ${dis.seats}\u00a0sièges peuvent décider du vote de ce soir.${depBill?' Si le budget échoue, « '+policies[depBill.id].title+' » risque d’être retiré.':''}`
+  title=`Votre budget dépend ${deParty(dis.name)}`
+  lead=`${dis.tag} soutient votre gouvernement, mais refuse ce projet budgétaire (${conf.expDelta}). Ses ${dis.seats}\u00a0sièges peuvent décider du vote de ce soir.${depBill?' Si le budget échoue, « '+policies[depBill.id].title+' » risque d’être retiré.':''}`
  }else if(br&&br.stage>=1&&!br.resolved&&br.stance===null){
   title='Aciéries de Bréval · 1\u00a0450 emplois menacés'
   lead=`FerroNord SA envisage la fermeture de deux lignes dans le Bassin du Nord (décision prévue au ${date(br.resolveAt)}). Choisissez votre ligne avant la clôture : toute aide publique devra ensuite être votée par l’Assemblée.`
@@ -339,7 +348,7 @@ function desk(){
    <div class="panelHelp">${infoBtn('voteRule','Règle du scrutin budgétaire')}</div>
    <div class="secKicker">Projection si vous choisissez cette voie</div>
    <h2>${vm.pass?'Adoption plausible':'Rejet probable'}</h2>
-   <p class="projRule">${esc(vm.rule)}</p>
+   <p class="projRule">${esc(vm.ruleTitle)}</p>
    ${projHemicycleSvg(div.yes,div.abstain,div.no,'Projection : '+div.yes+' pour, '+div.abstain+' abstentions, '+div.no+' contre')}
    <div class="projNums">
     <span class="cYes"><b>${div.yes}</b>Pour</span>
@@ -349,7 +358,7 @@ function desk(){
    <div class="projKeyRows">
     <div class="projKeyRow"><span>Mon parti</span><strong>${esc(p.tag)} · ${p.seats}\u00a0sièges</strong></div>
     <div class="projKeyRow"><span>Investiture</span><strong>${seats(s,allies(g))}\u00a0soutiens (${seats(s,allies(g))-51>=0?'+'+(seats(s,allies(g))-51)+' au-dessus du seuil':'minoritaire'})</strong></div>
-    <div class="projKeyRow"><span>Confiance de ${esc(dis.tag)}</span><strong>${Math.round(dis.trust[s.me]??50)}/100 · désaccord budgétaire</strong></div>
+    <div class="projKeyRow"><span>Confiance de ${esc(dis.tag)}</span><strong>${dis.trust}/100 · désaccord budgétaire</strong></div>
    </div>
    <p class="muted" style="margin:0 0 14px">${swingTxt}</p>
    ${btn('applyBudgetOpt '+budgetChoiceKey,selOpt.key==='maintain'?'Maintenir et passer au budget':selOpt.key==='sunset'?'Proposer la clause à '+dis.tag:selOpt.key==='redeploy'?'Appliquer le redéploiement':selOpt.key==='split'?'Fractionner le projet':'Solliciter cet appui','primary wide large')}

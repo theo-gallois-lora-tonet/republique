@@ -42,7 +42,7 @@ function procedure(){
   const remainCount=Math.max(0,s.agenda.length-1)
   return pairs(
    panel(esc(v.title),`${tight?chip('Scrutin serré · '+vm.margin+' voix d’écart','warn'):''}<h2 class="${v.pass?'good':'bad'}">${v.pass?'Adopté':'Rejeté'} · ${v.yes} pour, ${v.no} contre${v.abstain?', '+v.abstain+' abst.':''}</h2><p>${esc(s.message)}</p>${withdrawnHtml}${btn('next',s.after==='vote'?'Revenir au texte':s.after==='signature'?'Passer à la présidence':remainCount>0?'Scrutin suivant ('+remainCount+' restant'+(remainCount>1?'s':'')+')':'Clore la séance et voir le bilan','primary wide')}`,date(s.t)),
-   panel('Détail du vote',`<p class="projRule">${esc(vm.rule)} · Écart : ${vm.margin}\u00a0voix.</p>`+voteHistory(v),'','','voteRule')
+   panel('Détail du vote',`<p class="projRule">${esc(vm.ruleTitle)} · Écart : ${signed(vm.margin,0)}\u00a0voix.</p>`+voteHistory(v),'','','voteRule')
   )
  }
  if(s.phase==='signature')return panel(billTitle(b),`<p>Vous occupez la présidence. La Cour contrôle la procédure, la compétence et les garanties de liberté. Une seule nouvelle lecture est permise.</p>${court(s,b)?note(court(s,b),true):''}${actionsBar(btn('sign 0','Promulguer','primary',court(s,b)),btn('sign 1','Nouvelle lecture'),btn('sign 2','Saisir la Cour'))}`)
@@ -62,7 +62,10 @@ function procedure(){
   const avgPartnerTrust=s.parties.length>1?sum(s.parties.filter(q=>q.id!==i).map(q=>q.trust[i]??50))/(s.parties.length-1):50
   const bestReg=by(REGION_IDS,j=>r.regional[j][i]||0)[0]
   const epitaph=typeof computeHistoriansEpitaph==='function'?computeHistoriansEpitaph(s):''
-  return stack(`<div class="banner"><div>${small('Résultats définitifs · « '+esc(arch.title)+' »')}<h2>${esc(s.parties[r.winner].name)} en tête</h2><p>${esc(p.name)} recueille ${pct(r.pct[i])} des voix et obtient <b>${p.seats}\u00a0sièges</b> (${signed(p.seats-r.previous[i],0)}). ${p.seats>=51?'Vous détenez la majorité absolue.':p.seats>=5?'Vous formez un groupe parlementaire ; une coalition reste nécessaire pour gouverner.':p.seats>0?'Vous obtenez des élus non-inscrits (<\u00a05\u00a0sièges).':'Sous le seuil national de 4\u00a0%, vous poursuivez l’action hors Assemblée.'}</p>${actionsBar(btn('next','Continuer en carrière','primary'),btn('replayElectionNight',ic('play')+'Soirée 20h00','soft'),btn('openShare',ic('share')+'Carte de bilan PNG','paper'),btn('home','Menu principal','soft'))}</div></div>`+
+  const regAll=typeof getCommitmentRegistry==='function'?getCommitmentRegistry(s):[]
+  const otherComms=regAll.filter(x=>x.source!=='Promesse électorale')
+  const brevalPending=s.terr?.breval?.stage>=1&&!s.terr.breval.resolved
+  return stack(`<div class="banner"><div>${small('Résultats définitifs · « '+esc(arch.title)+' »')}<h2>${esc(s.parties[r.winner].name)} en tête</h2><p>${esc(p.name)} recueille ${pct(r.pct[i])} des voix et obtient <b>${p.seats}\u00a0siège${p.seats>1?'s':''}</b> (${signed(p.seats-r.previous[i],0)}). ${p.seats>=51?'Vous détenez la majorité absolue.':p.seats>=5?'Vous formez un groupe parlementaire ; une coalition reste nécessaire pour gouverner.':p.seats>0?'Vous obtenez des élus non-inscrits (<\u00a05\u00a0sièges).':'Sous le seuil national de 4\u00a0%, vous poursuivez l’action hors Assemblée.'}</p>${brevalPending?`<p><b>À suivre :</b> le dossier de Bréval n’a pas encore livré son résultat (attendu au ${date(s.terr.breval.resolveAt)}) et se poursuit si vous continuez en Carrière.</p>`:''}${actionsBar(btn('next','Continuer en carrière','primary'),btn('replayElectionNight',ic('play')+'Soirée 20h00 (3 temps)','soft'),btn('openShare',ic('share')+'Carte de bilan PNG','paper'),btn('replaySameSeed','Rejouer ce départ','soft'),btn('setup','Nouvelle situation','text'))}</div></div>`+
   pairs(panel('Assemblée renouvelée',bars(r.pct,r.seats)+row('Participation (corps électoral)',pct(r.turnout))+regionTable(r)+note('Proportionnelle nationale. Seuil inclusif de 4\u00a0% des suffrages exprimés, attribution par D’Hondt. Les voix régionales sont agrégées en suffrages nationaux.'),'','','hemicycle'),
   panel('Bilan & Livre d’Histoire · « '+esc(arch.title)+' »',`
    <p class="muted">${esc(arch.sub)}</p>
@@ -70,14 +73,15 @@ function procedure(){
    ${small('Faits mesurés sur la période')}
    ${row('Lois portées et adoptées',p.passed)}
    ${row('Engagements de campagne',p.promises.length?p.promises.filter(y=>y.done).length+'\u00a0/\u00a0'+p.promises.length:'Aucun annoncé')}
+   ${row('Autres engagements publics (presse, terrain, pacte)',otherComms.length?otherComms.length+' suivi(s) · '+otherComms.filter(x=>['Voté','En application','Résultat vérifié'].includes(x.status)).length+' concrétisé(s)':'Aucun enregistré')}
    ${goalSummary()}
    ${row('Variation dette / PIB',signed(debtPct(m)-debtPct(s.origin))+'\u00a0pt')}
    ${row('Chômage',signed(m.unemployment-s.origin.unemployment)+'\u00a0pt')}
    ${row('Institutions',fmt(m.institutions,0)+'\u00a0/\u00a0100')}
    ${row('Confiance moyenne des autres partis',fmt(avgPartnerTrust,0)+'\u00a0/\u00a0100')}
    ${small('Interprétations (facteurs multiples)')}
-   <p>Votre meilleur territoire est <b>${REGION_DATA[bestReg].name}</b> (${pct(r.regional[bestReg][i]||0)}). Le dernier sondage vous créditait de ${pct(s.poll.pct[i])} : l’écart combine marge d’erreur (±\u00a0${fmt(diffSpec(s).pollErr)}\u00a0pt), participation différentielle, usure gouvernementale et mobilisation locale.</p>
-   ${actionsBar(btn('openShare',ic('download')+'Carte de bilan (PNG)','primary'),btn('page carriere 4',ic('book')+'Ouvrir le Livre d’Histoire','paper'))}
+   <p>Votre meilleur territoire est <b>${REGION_DATA[bestReg].name}</b> (${pct(r.regional[bestReg][i]||0)}). Le dernier sondage vous créditait de ${pct(s.poll.pct[i])} : l’écart (${signed(r.pct[i]-s.poll.pct[i])}\u00a0pt) combine marge d’erreur (±\u00a0${fmt(diffSpec(s).pollErr)}\u00a0pt), participation différentielle (${pct(r.turnout)}), usure gouvernementale et mobilisation locale.</p>
+   ${actionsBar(btn('openShare',ic('download')+'Carte de bilan (PNG)','primary'),btn('page carriere 4',ic('book')+'Ouvrir le Livre d’Histoire','paper'),btn('page carriere 5','Registre des engagements','soft'))}
   `,'','','indicators')))
  }
  const r=s.last.rec
@@ -441,8 +445,8 @@ function country(){
       ${btn('mapMode poll','Intentions',mapMode==='poll'?'primary':'soft')}
       ${btn('mapMode election','Dernier scrutin',mapMode==='election'?'primary':'soft')}
      </div>
-     <div class="atlasLayerRail">${MAP_GROUPS.map(gr=>btn('mapGroup '+gr.id,gr.label,'chipBtn compactChip '+(curGroupId===gr.id?'on':''))).join('')}</div>
     </div>
+    <div class="atlasGroupBar" role="group" aria-label="Couches cartographiques">${MAP_GROUPS.map(gr=>btn('mapGroup '+gr.id,gr.label,'chipBtn compactChip '+(curGroupId===gr.id?'on':''))).join('')}</div>
     ${subLayerBar}
     <small class="muted" style="margin:2px 0 6px"><b>${esc(curLayerSpec.label)}</b> · ${useElec?'Dernier scrutin ('+s.lastElection.date+')':'Sondage et données du '+date(s.t)} · ${esc(curLayerSpec.legend)}</small>
     ${mapMode==='election'&&!s.lastElection?`<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>Aucun scrutin législatif n’est encore archivé dans cette partie (prochain scrutin : ${date(s.leg-1)}).</span>${btn('mapMode poll','Voir les intentions actuelles','soft')}</div>`:''}
@@ -721,33 +725,92 @@ function mediasView(){
  return t+pressStudioView()
 }
 
-// --- POLE 5 : CARRIÈRE (Mon parti & Programme, Campagne, Sondages, Ascension & Jalons, Livre d'Histoire) ---
+let commitFilter='all',petCauseIdx=0,petRegionIdx=0,petRecipIdx=0
+const PET_RECIPS=['Maire / Conseil régional','Ministre compétent','Président de groupe parlementaire']
+
+function commitmentsView(){
+ ensureV6(s)
+ const all=getCommitmentRegistry(s)
+ const shown=all.filter(c=>{
+  if(commitFilter==='active')return ['Promis','Déposé','En négociation'].includes(c.status)
+  if(commitFilter==='done')return ['Voté','En application','Résultat vérifié','Renégocié'].includes(c.status)
+  if(commitFilter==='blocked')return ['Bloqué','Abandonné'].includes(c.status)
+  if(commitFilter==='moyen')return c.kind==='moyen'
+  if(commitFilter==='resultat')return c.kind==='résultat'
+  return true
+ })
+ const pillCls=st=>['Voté','En application','Résultat vérifié','Renégocié'].includes(st)?'is-good':['Bloqué','Abandonné'].includes(st)?'is-bad':'is-warn'
+ return panel('Registre daté des engagements ('+all.length+')',`
+  <p class="muted" style="margin-top:0">Regroupe vos engagements de coalition, promesses électorales, déclarations presse, clauses budgétaires, entretiens sociaux et pétitions. Distingue un <b>engagement de moyen</b> (ex. demander une audition) d’un <b>engagement de résultat</b> (ex. faire voter une loi ou sauvegarder des emplois).</p>
+  <div class="chipRow chipRail" style="margin-bottom:12px">
+   ${[['all','Tous ('+all.length+')'],['active','En cours'],['done','Concrétisés'],['blocked','Bloqués / abandonnés'],['moyen','De moyen'],['resultat','De résultat']].map(([k,l])=>btn('commitFilter '+k,l,'chipBtn '+(commitFilter===k?'on':''))).join('')}
+  </div>
+  ${shown.length?`<div class="nextList">${shown.map(c=>`<div class="nextRow">
+   <div class="nextRowBody">
+    <div class="nextRowTop">
+     <span class="semPill ${pillCls(c.status)}">${esc(c.status)}</span>
+     <span class="chip">${c.kind==='résultat'?'Résultat':'Moyen'}</span>
+     <span class="chip">${esc(c.source)}</span>
+     <b>${esc(c.label)}</b>
+    </div>
+    <small>${date(c.t)}${c.dueT!==undefined?' · Échéance '+date(c.dueT):''} — « ${esc(c.quote)} »</small>
+   </div>
+   ${c.lawId&&policies[c.lawId]?btn('law '+c.lawId,'Voir le texte','soft'):''}
+  </div>`).join('')}</div>`:'<p class="muted">Aucun engagement enregistré dans ce filtre pour le moment.</p>'}
+ `,'Mémoire unifiée de la législature','','press')
+}
+
+// --- POLE 5 : CARRIÈRE (Mon parti & Programme, Campagne, Sondages, Ascension & Jalons, Livre d'Histoire, Engagements) ---
 function carriereView(){
+ ensureV6(s)
  const p=you(),a=s.phase==='action'
- const t=tabs(['Mon parti & Programme','Campagne','Sondages','Ascension & Jalons','Livre d’Histoire'])
+ const t=tabs(['Mon parti & Programme','Campagne','Sondages','Ascension & Jalons','Livre d’Histoire','Engagements ('+getCommitmentRegistry(s).length+')'])
+ if(sub===5)return t+commitmentsView()
  if(sub===4)return t+chronicleView(s)
  if(sub===3)return t+ascensionView()
  if(sub===2)return t+pairs(panel('Intentions de vote',bars(s.poll.pct)+row('Participation estimée (corps électoral)',pct(s.poll.turnout))+note('Parmi les suffrages exprimés, hors abstention. Incertitude indicative de ±\u00a0'+fmt(diffSpec(s).pollErr)+'\u00a0points ('+DIFFS[diffKey(s.diff)].name+'), sans garantie du résultat.'),date(s.t),'','indicators'),stack(panel('Votre trajectoire',spark('pct')+regionTable(s.poll))+panel('Débat public',climateDisplay(),'','contextCard')))
  if(sub===1){
+  const pets=s.v6.petitions||[]
+  const petCard=panel('Pétitions citoyennes suivies ('+pets.length+')',`
+   <p class="muted" style="margin-top:0">Choisissez une cause, un territoire et un destinataire. Une pétition ouverte ne peut pas être dupliquée : vous pouvez la relayer puis la remettre officiellement pour obtenir une réponse (même à 0 siège).</p>
+   ${a?`<div class="form three" style="margin-bottom:8px">
+    ${field('petCause','Cause',PETITION_CAUSES.map(c=>c.title),petCauseIdx)}
+    ${field('petRegion','Territoire',REGION_DATA.map(r=>r.name),petRegionIdx)}
+    ${field('petRecip','Destinataire',PET_RECIPS,petRecipIdx)}
+   </div>
+   ${pa('petCreate','Ouvrir cette pétition · 0\u00a0M\u00a0C',1,'primary wide')}`:'<small class="muted">Ouverture disponible en phase d’action.</small>'}
+   ${pets.length?`<div class="nextList" style="margin-top:12px">${pets.map(pt=>`<div class="nextRow">
+    <div class="nextRowBody">
+     <div class="nextRowTop"><span class="semPill ${pt.delivered?'is-good':'is-warn'}">${pt.delivered?'Remise':'En cours'}</span><b>${esc(pt.title)}</b></div>
+     <small>${REGION_DATA[pt.region].name} · Destinataire : ${esc(pt.recipient)} · <b>${fmtInt(pt.signatures)}\u00a0signatures</b> (${pt.relays}/2 relais)</small>
+     ${pt.response?`<small style="color:var(--ink)"><b>Réponse :</b> ${esc(pt.response)}</small>`:''}
+    </div>
+    ${!pt.delivered&&a?`<div class="btns">
+     ${pt.relays<2?pa('petRelay '+pt.id,'Relayer · 0,2\u00a0M\u00a0C',1,'soft',campaignError(.2)):''}
+     ${pa('petDeliver '+pt.id,'Remettre au destinataire',1,'primary')}
+    </div>`:''}
+   </div>`).join('')}</div>`:''}
+  `,'Action citoyenne suivie dans le temps')
   return t+pairs(
    stack(
     panel(p.seats===0?'Développement hors Assemblée (0 siège)':'Campagne de terrain',`
      ${row('Solde partisan',fmt(p.money,2)+'\u00a0M\u00a0C')}
      ${row('Dépensé ce trimestre (plafond 6\u00a0M\u00a0C)',fmt(p.spent)+'\u00a0/\u00a06\u00a0M\u00a0C')}
      ${row('Adhérents estimés',fmt(p.supporters||1200,0))}
-     ${p.seats===0?note('Sans député, recrutez, lancez des pétitions et tenez des réunions dans vos régions clés pour dépasser le seuil national de 4\u00a0%.'):''}
+     ${p.seats===0?note('Sans député, recrutez, portez des pétitions suivies et tenez des réunions dans vos régions clés pour dépasser le seuil national de 4\u00a0%.'):''}
      ${REGION_DATA.map((r,j)=>`<div class="regCampRow">
       <div class="line"><span><b>${esc(r.name)}</b> <small>Implantation ${fmt(p.local[j]||0)}</small></span><strong>${pct(s.poll.regional[j][s.me]||0)}</strong></div>
-      ${a?actionsBar(pa('recruit '+j,'Recruter · 0,6\u00a0M\u00a0C',1,'soft',campaignError(.6)),pa('campaign '+j,'Meeting · 1,8\u00a0M\u00a0C',1,'soft',campaignError(1.8)),pa('petition '+j,'Pétition · 0\u00a0M\u00a0C',1,'soft')):''}
+      ${a?actionsBar(pa('recruit '+j,'Recruter · 0,6\u00a0M\u00a0C',1,'soft',campaignError(.6)),pa('campaign '+j,'Meeting · 1,8\u00a0M\u00a0C',1,'soft',campaignError(1.8))):''}
      </div>`).join('')}
-    `)
+    `),
+    petCard
    ),
    stack(
     panel('Critiquer un vote',s.votes.filter(v=>v.code!==undefined&&v.pass&&v.author!==s.me&&s.t-v.t<=4&&!p.attacks?.includes(v.code)).slice(0,3).map(v=>row(esc(v.title),v.yes+'\u00a0pour')+(a?pa('critique '+v.code,'Contester · 0,65\u00a0M\u00a0C',1,'soft wide',campaignError(.65)):'')).join('')||'<p class="muted">Pas de vote récent à contester.</p>','Une critique divise les alliés','contextCard')+
-    panel('Débat national rapide',`<p>Pour un face-à-face en 3 manches avec piège et sondage express, utilisez aussi le <b>Grand Débat TV</b> dans l’onglet Médias.</p>
+    panel('Débat national rapide',`<p>Pour un face-à-face en 3 manches préparé avec preuves et réactions contrastées, utilisez le <b>Grand Débat TV</b> dans l’onglet Médias.</p>
      ${row('Croissance',pct(s.m.growth))+row('Inflation',pct(s.m.inflation))+row('Tension',fmt(s.m.tension,0)+'/100')}
      ${a?['Défendre le bilan économique','Dénoncer les prix ou les retards','Appeler au compromis social'].map((l,i)=>pa('debate '+i,l,1,'soft wide',p.debated?'Débat déjà tenu.':campaignError(.8))).join(''):''}`,'Participation · 0,8\u00a0M\u00a0C')+
-    panel('Vos engagements électoraux',p.promises.length?p.promises.map(q=>row(policies[q.id].title,q.done?'Tenu':'En attente')).join(''):note('Annoncez trois lois à obtenir avant les législatives. Un engagement manqué coûte 3\u00a0points de crédibilité.')+(a?pa('program','Choisir le programme',1,'primary wide'):''))
+    panel('Vos engagements électoraux',p.promises.length?p.promises.map(q=>row(policies[q.id].title,q.done?'Tenu':'En attente')).join(''):note('Annoncez trois lois à obtenir avant les législatives. Un engagement manqué coûte 3\u00a0points de crédibilité.')+(a?pa('program','Choisir le programme',1,'primary wide'):'')+'<div style="margin-top:8px">'+btn('page carriere 5','Ouvrir tout le registre des engagements →','projLink')+'</div>')
    )
   )
  }

@@ -166,16 +166,18 @@ function voteMath(s,v,b=null){
  const present=v.yes+v.no+v.abstain
  const rule=v.rule||'loi'
  const needed=rule==='révision'?67:['confiance','censure'].includes(rule)?51:0
+ const pass=needed?(v.yes>=needed):(present>=51&&v.yes>v.no)
  const ruleTitle=rule==='révision'?'Révision constitutionnelle · 67 voix favorables requises'
   :rule==='confiance'?'Investiture · 51 voix favorables requises'
   :rule==='censure'?'Censure constructive · 51 voix favorables requises'
   :'Scrutin ordinaire · 51 présents (abstentions incluses) et Pour > Contre'
- let margin=0,tight=false,swingText='',swingGroups=[]
+ let margin=0,tight=false,swingText='',swingGroups=[],toYes=0,toAbst=0
  if(needed){
   margin=v.yes-needed
   tight=Math.abs(margin)<=4
-  if(!v.pass){
+  if(!pass){
    const miss=needed-v.yes
+   toYes=miss
    swingText=`Il manque ${miss} voix favorables pour atteindre le seuil de ${needed}.`
    swingGroups=s.parties.filter(p=>p.seats>0&&v.ballots?.[p.id]!==0).sort((a,b)=>b.seats-a.seats).filter(p=>p.seats>=miss).map(p=>p.tag+' ('+p.seats+' sièges)')
   }else{
@@ -188,11 +190,12 @@ function voteMath(s,v,b=null){
   if(quorumShort>0){
    swingText=`Quorum non atteint : ${present} présents sur 51 requis (${quorumShort} présents manquants).`
   }else if(v.yes===v.no){
+   toYes=1;toAbst=1
    swingText=`Égalité exacte (${v.yes} contre ${v.no}) : le texte est rejeté. Une seule voix supplémentaire (ou une abstention de plus côté Contre) ferait basculer le scrutin.`
-  }else if(!v.pass){
+  }else if(!pass){
    const gap=v.no-v.yes
-   const toYes=Math.floor(gap/2)+1
-   const toAbst=gap+1
+   toYes=Math.floor(gap/2)+1
+   toAbst=gap+1
    swingText=`Pour faire basculer ${v.yes} contre ${v.no} (si les autres camps ne bougent pas) : ${toYes} passages du Contre au Pour, ou ${toAbst} passages du Contre à l’Abstention.`
    const oppGroups=s.parties.filter(p=>p.seats>0&&v.ballots?.[p.id]===1)
    swingGroups=oppGroups.filter(p=>p.seats>=toYes).sort((a,b)=>b.seats-a.seats).map(p=>p.tag+' ('+p.seats+' sièges'+(p.seats>=toAbst?' · abstention suffisante':' · passage au Pour requis')+')')
@@ -200,7 +203,7 @@ function voteMath(s,v,b=null){
    swingText=`Adopté avec ${margin} voix d’avance (${present} présents, quorum de 51 atteint).`
   }
  }
- return {rule,needed,present,margin,tight,ruleTitle,swingText,swingGroups}
+ return {rule,needed,present,pass,margin,tight,ruleTitle,swingText,swingGroups,toYes,toAbst}
 }
 
 // --- Détection et conduite du conflit budgétaire de coalition (ex. UC à 22 sièges) ---
@@ -221,7 +224,7 @@ function detectBudgetConflict(s){
  const coalAllies=allies(s.gov).filter(id=>id!==s.me&&s.parties[id]?.seats>0)
  const dissenters=coalAllies.filter(id=>proj.ballots[id]===1).map(id=>{
   const p=s.parties[id],u=utility(s,draftB,id)
-  return {id,party:p,seats:p.seats,trust:Math.round(p.trust[s.me]??50),why:u.why,score:u.score}
+  return {id,tag:p.tag,name:p.name,leader:p.leader,party:p,seats:p.seats,trust:Math.round(p.trust[s.me]??50),why:u.why,score:u.score}
  }).sort((a,b)=>b.seats-a.seats)
  const mainDissenter=dissenters[0]||null
  const threatenedBills=[...s.queue,...(s.agenda||[])].filter(b=>!b.kind&&!b.repeal&&policies[b.id]?.cost>0&&b.fund!==2)
@@ -229,10 +232,10 @@ function detectBudgetConflict(s){
  const expDelta=draftB.frame===1?'+4,0\u00a0Md\u00a0C/an':draftB.frame===2?'−5,0\u00a0Md\u00a0C/an':'0,0\u00a0Md\u00a0C/an'
  const quote=mainDissenter?(
   draftB.frame===1
-   ?`« Nous vous avons donné l’investiture. Les 4\u00a0Md\u00a0C supplémentaires, eux, n’étaient pas dans notre accord. Qu’allez-vous arrêter de financer si les recettes déçoivent ? »`
+   ?`«\u00a0Nous vous avons donné l’investiture. Les 4\u00a0Md\u00a0C supplémentaires, eux, n’étaient pas dans notre accord. Qu’allez-vous arrêter de financer si les recettes déçoivent\u00a0?\u00a0»`
    :draftB.frame===2
-   ?`« Nous soutenons le cabinet, mais ces coupes de 5\u00a0Md\u00a0C heurtent nos priorités sociales. Comment protégez-vous les services essentiels ? »`
-   :`« Nous vous faisons confiance, mais l’équilibre de ce budget franchit notre limite de dette (${fmt(debtPct(s.m))}\u00a0%). Quelle garantie de calendrier proposez-vous ? »`
+   ?`«\u00a0Nous soutenons le cabinet, mais ces coupes de 5\u00a0Md\u00a0C heurtent nos priorités sociales. Comment protégez-vous les services essentiels\u00a0?\u00a0»`
+   :`«\u00a0Nous vous faisons confiance, mais l’équilibre de ce budget franchit notre limite de dette (${fmt(debtPct(s.m))}\u00a0%). Quelle garantie de calendrier proposez-vous\u00a0?\u00a0»`
  ):''
  return {draftBudget:draftB,projection:proj,math,dissenters,mainDissenter,threatenedBills,coalSeats,expDelta,quote,hasConflict:!!mainDissenter||!proj.pass}
 }
@@ -252,8 +255,8 @@ function getCommitmentRegistry(s){
  ensureV6(s)
  const list=[]
  const me=s.parties[s.me]
- // 1. Pacte de coalition
- if(s.gov?.pledges){
+ // 1. Pacte de coalition (uniquement si le joueur appartient à la majorité)
+ if(s.gov?.pledges&&inPower(s)){
   for(const q of s.gov.pledges){
    const pol=policies[q.id]
    const inLaw=s.laws.find(l=>l.id===q.id),inPend=s.pending.find(l=>l.id===q.id),inQ=s.queue.find(b=>b.id===q.id)
@@ -463,7 +466,7 @@ function petitionV6Cmd(s,payload){
   log(s,'Pétition relayée · '+p.tag,pet.causeLabel+' atteint '+fmtInt(pet.signatures)+' signatures (+'+fmtInt(addSig)+').','société')
   setFeedback(s,'Pétition relayée (+'+fmtInt(addSig)+' signatures)','Immédiat : '+fmtInt(pet.signatures)+' signatures cumulées (0,30\u00a0M\u00a0C, 1\u00a0PA).','À suivre : remettez-la à une élue ou au destinataire pour obtenir une suite concrète.','Carrière → Campagne')
  }else if(act==='deliver'){
-  const pet=s.v6.petitions.find(x=>x.id===payload?.id&&pet.status==='ouverte')
+  const pet=s.v6.petitions.find(x=>x.id===payload?.id&&x.status==='ouverte')
   check(pet,'Pétition introuvable ou déjà close.')
   spend(s,i,1,0)
   // Chercher un groupe parlementaire proche susceptible de relayer la cause à l'Assemblée

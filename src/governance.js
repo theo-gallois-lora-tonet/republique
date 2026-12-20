@@ -85,7 +85,7 @@ function ensureV5(s){
  if(!s.v5.ministers||s.v5.ministers.length!==7)s.v5.ministers=buildMinisters(s)
  const govSig=s.gov?(s.gov.pm+':'+s.gov.members.join(',')+':'+(s.gov.jobs||[]).join(',')):''
  if(s.gov&&(s.v5.ministerGovSig!==govSig||s.v5.ministers.some(m=>!s.gov.members.includes(m.partyId)))){
-  syncCabinetMinisters(s,true)
+  syncCabinetMinisters(s,true,s.v5.ministerGovSig!==govSig)
   s.v5.ministerGovSig=govSig
  }
  if(!s.v5.plfEnvelopes||s.v5.plfEnvelopes.length!==7)s.v5.plfEnvelopes=MINISTRIES_V5.map(()=>0)
@@ -96,13 +96,15 @@ function ensureV5(s){
  return s
 }
 
-function syncCabinetMinisters(s,skipEnsure=false){
+function syncCabinetMinisters(s,skipEnsure=false,govChanged=false){
  if(!skipEnsure)ensureV5(s)
  if(!s.gov||!s.gov.members?.length)return
  const rebuilt=buildMinisters(s)
+ const wasAllSame=s.gov.members.length>1&&s.v5.ministers.every(x=>x.partyId===s.gov.pm)
  s.v5.ministers.forEach((m,idx)=>{
   const target=rebuilt[idx]
-  if(!s.gov.members.includes(m.partyId)||(s.gov.members.length>1&&s.v5.ministers.every(x=>x.partyId===s.gov.pm))){
+  const reshuffledHere=m.lastReshuffle>=s.gov.since
+  if(!s.gov.members.includes(m.partyId)||wasAllSame||(govChanged&&!reshuffledHere)){
    m.partyId=target.partyId
    m.holder=target.holder
    m.portrait=target.portrait

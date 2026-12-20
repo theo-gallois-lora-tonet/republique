@@ -1,8 +1,45 @@
-# Bilan de vérification · République V5
+# Bilan de vérification · République (Grande Refonte locale)
 
-Ce bilan distingue explicitement les **tests du moteur**, les **vérifications de rendu**, les **simulations d’équilibre** et les **parcours réellement joués et inspectés dans Chrome**.
+Ce bilan distingue explicitement les **tests du moteur**, les **24 tests d’acceptation**, les **vérifications de rendu**, la **campagne de 200+ simulations**, les **parcours réellement joués et inspectés dans Chrome sur 6 viewports** et les **limites assumées** (aucun testeur humain externe n’a été sollicité ; aucune publication GitHub/Vercel n’a été effectuée).
 
-## 0. Synthèse des preuves V5 (2026)
+## 00. Synthèse des preuves · Grande Refonte (locale, avant publication)
+
+| Contrôle | Méthode | Résultat mesuré |
+| --- | --- | --- |
+| **Moteur V1–V6 & compatibilité V1** | `node tests/check-v2.mjs` | **30/30 passés** (dont migration des 6 sauvegardes JSON V1) |
+| **24 tests d’acceptation du cahier des charges** | `node tests/acceptation-24.mjs` | **24/24 passés** (création, 5 axes × 7 crans, rôles, 0 siège Sévérie, pétitions, coalition 58 & conflit UC, majorités 40/38/22 & 50/51 & 66/67, PLF 4 colonnes, retrait transparent Chèque, 4 voies budgétaires, recherche Bréval < 150 ms, verrou financement, relance TVA auteur, Débat TV anti-spam `facts` ×3, coude-à-coude Atlas, unification Bréval, démographie/électeurs, scission sans doublon, D’Hondt 4 %, reprise JSON 5 phases, 0 PA sans impasse, accessibilité, 11 partis + noms longs, déterminisme 16 trim.) |
+| **Rendus HTML & commandes `data-a`** | `node tests/views-v2.mjs` | **836 rendus contrôlés** · 0 `NaN`/`undefined`/XSS · 100 % `data-a` présents dans `src/browser.js` |
+| **Campagne 200+ simulations d’équilibre** | `node tests/simulate-200.mjs` | **200 parties** (10 graines × 5 formats × 4 difficultés = **2 544 trimestres**, **0 échec**, 104 gouvernements formés, 607 budgets adoptés, 5 trimestres provisoires) + **12/12 Défis** + **8/8 Paysage élargi 11 partis** + Percée **10/10 actif vs 0/10 passif** |
+| **Temps mesurés (moteur & DOM Chrome)** | `performance.now()` | Recherche `'Bréval'` : **1,26 ms** moy. (`1,73 ms` max) en moteur, **11,1 ms** en saisie DOM Chrome (seuil `< 150 ms`) · Rendu : **0,82 ms** moy. · Trimestre : **1,01 ms** moy. |
+| **Inspection Chrome E2E (6 viewports + zoom 200 %)** | Chrome headless via CDP sur `dist/index.html` servi localement (`127.0.0.1`) | **`1440×900`, `1348×936`, `1280×720`, `768×1024`, `390×844`, `360×800`** : **0 px de débordement** sur les 14 écrans et en zoom 200 %, **0 exception JS**, **0 requête externe**, cibles dock mobile **50 px** (`>= 44 px`), 2 passes d’inspection visuelle (7 défauts repérés sur captures et corrigés avant re-capture) |
+| **Intégrité V1 & autonomie du bundle** | `git diff` + `shasum -a 256` | `src/legacy-v1.js` : **0 ligne modifiée** · `passation/reference-v1/` : **10/10 SHA-256 intacts** · `dist/index.html` : **1 958 Ko** autonome |
+
+### Tableau d’audit des défauts reproduits et corrigés (V5 → Refonte locale)
+
+| Défaut audité (V5 en ligne) | Statut | Correction & preuve |
+| --- | --- | --- |
+| 0 siège (Percée `4183174079`) pouvait ratifier un traité avec Sévérie | **Reproduit → Corrigé** | `roleCapability()` bloque `treaty` et `diploAct` côté moteur + UI (0 PA débité) ; 3 actions d’influence proposées (`acceptation-24.mjs` #04 + capture Chrome `after-v6-atlas-severie-1348.png`) |
+| Sévérie rattachée aux Plaines centrales au lieu du Val des Sources | **Reproduit → Corrigé** | `NEIGHBOR_EVENTS.severie_frontiere.region = 5` (`acceptation-24.mjs` #04) |
+| Doublon de pétition citoyenne récompensé à l’identique | **Reproduit → Corrigé** | Pétitions suivies (`cause`, `region`, `target`, `relay`, `deliver`), doublon refusé sans gain, survit au JSON (`acceptation-24.mjs` #05 + Chrome) |
+| Cabinet monochrome `BC` sur une coalition à 4 partis (`204826334`) | **Reproduit → Corrigé** | `syncCabinetMinisters` corrigé (boucle mutante fixée), les 7 ministres reflètent `BC / UC / AP / EC` (`acceptation-24.mjs` #06) |
+| Conflit budgétaire de coalition peu jouable / retrait silencieux du Chèque | **Reproduit → Corrigé** | Bureau éditorial Palais d’Astrée avec 5 options radio, hémicycle 100 sièges live (`40/0/60 → 40/22/38`) et encadré transparent post-rejet avec 3 suites (`acceptation-24.mjs` #06, #09, #10 + Chrome) |
+| Brouillon PLF fuyant dans les comptes après rejet budgétaire | **Reproduit → Corrigé** | `enactedEnvelopes` séparé de `plfEnvelopes` + tableau PLF 4 colonnes (`acceptation-24.mjs` #08 + capture `after-v6-plf-1348.png`) |
+| Recherche `'Bréval'` renvoyant 69–72 lois nationales génériques | **Reproduit → Corrigé** | `searchPoliciesRanked()` sépare direct et indirect replié : **8 résultats directs** en **11,1 ms** DOM (`acceptation-24.mjs` #11 + capture `after-v6-lois-breval-1348.png`) |
+| `ⓘ` des formats en étape 1 ouvrant l’aide des axes | **Reproduit → Corrigé** | `HELP.formats` / `DEEP_SHEETS.formats` câblés sur `info formats` (`acceptation-24.mjs` #01 + Chrome) |
+| Grand Débat TV : spam `facts` ×3 gagnant, double libellé `1 PA`, rejeu | **Reproduit → Corrigé** | 3 phases (Préparation/Direct/Après-direct), pénalité anti-répétition, débit unique `1 PA · 0,50 M C`, zéro rejeu (`acceptation-24.mjs` #14) |
+| Relance TVA ne reconnaissant pas le joueur auteur + promesse fabriquée | **Reproduit → Corrigé** | Détection de l’auteur de la TVA amendée, 4 réponses concrètes, réponse prudente sans promesse fabriquée (`acceptation-24.mjs` #13) |
+| `53/26/21` qualifié de scrutin serré ; `14,2 vs 14,1` affiché `Égalité` | **Reproduit → Corrigé** | `voteMath()` exact (`tight: false` à 27 voix d’écart) et distinction `Égalité exacte` vs `Au coude-à-coude (< 0,5 pt)` (`acceptation-24.mjs` #07, #15) |
+| Engagements de coalition du gouvernement bot affichés dans le registre d’un joueur 0 siège | **Repéré en inspection Chrome → Corrigé** | `getCommitmentRegistry` filtre `s.gov.pledges` sur `inPower(s)` (`after-v6-engagements-1348.png` vérifiée) |
+| Chevauchement des filtres de l’Atlas sur 390 px / rognage derrière `ⓘ` sur 1348 px | **Repéré en inspection Chrome → Corrigé** | Rangée dédiée `.atlasGroupBar` en 4 groupes courts, 0 collision sur 1348 px et 390 px (`after-v6-atlas-severie-1348.png` et `after-v6-atlas-390.png`) |
+
+### Limites honnêtes & points à vérifier par le joueur
+- **Aucun testeur humain externe** : toutes les vérifications ont été conduites par tests automatisés Node, campagnes de simulations et inspection visuelle directe dans Chrome par l’agent. Un essai humain sur les 3 départs reproductibles reste indispensable avant toute mise en ligne.
+- **Poids du fichier autonome** : `dist/index.html` pèse **1 958 Ko** (l’illustration `assets/astree.webp` et l’ensemble des portraits SVG, de l’Atlas et des 110 mesures sont embarqués hors-ligne dans un seul fichier).
+- **Audio Web Audio** : le bouton Son/Muet et la synthèse Web Audio sont vérifiés structurellement (`aria-label`, zéro erreur) mais l’écoute subjective du volume et du timbre requiert un haut-parleur réel.
+
+---
+
+## 0. Synthèse des preuves V5 (2026 · conservée)
 
 - **Moteur (`node tests/check-v2.mjs`)** : **30/30 tests passés** (V1–V5), couvrant le formateur français unique, `getPlayerTitle()` (jamais `CHEF DE L’ÉTAT` à 10–13 sièges en Consultations), la synchronisation immédiate des 7 ministres de coalition, le simulateur PLF, le remaniement, les 5 corps intermédiaires, les 4 traités bilatéraux, le gameplay d’opposition (Cabinet fantôme, Contre-budget, Enquête parlementaire), les **110 mesures**, les **62 événements / 14 arcs multi-étapes**, les **12 sujets médias × 4 tons**, toutes les nouvelles fiches `ⓘ` 2.0 et les URLs absolues `https://republique-kappa.vercel.app` dans `dist/index.html` (**1 793 Ko**).
 - **Rendus & Règle 0 (`node tests/views-v2.mjs`)** : **827 rendus V5 contrôlés** sur les 5 pôles unifiés (`Bureau · Atlas · Pouvoir · Médias · Carrière`), zéro `NaN`/`undefined`/XSS, 100 % des commandes `data-a` câblées.

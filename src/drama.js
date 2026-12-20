@@ -263,43 +263,125 @@ function tvDebatePanel(){
  `,isRehearsal?'Répétition sans effet':'Direct unique du trimestre · 1 PA et 0,50 M C débités une seule fois','','press')
 }
 
-// 2. SOIRÉE ÉLECTORALE 20H00 EN DIRECT (séquence ~4s avec bouton Passer, Hémicycle progressif & bascule des 6 régions)
+// 2. SOIRÉE ÉLECTORALE EN 3 TEMPS (1. 20h00 Estimations / 2. Verdict & Tous les partis / 3. Majorités & À suivre)
 let electionNightPlayedFor=-1,electionNightTimer=null
 
-function openElectionNight(s){
+function openElectionNight(s,stepTab=0){
  if(!s||s.phase!=='bilan'||!s.result)return
+ const firstTime=electionNightPlayedFor!==s.t
  electionNightPlayedFor=s.t
- const r=s.result
- const topParties=by(s.parties.map(p=>p.id),i=>r.seats[i]||0).slice(0,4)
- popup='electionNight'
- show('20H00 — SOIRÉE ÉLECTORALE D’ASTRÉE',`
-  <div class="tvBanner isLive"><span>20H00 — ESTIMATIONS EN DIRECT</span><b>LÉGISLATIVES · ${date(s.t).toUpperCase()}</b><span>100 SIÈGES</span></div>
+ electionTab=stepTab
+ const r=s.result,meP=s.parties[s.me]
+ const deltaSeats=r.seats[s.me]-(r.previous[s.me]||0)
+ const pollBefore=s.poll?.pct?.[s.me]??r.pct[s.me]
+ const pollGap=round(r.pct[s.me]-pollBefore)
+ const bestReg=by(REGION_IDS,j=>r.regional[j]?.[s.me]||0)[0]??0
+ const bestRegScore=r.regional[bestReg]?.[s.me]||0
+ const bestRegFirst=by(s.parties.map(p=>p.id),k=>r.regional[bestReg]?.[k]||0)[0]===s.me
+ // Tri déterministe : sièges décroissants, départage aux suffrages exprimés
+ const rankedAll=s.parties.map(p=>p.id).sort((a,b)=>(r.seats[b]-r.seats[a])||(r.pct[b]-r.pct[a]))
+ const topParties=rankedAll.slice(0,4)
+ const myHeadline=deltaSeats>0
+  ?`Vous gagnez ${deltaSeats} siège${deltaSeats>1?'s':''}.${bestRegFirst?' '+REGION_DATA[bestReg].name+' vous place en tête.':''}`
+  :deltaSeats<0
+  ?`Vous reculez de ${Math.abs(deltaSeats)} siège${Math.abs(deltaSeats)>1?'s':''} (${r.seats[s.me]} élu${r.seats[s.me]>1?'s':''}).`
+  :r.seats[s.me]>0?`Vous conservez vos ${r.seats[s.me]} siège${r.seats[s.me]>1?'s':''}.`:`Vous terminez à ${pct(r.pct[s.me])} (sous le seuil national de 4\u00a0%).`
+
+ const pendingFollows=[]
+ if(s.terr?.breval?.stage>=1&&!s.terr.breval.resolved){
+  pendingFollows.push(`Aciéries de Bréval : résultat FerroNord attendu au ${date(s.terr.breval.resolveAt)} (encore inconnu à l’issue de cette campagne, suivi conservé en Carrière).`)
+ }
+ for(const cl of s.v6?.sunsetClauses||[])if(cl.status==='active')pendingFollows.push(`${cl.title} : réexamen obligatoire au ${date(cl.dueT)}.`)
+ const openPets=(s.v6?.petitions||[]).filter(x=>!x.delivered)
+ if(openPets.length)pendingFollows.push(`${openPets.length} pétition(s) citoyenne(s) ouverte(s) à remettre.`)
+
+ // Majorités arithmétiques simples (>= 51)
+ const majPairs=[]
+ for(let a=0;a<rankedAll.length;a++){
+  if(r.seats[rankedAll[a]]>=51){majPairs.push([rankedAll[a]]);break}
+  for(let b=a+1;b<rankedAll.length;b++){
+   if(r.seats[rankedAll[a]]+r.seats[rankedAll[b]]>=51){majPairs.push([rankedAll[a],rankedAll[b]]);if(majPairs.length>=3)break}
+   for(let c=b+1;c<rankedAll.length;c++){
+    if(majPairs.length<3&&r.seats[rankedAll[a]]+r.seats[rankedAll[b]]+r.seats[rankedAll[c]]>=51)majPairs.push([rankedAll[a],rankedAll[b],rankedAll[c]])
+   }
+  }
+  if(majPairs.length>=3)break
+ }
+
+ const stepBar=`<div class="coalStepper" style="margin-bottom:12px">
+  ${[['0','20h00 · Estimations'],['1','Verdict et tous les partis'],['2','Majorités et à suivre']].map(([k,lbl])=>
+   `<button type="button" class="stepbtn ${electionTab===+k?'on':''}" data-a="electionStep ${k}"><i>${+k+1}</i><span>${lbl}</span></button>`
+  ).join('')}
+ </div>`
+
+ let content=''
+ if(electionTab===0){
+  content=`<div class="briefing" style="margin-top:0">
+   <h3 style="margin:0 0 4px">${esc(myHeadline)}</h3>
+   <p style="margin:0">Avec <b>${pct(r.pct[s.me])}</b> des suffrages exprimés, <b>${esc(meP.name)}</b> passe de ${r.previous[s.me]||0} à <b>${r.seats[s.me]}\u00a0élu${r.seats[s.me]>1?'s':''}</b>. ${esc(s.parties[r.winner].name)} arrive en tête avec ${r.seats[r.winner]}\u00a0sièges.${r.seats[r.winner]<51?' Aucun parti ne peut gouverner seul.':''}</p>
+   ${pendingFollows[0]?`<p style="margin:6px 0 0"><b>À suivre :</b> ${esc(pendingFollows[0])}</p>`:''}
+  </div>
   <div class="enGrid">
    <div class="enHemi">
     <div id="enHemiBox">${chamber()}</div>
-    <div class="enStatus" id="enStatus">Dépouillement national en cours… Seuil de majorité : 51 sièges</div>
+    <div class="enStatus" id="enStatus">Résultats définitifs · Seuil de majorité : 51 sièges</div>
    </div>
    <div class="enSide">
+    <small class="muted" style="margin-bottom:5px">4 premiers groupes par sièges (départagés aux suffrages exprimés) · ${btn('electionStep 1','Voir tous les partis ('+rankedAll.length+')','projLink')}</small>
     <div class="enLeaders">${topParties.map(id=>{
      const q=s.parties[id]
-     return `<div class="enLeaderCard" style="--party-color:${esc(q.color)}">${partyPortrait(s,id,48)}<div><b>${esc(q.leader)}</b><small>${esc(q.tag)} · ${pct(r.pct[id])}</small></div><strong>${r.seats[id]}</strong></div>`
+     return `<div class="enLeaderCard" style="--party-color:${esc(q.color)}">${partyPortrait(s,id,46)}<div><b>${esc(q.leader)}</b><small>${esc(q.tag)} · ${pct(r.pct[id])}</small></div><strong>${r.seats[id]}</strong></div>`
     }).join('')}</div>
     <div class="enRegions" id="enRegions">${REGION_DATA.map((rg,j)=>{
      const sc=r.regional[j]||[],lead=by(sc.map((_,k)=>k),k=>sc[k]||0)[0]??0,lp=s.parties[lead]
      return `<div class="enRegChip" data-reg="${j}" data-clr="${esc(lp?.color||'#566371')}"><span>${esc(rg.short)}</span><b>${lp?esc(lp.tag)+' '+fmt(sc[lead]||0)+'\u00a0%':''}</b></div>`
     }).join('')}</div>
    </div>
-  </div>
-  ${actionsBar(btn('close','Passer vers le bilan détaillé →','primary wide'))}
+  </div>`
+ }else if(electionTab===1){
+  content=`<div class="cols">
+   <div>
+    <div class="eyebrow">Tous les partis (${rankedAll.length}) · 100 sièges attribués</div>
+    ${bars(r.pct,r.seats)}
+   </div>
+   <div>
+    <div class="eyebrow">Lecture de votre résultat</div>
+    ${row('Votre score national',pct(r.pct[s.me])+' ('+r.seats[s.me]+' siège'+(r.seats[s.me]>1?'s':'')+', '+signed(deltaSeats,0)+')')}
+    ${row('Dernier sondage avant scrutin',pct(pollBefore)+' (écart '+signed(pollGap)+'\u00a0pt · marge ±\u00a0'+fmt(diffSpec(s).pollErr)+'\u00a0pt)')}
+    ${row('Meilleur territoire',REGION_DATA[bestReg].name+' · '+pct(bestRegScore))}
+    ${row('Participation constatée',pct(r.turnout))}
+    <p class="note" style="margin-top:10px"><b>Méthode de calcul :</b> proportionnelle nationale sur les suffrages exprimés (hors abstention), seuil national inclusif de 4\u00a0% et attribution des 100 sièges à la méthode D’Hondt. Les voix régionales sont agrégées au niveau national.</p>
+   </div>
+  </div>`
+ }else{
+  content=`<div class="cols">
+   <div>
+    <div class="eyebrow">Majorités arithmétiques envisageables (≥ 51 sièges)</div>
+    ${majPairs.length?majPairs.map(arr=>`<div class="fact"><b>${arr.map(id=>tag(s,id)+' ('+r.seats[id]+')').join(' + ')}</b> = <b>${sum(arr.map(id=>r.seats[id]))}\u00a0sièges</b></div>`).join(''):'<p class="muted">Assemblée très fragmentée : une coalition à quatre groupes ou un soutien extérieur sera nécessaire.</p>'}
+   </div>
+   <div>
+    <div class="eyebrow">Dossiers et engagements qui se poursuivent</div>
+    ${pendingFollows.length?pendingFollows.map(txt=>`<p class="fact">${esc(txt)}</p>`).join(''):'<p class="muted">Aucun dossier en attente de résolution différée.</p>'}
+   </div>
+  </div>`
+ }
+
+ popup='electionNight'
+ show('20H00 — SOIRÉE ÉLECTORALE D’ASTRÉE',`
+  <div class="tvBanner isLive"><span>LÉGISLATIVES · ${date(s.t).toUpperCase()}</span><b>PARTICIPATION ${pct(r.turnout).toUpperCase()}</b><span>100 SIÈGES</span></div>
+  ${stepBar}${content}
+  ${actionsBar(
+   electionTab<2?btn('electionStep '+(electionTab+1),'Étape suivante →','primary'):btn('close','Accéder au bilan complet →','primary'),
+   btn('close','Fermer et lire le bilan','soft')
+  )}
  `,true)
 
- // Animation progressive sur ~3,6 s (désactivée proprement si prefers-reduced-motion)
- const reduced=settings.reduced||(typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion:reduce)').matches)
+ if(electionTab!==0)return
+ const reduced=!firstTime||settings.reduced||settings.fast||(typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion:reduce)').matches)
  const circles=[...modal.querySelectorAll('#enHemiBox circle')]
  const regChips=[...modal.querySelectorAll('#enRegions .enRegChip')]
  if(reduced){
   regChips.forEach(c=>{c.style.background=c.dataset.clr;c.classList.add('flipped')})
-  const st=$('#enStatus');if(st)st.textContent='Résultats définitifs : '+s.parties[r.winner].name+' en tête ('+r.seats[r.winner]+' sièges).'
   return
  }
  circles.forEach(c=>{c.style.opacity='0.12'})
@@ -317,9 +399,8 @@ function openElectionNight(s){
   if(step>=10){
    clearInterval(electionNightTimer)
    if(typeof AudioFX!=='undefined')AudioFX.gavel()
-   const st=$('#enStatus');if(st)st.textContent='20H00 · '+s.parties[r.winner].name+' arrive en tête ('+r.seats[r.winner]+' sièges · '+s.parties[s.me].tag+' : '+s.parties[s.me].seats+' siège'+(s.parties[s.me].seats>1?'s':'')+').'
   }
- },340)
+ },260)
 }
 
 // 3. VOTE À SUSPENSE (marge réelle serrée selon la règle active — jamais 53/26/21 !)

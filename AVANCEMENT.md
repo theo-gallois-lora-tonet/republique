@@ -1,6 +1,46 @@
-# République V5 · Journal d’avancement
+# République · Journal d’avancement
 
-## Statut : République V5 livrée, vérifiée et prête sur `main` (déploiement continu Vercel `https://republique-kappa.vercel.app`)
+## Statut : Grande Refonte (V6 local) terminée et vérifiée localement sur `main` (**aucun `git push` ni déploiement Vercel effectué**)
+
+> **Note de publication** : conformément à la section 01 du cahier des charges (`Republique-Antigravity-Refonte.md`), aucune publication GitHub/Vercel, aucun envoi réseau et aucune collecte de données n’ont été effectués. Tous les changements sont commités localement sur `main` et compilés dans `dist/index.html` pour inspection locale préalable.
+
+### Grande Refonte (6 Lots · Moteur & Rôles, DA Palais d’Astrée, Lois & Bréval, Médias & Débat TV, Atlas & Coulisses, Soirée 20h00 & Livre d’Histoire)
+- [x] **Lot 1 · Moteur, règles de rôle, cohérence budget/votes & zéro doublon (`src/refonte.js`, `src/governance.js`, `src/parliament.js`, `src/scandals.js`, `src/territories.js`, `src/game.js`)** :
+  - Contrat unique de rôle `roleCapability(s, action)` appliqué à l’ensemble des commandes et écrans : interdit strictement la ratification de traités (`treaty`), la diplomatie d’État (`diploAct`), le dépôt/vote à 0 siège et les actions de gouvernement hors majorité (zéro PA consommé sur refus).
+  - Calcul exact `voteMath(s, v, b)` : majorité ordinaire (51 présents abstentions incluses et Pour > Contre, égalité rejetée), investiture/censure (51 oui), révision (67 oui), marge exacte, calcul de bascule `toYes`/`toAbst` et seuil `tight` honnête (`53/26/21` n’est plus qualifié de serré).
+  - Réconciliation PLF / comptes exécutés : `enactedEnvelopes` ne s’applique qu’après adoption du budget (`!s.provisional`), zéro fuite d’un brouillon PLF rejeté ; retrait transparent des textes dépendants de recettes nouvelles (`withdrawnBills` + `lastWithdrawnInSession` + 3 suites jouables : redéploiement, report, abandon).
+  - 7 ministres synchronisés avec les titulaires réels des portefeuilles de coalition (`syncCabinetMinisters`), zéro cabinet monochrome `BC` sur une coalition à 4 partis.
+  - Pétitions citoyennes suivies (`PETITION_CAUSES`, 6 causes × territoire × destinataire, refus du doublon, relais + remise à un groupe parlementaire), unification bidirectionnelle `forge1` / `breval`, frontière Sévérie rattachée au Val des Sources (`region: 5`), conservation exacte des fonds à la scission, et zéro libellé d’ancien onglet (`Pays →`, `Mon parti →`, `Journal →`).
+- [x] **Lot 2 · DA Palais d’Astrée, Bureau éditorial interactif, Création 3 étapes, Coalition A/B & PLF 4 colonnes (`src/style.css`, `src/strategy.js`, `src/interface.js`, `src/data.js`, `src/info-sheets.js`)** :
+  - Palette éditoriale unifiée (`#10283f`, `#f5f2e9`, `#fffef9`, `#80571e`, `#146658`, `#96374a`), bandeau plein cadre `.bureauHero` illustré (`assets/astree.webp`), contraste renforcé `.bureauHeroSide`, cartes d’arbitrage radio `.optCard` et hémicycle de projection 100 sièges mis à jour en direct (5 voies réelles sur le conflit budgétaire de coalition, 5 options *Prime de risque*, 3 séquences *Cent jours*).
+  - Accueil stabilisé (`Partie rapide`, `Configurer une partie`, `Initiation guidée` qui n’écrase jamais une carrière en cours, modale de protection contre l’écrasement), création en 3 étapes avec Défis facultatifs (`La voix décisive`, `Cent jours pour convaincre`, `Du bassin à l’Assemblée`), Paysage élargi 11 partis (`LP` + `CM`, 100 sièges strictement conservés), `ⓘ` des formats corrigé (`info formats`), exemple commun *tracé d’une voie ferrée* sur les 7 crans de l’axe 5, banque de 12 dilemmes de questionnaire protégée contre l’écrasement des axes manuels.
+  - Modale de coalition en 3 étapes avec barre résumé fixe (`Suivant →` contraste vérifié) et comparateur Projet A / Projet B ; tableau PLF à 4 colonnes (`En vigueur` / `Mon projet` / `Écart` / `Après le vote`) ; liste `Ensuite` unifiée sans mention `0 PA non utilisés`.
+- [x] **Lot 3 · Lois et mesures en 3 vues, pertinence Bréval, pagination 10/page, verrou financement & comparateur (`src/content.js`, `src/strategy.js`, `src/browser.js`)** :
+  - `Pouvoir → Lois & Mesures` scindé en 3 vues immédiates : `Mes textes`, `Explorer` (pagination 10/page, filtre régional, recherche `searchPoliciesRanked` distinguant correspondances directes et mesures nationales indirectes repliées : `'Bréval'` retourne **8 résultats directs** au lieu de 69–72), et `En application` (accès direct en 1 clic).
+  - Verrou de financement (`lockFund`), distinction claire total des voix vs variation de soutien, alerte de caducité Express et comparateur côte à côte jusqu’à 3 textes.
+- [x] **Lot 4 · Médias en 3 temps, Grand Débat TV sans exploit ni doublon PA, relances auteur & presse regroupée (`src/press.js`, `src/press-studio.js`, `src/drama.js`, `src/screens.js`)** :
+  - Détection de l’auteur sur un vote amendé (relance d’Élodie Chassagne sur la TVA amendée avec 4 réponses concrètes, zéro promesse fabriquée sur réponse prudente, relance Bréval honnête sur les emplois garantis par écrit).
+  - Grand Débat TV en 3 phases (Préparation avec 2 pièces issues de la partie + répétition gratuite 0 gain → Direct en 3 manches avec pénalité stricte anti-répétition sur `facts` ×3 → Après-direct avec citation et 2 réactions contrastées, débit unique `1 PA · 0,50 M C`, zéro rejeu en direct).
+  - Studio Médias structuré en 3 temps (`1 · On vous demande de réagir` → `2 · Prendre la parole` → `3 · Ce qui a été publié`) avec cartes d’entretien aérées et regroupement des articles consécutifs de même thème dans *Le Courrier d’Astrée*.
+- [x] **Lot 5 · Atlas 4 groupes, coude-à-coude vs égalité, actions d’influence hors pouvoir, Coulisses concrètes & 10 familles multi-issues (`src/atlas.js`, `src/territories.js`, `src/screens.js`)** :
+  - Atlas restructuré en 4 groupes courts (`Votes · Conditions de vie · Activité · Projets`) sur une rangée dédiée sans rognage ni chevauchement (desktop & mobile), distinction stricte `Égalité exacte` vs `Au coude-à-coude (< 0,5 pt)` synchronisée carte/liste, sens explicite des échelles, fiche voisin sans bouton `Ratifier` hors gouvernement remplacé par 3 actions d’influence réelles (`Faire porter une résolution`, `Rencontrer les associations frontalières`, `Contester l’accord en public`).
+  - `Coulisses` : 5 demandes sociales concrètes × 3 issues réelles, pactes discrets encadrés par `roleCapability` (sans achat mécanique `+10`), et 10 familles de dossiers locaux multi-issues (dont *La déviation et le bois communal* avec mini-plan SVG des 2 tracés).
+- [x] **Lot 6 · Soirée électorale en 3 temps, Registre daté des engagements, Livre d’Histoire en 3 scènes & finitions (`src/drama.js`, `src/chronicle.js`, `src/screens.js`, `src/browser.js`)** :
+  - Soirée électorale 20h00 en 3 étapes (`20h00 · Estimations`, `Verdict et tous les partis`, `Majorités et à suivre`) sans double décompte, écart au sondage ± marge, explication du départage et suivi des dossiers en attente (Bréval).
+  - Onglet `Carrière → Engagements` (registre daté unifié filtré sur le rôle réel du joueur — zéro fuite des engagements de coalition vers un joueur 0 siège ou d’opposition), suivi des pétitions dans `Campagne` et 3 scènes datées (`Une réussite`, `Un coût assumé`, `Un dossier transmis`) dans le *Livre d’Histoire*.
+  - Liens de défi `?seed=&party=&mode=&diff=&scenario=&region=` compatibles sigle (`party=PC`) et mode fondateur (`mode=4`).
+- [x] **Validation complète Grande Refonte (locale)** :
+  - `node build.mjs` → `dist/index.html` autonome (**1 958 Ko**, zéro requête réseau externe à l’exécution).
+  - `node tests/check-v2.mjs` → **30/30 tests moteur passés** (incl. migration des 6 sauvegardes JSON V1).
+  - `node tests/views-v2.mjs` → **836 rendus dynamiques contrôlés** (0 `NaN`/`undefined`/XSS, 100 % `data-a` vérifiés).
+  - `node tests/acceptation-24.mjs` → **24/24 tests d’acceptation du cahier des charges passés**.
+  - `node tests/simulate-200.mjs` → **200 parties complètes** (10 graines × 5 formats × 4 difficultés = **2 544 trimestres**, **0 échec**, **0 blocage**, 104 gouvernements formés, 607 budgets adoptés) + **12/12 Défis** + **8/8 Paysage élargi 11 partis** + **15 parties comparatives de stratégies** (Percée : `10/10` actif vs `0/10` passif). Temps mesurés : recherche `1,26 ms` moy. (`1,73 ms` max en moteur / `11,1 ms` en DOM Chrome sur `'Bréval'`), rendu `0,82 ms` moy., trimestre `1,01 ms` moy.
+  - Intégrité V1 : `git diff origin/main -- src/legacy-v1.js` = **0 ligne**, SHA-256 des **10/10 fichiers** de `passation/reference-v1/` inchangés.
+  - Inspection visuelle et E2E Chrome réelle sur **6 viewports** (`1440×900`, `1348×936`, `1280×720`, `768×1024`, `390×844`, `360×800`) + zoom `200 %` : **0 px de débordement**, **0 erreur console**, **0 requête externe**, cibles dock mobile `50 px` (`>= 44 px`), 2 passes d’inspection visuelle sur **17 captures avant/après**.
+
+---
+
+## Historique V5 (socle conservé sur `origin/main` · `c2fcff3`)
 
 ### Mission Maître V5 (6 Jalons · Zéro défaut en ligne, Pédagogie `ⓘ` 2.0, Atlas LOD, Réalisme gouvernemental, 110 mesures & 14 arcs, Recherche `⌘K` & Défis `?seed=`)
 - [x] **Jalon 1 · Chirurgie des défauts en ligne & Contrats transverses** :

@@ -87,13 +87,13 @@ function create(settings={}){
 
  if(founder){
   const spec=c.custom||{name:'Nouveau Mouvement',tag:'NM',color:'#1c6e7d',leader:'Alex Mercier',goals:[0,3,7],x:[0,-1,-1,0,-1],line:'Mouvement citoyen émergent'}
-  check([spec.name,spec.tag,spec.leader].every(y=>typeof y==='string'&&y.trim().length>0&&y.length<=35)&&spec.tag.length<=5&&!profiles.some(a=>a.tag===spec.tag)&&/^#[0-9a-f]{6}$/i.test(spec.color),'Nom, sigle unique et dirigeant requis pour fonder un mouvement.')
+  check([spec.name,spec.tag,spec.leader].every(y=>typeof y==='string'&&y.trim().length>0&&y.length<=80)&&spec.tag.length<=5&&!profiles.some(a=>a.tag===spec.tag)&&/^#[0-9a-f]{6}$/i.test(spec.color),'Nom, sigle unique et dirigeant requis pour fonder un mouvement.')
   check(spec.goals.length===3&&unique(spec.goals)&&spec.goals.every(g=>int(g,0,areas.length-1))&&spec.x.length===5&&spec.x.every(a=>int(a,-3,3)),'Trois priorités distinctes et cinq axes valides requis.')
   addPartyToState(s,{...spec,controller:'human',seats:0,money:4.2,org:17,supporters:1400,homeRegion:c.homeRegion??0,localBoost:7})
  }else if(c.custom){
   const p=s.parties[s.me]
   const {name,tag:tg,color,leader,goals,x}=c.custom
-  check([name,tg,leader].every(y=>typeof y==='string'&&y.trim().length>0&&y.length<=35)&&tg.length<=5&&!profiles.some(a=>a.id!==s.me&&a.tag===tg)&&/^#[0-9a-f]{6}$/i.test(color),'Nom, sigle unique et dirigeant requis.')
+  check([name,tg,leader].every(y=>typeof y==='string'&&y.trim().length>0&&y.length<=80)&&tg.length<=5&&!profiles.some(a=>a.id!==s.me&&a.tag===tg)&&/^#[0-9a-f]{6}$/i.test(color),'Nom, sigle unique et dirigeant requis.')
   check(goals.length===3&&unique(goals)&&goals.every(g=>int(g,0,areas.length-1))&&x.length===5&&x.every(a=>int(a,-3,3)),'Trois priorités distinctes requises.')
   p.rupture=distance(x,p.x)+goals.filter(g=>!p.goals.includes(g)).length*.35
   Object.assign(p,{name,tag:tg,color,leader,goals:[...goals],x:[...x],image:[...x],orientation:inferOrientation(x)})
@@ -288,7 +288,7 @@ function consultCommand(s,type,d){
 function attemptFoundationCmd(s,d){
  const cur=s.parties[s.me]
  check(s.parties.length<12,'Nombre maximal de formations atteint.')
- check(d&&[d.name,d.tag,d.leader].every(y=>typeof y==='string'&&y.trim().length>0&&y.length<=35)&&d.tag.length<=5&&/^#[0-9a-f]{6}$/i.test(d.color),'Nom, sigle (5 car. max), couleur et dirigeant requis.')
+ check(d&&[d.name,d.tag,d.leader].every(y=>typeof y==='string'&&y.trim().length>0&&y.length<=80)&&d.tag.length<=5&&/^#[0-9a-f]{6}$/i.test(d.color),'Nom, sigle (5 car. max), couleur et dirigeant requis.')
  check(!s.parties.some(q=>q.tag.toLowerCase()===d.tag.trim().toLowerCase()),'Ce sigle existe déjà.')
  check(Array.isArray(d.goals)&&d.goals.length===3&&unique(d.goals)&&d.goals.every(g=>int(g,0,areas.length-1)),'Trois priorités distinctes requises.')
  check(Array.isArray(d.x)&&d.x.length===5&&d.x.every(a=>int(a,-3,3)),'Positions sur 5 axes (−3 à +3) requises.')

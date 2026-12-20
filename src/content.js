@@ -82,10 +82,10 @@ const SEARCH_SYNONYMS={
  cheque:['aide','pouvoir achat','redistribution','menages'],
  migration:['immigration','asile','visas','frontieres','integration','accueil','titres sejour'],
  immigration:['migration','asile','visas','frontieres','integration','accueil'],
- breval:['acieries','acier','ferronord','usines','former','rail','reconversion','reindustrialisation','siderurgie'],
- acier:['acieries','siderurgie','ferronord','breval','usines','reconversion','rail','industrie'],
+ breval:['acieries','acier','ferronord','usines','reconversion','reindustrialisation','siderurgie','fret','bassin du nord'],
+ acier:['acieries','siderurgie','ferronord','breval','usines','reconversion','fret','reindustrialisation'],
  acierie:['acieries','acier','siderurgie','ferronord','breval','usines','reconversion'],
- ferronord:['breval','acieries','acier','usines','rail','reconversion'],
+ ferronord:['breval','acieries','acier','usines','reconversion','fret'],
  train:['rail','ferroviaire','fret','transports','gares','lignes'],
  emploi:['chomage','travail','embauche','formation','pme','usines','visas','salaires','reconversion'],
  logement:['loyers','hlm','bail','vacants','isoler','accueil','urbanisme','construction'],
@@ -130,6 +130,7 @@ function searchPoliciesRanked(query='',areaFilter=-1,quickTag='',regionFilter=-1
    ?normText(p.zones.map(z=>REGION_DATA[z].name+' '+REGION_DATA[z].cities.map(c=>c.name).join(' ')).join(' '))
    :''
   const strongHay=titleNorm+' '+descNorm+' '+tagsNorm+' '+localRegNorm
+  const paddedStrong=' '+strongHay+' '
   const fullHay=strongHay+' '+areaNorm
 
   let matchedStrong=0,matchedSyn=0,ok=true
@@ -138,14 +139,14 @@ function searchPoliciesRanked(query='',areaFilter=-1,quickTag='',regionFilter=-1
    if(areaNorm.includes(tok)){matchedStrong+=.5;continue}
    let synHit=false
    for(const [k,list] of Object.entries(SEARCH_SYNONYMS)){
-    if((k===tok||k.startsWith(tok)||tok.startsWith(k))&&list.some(w=>strongHay.includes(normText(w)))){synHit=true;break}
+    if((k===tok||k.startsWith(tok)||tok.startsWith(k))&&list.some(w=>paddedStrong.includes(' '+normText(w)))){synHit=true;break}
    }
    if(synHit){matchedSyn++;continue}
    ok=false;break
   }
   if(!ok)continue
 
-  const isLocalSite=queryRegion>=0&&(p.region===queryRegion||(p.zones.length<6&&p.zones.includes(queryRegion)))
+  const isLocalSite=queryRegion>=0&&(p.region===queryRegion||(p.zones.length<=2&&p.zones.includes(queryRegion)))
   const exactTitle=tokens.some(t=>titleNorm.includes(t)||tagsNorm.includes(t))
   const exactDesc=tokens.some(t=>descNorm.includes(t))
   const coreDirectHit=exactTitle||exactDesc||(p.region===queryRegion)
