@@ -51,17 +51,23 @@ const ATLAS_POIS=[
  {id:'poi_sources_port',reg:5,x:878,y:532,kind:'port',short:'Port des Sources',name:'Avant-port des Sources',desc:'Point de passage maritime vers Maréa et la frontière sud-est.',law:'missions'}
 ]
 
-// Couches cartographiques principales (table cartographique V5)
+// Couches cartographiques regroupées sous 4 pôles courts : Votes, Conditions de vie, Activité, Projets
+const MAP_GROUPS=[
+ {id:'votes',label:'Votes',layers:['party']},
+ {id:'vie',label:'Conditions de vie',layers:['care','housing','mob','env','migration']},
+ {id:'activite',label:'Activité',layers:['unemp','diplomacy']},
+ {id:'projets',label:'Projets',layers:['projects']}
+]
 const MAP_LAYERS=[
- {id:'party',label:'Politique',unit:'marge %',legend:'Pastel serré → profond bastion'},
- {id:'diplomacy',label:'Diplomatie',unit:'flux',legend:'Flux commerciaux & frontières (vert / ambre / carmin)'},
- {id:'migration',label:'Migration',unit:'% accueil',legend:'Flèches frontières & capacité régionale'},
- {id:'unemp',label:'Économie',unit:'% chômage',legend:'Vert < 6 % · Ambre 6–10 % · Carmin > 10 %'},
- {id:'mob',label:'Tension',unit:'/ 100',legend:'Vert calme · Ambre vigilance · Carmin mobilisation'},
- {id:'projects',label:'Projets',unit:'chantiers',legend:'Nombre de lois & chantiers actifs'},
- {id:'care',label:'Soins',unit:'/ 100',legend:'Accès aux soins (0–100)'},
- {id:'housing',label:'Logement',unit:'/ 100',legend:'Tension locative (vert faible → carmin forte)'},
- {id:'env',label:'Environnement',unit:'/ 100',legend:'Score écologique régional (0–100)'}
+ {id:'party',group:'votes',label:'Intentions & scrutins',unit:'marge %',legend:'Pastel serré → profond bastion · ≈ signale un coude-à-coude (< 0,5 pt)'},
+ {id:'care',group:'vie',label:'Accès aux soins',unit:'/ 100',legend:'Plus élevé = meilleur accès aux soins (vert ≥ 65 · ambre 45–64 · carmin < 45)'},
+ {id:'housing',group:'vie',label:'Tension logement',unit:'/ 100',legend:'Plus élevé = loyers plus tendus (vert < 45 faible · carmin ≥ 68 forte)'},
+ {id:'mob',group:'vie',label:'Mobilisation',unit:'/ 100',legend:'Plus élevé = mobilisation forte (vert calme · carmin cortèges)'},
+ {id:'env',group:'vie',label:'Environnement',unit:'/ 100',legend:'Plus élevé = meilleure qualité écologique (0–100)'},
+ {id:'migration',group:'vie',label:'Accueil & migration',unit:'% accueil',legend:'Répartition régionale de l’accueil et flux frontaliers'},
+ {id:'unemp',group:'activite',label:'Chômage & emploi',unit:'% chômage',legend:'Vert < 6 % · Ambre 6–10 % · Carmin > 10 %'},
+ {id:'diplomacy',group:'activite',label:'Échanges & voisins',unit:'flux',legend:'Flux commerciaux et frontières (vert fluide · ambre tendu · carmin crise)'},
+ {id:'projects',group:'projets',label:'Chantiers publics',unit:'chantiers',legend:'Nombre de lois et chantiers actifs dans le territoire'}
 ]
 
 // 4 pays voisins exactement positionnés comme la maquette (Lydor O, Valmont N, Maréa E, Sévérie SE)
@@ -227,14 +233,17 @@ function mapView(){
   const scores=source.regional[j]||[]
   const sorted=by(scores.map((_,k)=>k),k=>scores[k]||0)
   const lead=sorted[0]??0,second=sorted[1]
-  const tie=second!==undefined&&Math.abs((scores[lead]||0)-(scores[second]||0))<0.15
+  const rawGap=second!==undefined?(scores[lead]||0)-(scores[second]||0):10
+  const exactTie=second!==undefined&&Math.abs(rawGap)<1e-6
+  const neck=!exactTie&&second!==undefined&&rawGap<0.5
   const leadParty=snap[lead]||{tag:'?',color:'#7f95a8',pattern:'solid'}
+  const secondParty=second!==undefined?snap[second]:null
   const isSel=!atlasNeighbor&&j===activeGroup,isHl=hlZones.includes(j)
 
-  // En couche Politique : intensité graduée selon la marge d'avance (serré = pastel doux, bastion = profond)
-  let fill=ar.pastel,pat='solid',subTxt=tie?'Égalité':leadParty.tag+' '+fmt(scores[lead]||0)+'\u00a0%'
+  // En couche Politique : intensité graduée selon la marge ; Égalité réservée à l'égalité brute exacte !
+  let fill=ar.pastel,pat='solid',subTxt=exactTie?'Égalité':(neck?'≈ ':'')+leadParty.tag+' '+fmt(scores[lead]||0)+'\u00a0%'
   if(mapLayer==='party'){
-   const margin=second!==undefined?Math.max(0,(scores[lead]||0)-(scores[second]||0)):10
+   const margin=Math.max(0,rawGap)
    const mixPct=Math.round(limit(16+margin*4.2,16,58))
    fill=mapMode==='election'&&s.lastElection?`color-mix(in srgb, ${leadParty.color} ${Math.min(68,mixPct+14)}%, ${ar.pastel})`:`color-mix(in srgb, ${leadParty.color} ${mixPct}%, ${ar.pastel})`
    pat=leadParty.pattern||'solid'
@@ -248,7 +257,8 @@ function mapView(){
   const fronde=s.v4?.frondes?.find(f=>f.region===j&&!f.resolved)
   const hasCrisis=!!(alert||fronde)
   const [lx,ly]=ar.label,[cx,cy]=ar.capital
-  const tip=`${r.name} · ${subTxt} · Chôm. ${pct(st.unemployment)}${hasCrisis?' · Crise active !':''}`
+  const marginTip=mapLayer==='party'?(exactTie?' · Égalité exacte':neck&&secondParty?` · Au coude-à-coude (+${fmt(rawGap,1)} pt sur ${secondParty.tag})`:''):''
+  const tip=`${r.name} · ${subTxt}${marginTip} · Chôm. ${pct(st.unemployment)}${hasCrisis?' · Alerte locale':''}`
 
   regionBadges.push(`<g pointer-events="none">
     <rect x="${lx-60}" y="${ly-16}" width="120" height="33" rx="6" fill="#13263af0" stroke="${isSel?'#e8c384':'#ffffff36'}" stroke-width="${isSel?1.8:1}"/>
@@ -435,43 +445,52 @@ function neighborInspectorHtml(nbId){
  const ev=s.terr?.neighborEvent?.neighbor===nb.id?s.terr.neighborEvent:null
  const actUsed=(dip.lastAct??-10)>=s.t,a=s.phase==='action'
   const relatedLaws=nb.id==='lydor'?['accord','diversifier','reserve']:nb.id==='valmont'?['hopital','rail','accueil_etudes']:nb.id==='marea'?['missions','diversifier','reserve']:['frontieres_controle','asile_delais','repartition_accueil']
-  const trSpec=typeof TREATIES_V5!=='undefined'?TREATIES_V5.find(x=>x.nb===nb.id):null
-  const trState=trSpec?s.v5?.treaties?.[trSpec.id]:null
-  const trHtml=trSpec?`<div class="companyCard" style="margin-top:10px">
-   <div class="companyHead"><b>${esc(trSpec.title)}</b><span class="semPill ${trState?.active?'is-good':'is-muted'}" style="flex-shrink:0">${trState?.active?'En vigueur':'Non ratifié'}</span></div>
-   <small>${esc(trSpec.desc)}</small>
-   <p style="margin:4px 0 8px"><b>Effet :</b> ${esc(trSpec.bonus)} ${infoBtn('traites','Comprendre les traités')}</p>
-   ${a?((trState?.lastAct??-10)>=s.t?'<small class="muted">Décision déjà prise sur ce traité ce trimestre.</small>':trState?.active?pa('treaty '+trSpec.id+' suspend','Suspendre le traité',1,'soft'):pa('treaty '+trSpec.id+' sign','Ratifier / Renouveler',1,'primary')):''}
+ const trSpec=typeof TREATIES_V5!=='undefined'?TREATIES_V5.find(x=>x.nb===nb.id):null
+ const trState=trSpec?s.v5?.treaties?.[trSpec.id]:null
+ const canTreaty=typeof roleCapability==='function'?roleCapability(s,'treaty'):{ok:s.gov?.pm===s.me,reason:'Réservé au Premier ministre.'}
+ const canDiplo=typeof roleCapability==='function'?roleCapability(s,'diplo_state'):{ok:inPower(s),reason:'Réservé au gouvernement.'}
+ const trHtml=trSpec?`<div class="companyCard" style="margin-top:10px">
+  <div class="companyHead"><b>${esc(trSpec.title)}</b><span class="semPill ${trState?.active?'is-good':'is-muted'}" style="flex-shrink:0">${trState?.active?'En vigueur':'Non ratifié'}</span></div>
+  <small>${esc(trSpec.desc)}</small>
+  <p style="margin:4px 0 8px"><b>Effet :</b> ${esc(trSpec.bonus)} ${infoBtn('traites','Comprendre les traités')}</p>
+  ${a?(canTreaty.ok
+    ?((trState?.lastAct??-10)>=s.t?'<small class="muted">Décision déjà prise sur ce traité ce trimestre.</small>':trState?.active?pa('treaty '+trSpec.id+' suspend','Suspendre le traité',1,'soft'):pa('treaty '+trSpec.id+' sign','Ratifier / Renouveler',1,'primary'))
+    :`<small class="muted">${esc(canTreaty.reason)} Vous pouvez toutefois exercer une influence publique ci-dessous.</small>`):''}
+ </div>`:''
+ const nonGovInfluence=a&&!canDiplo.ok?`<div class="eyebrow" style="margin-top:12px">Actions d’influence (hors gouvernement · sans signature d’État)</div>
+  <div class="btns">
+   ${pa('nbInfluence '+nb.id+' resolution',you().seats>0?'Déposer une résolution':'Faire porter une résolution',1,'primary')}
+   ${pa('nbInfluence '+nb.id+' associations','Rencontrer les associations frontalières · 0,3\u00a0M\u00a0C',1,'soft',campaignError(.3))}
+   ${pa('nbInfluence '+nb.id+' contest','Contester l’accord en public',1,'soft')}
   </div>`:''
-  return panel(nb.name,`
-   <div class="partyHero">
-    <svg width="54" height="54" viewBox="-22 -22 44 44" aria-hidden="true"><circle cx="0" cy="0" r="20" fill="#efe8da" stroke="${dm.bg}" stroke-width="2.6"/>${geo?.crest||''}</svg>
-    <div>
-     <div class="nbBadgeRow" style="margin:0 0 4px"><span class="semPill" style="background:${dm.bg};color:${dm.txt}">${esc(dm.label)} · ${dip.score}/100</span>${chip(nb.orientation)}</div>
-     <b>${esc(geo?.leader||nb.party)}</b>
-     <small>${esc(nb.party)}</small>
-    </div>
+ return panel(nb.name,`
+  <div class="partyHero">
+   <svg width="54" height="54" viewBox="-22 -22 44 44" aria-hidden="true"><circle cx="0" cy="0" r="20" fill="#efe8da" stroke="${dm.bg}" stroke-width="2.6"/>${geo?.crest||''}</svg>
+   <div>
+    <div class="nbBadgeRow" style="margin:0 0 4px"><span class="semPill" style="background:${dm.bg};color:${dm.txt}">${esc(dm.label)} · ${dip.score}/100</span>${chip(nb.orientation)}</div>
+    <b>${esc(geo?.leader||nb.party)}</b>
+    <small>${esc(nb.party)}</small>
    </div>
-   <p>${esc(nb.relation)}</p>
-   <p class="muted">${esc(geo?.borderNote||'')}</p>
-   ${dip.status==='crise'?note('<b>Tension frontalière active :</b> '+esc(dip.crisisText||'Mesures de rétorsion commerciale/frontalière en cours, impactant croissance, prix ou accueil en Astrée.'),true):''}
-   ${ev?note('<b>Actualité frontalière ('+date(ev.t)+') :</b> '+esc(ev.title)+' — '+esc(ev.text)):''}
-   <div class="kpiGrid smallKpi">
-    <div class="kpiTile"><span>Population</span><strong>${fmt(nb.pop)}\u00a0M</strong></div>
-    <div class="kpiTile"><span>PIB estimé</span><strong>${fmtInt(nb.gdp)}\u00a0Md</strong></div>
-    <div class="kpiTile"><span>Relations</span><strong>${dip.score}/100</strong></div>
-    <div class="kpiTile"><span>Statut</span><strong>${esc(dm.label)}</strong></div>
-   </div>
-   ${trHtml}
-   ${a?`<div class="eyebrow" style="margin-top:12px">Actions diplomatiques directes</div>
-    ${actUsed?note('Mission déjà conduite avec '+esc(nb.name)+' ce trimestre.'):`
-    ${impactPreview({ap:1,up:['Relations +15','Apaise les frontières / échanges'],risk:dip.status==='crise'?'Lève l’embargo actif':''})}
-    ${actionsBar(
-     pa('diploAct '+nb.id+' negotiate','Ouvrir négociation',1,'primary'),
-     pa('diploAct '+nb.id+' retaliate','Riposte / protection',1,'soft')
-    )}`}`:''}
-   <h3>Mesures d’Astrée liées à cette frontière</h3>
-   <div class="btns">${relatedLaws.filter(id=>policies[id]).map(id=>btn('law '+id,esc(policies[id].title),'soft')).join('')}</div>
-   ${btn('region '+activeGroup,'Inspecter la région '+REGION_DATA[activeGroup].short,'text wide')}
-  `,'Fiche diplomatique · Pays voisin','','neighbors')
+  </div>
+  <p>${esc(nb.relation)}</p>
+  <p class="muted">${esc(geo?.borderNote||'')}</p>
+  ${dip.status==='crise'?note('<b>Tension frontalière active :</b> '+esc(dip.crisisText||'Mesures de rétorsion commerciale/frontalière en cours, impactant croissance, prix ou accueil en Astrée.'),true):''}
+  ${ev?note('<b>Actualité frontalière ('+date(ev.t)+') :</b> '+esc(ev.title)+' — '+esc(ev.text)):''}
+  <div class="kpiGrid smallKpi">
+   <div class="kpiTile"><span>Population</span><strong>${fmt(nb.pop)}\u00a0M</strong></div>
+   <div class="kpiTile"><span>PIB estimé</span><strong>${fmtInt(nb.gdp)}\u00a0Md</strong></div>
+   <div class="kpiTile"><span>Relations</span><strong>${dip.score}/100</strong></div>
+   <div class="kpiTile"><span>Statut</span><strong>${esc(dm.label)}</strong></div>
+  </div>
+  ${trHtml}
+  ${a&&canDiplo.ok?`<div class="eyebrow" style="margin-top:12px">Actions diplomatiques de l’État</div>
+   ${actUsed?note('Mission déjà conduite avec '+esc(nb.name)+' ce trimestre.'):`
+   ${actionsBar(
+    pa('diploAct '+nb.id+' negotiate','Ouvrir négociation',1,'primary'),
+    pa('diploAct '+nb.id+' retaliate','Riposte / protection',1,'soft')
+   )}`}`:nonGovInfluence}
+  <h3>Mesures d’Astrée liées à cette frontière</h3>
+  <div class="btns">${relatedLaws.filter(id=>policies[id]).map(id=>btn('law '+id,esc(policies[id].title),'soft')).join('')}</div>
+  ${btn('region '+activeGroup,'Inspecter la région '+REGION_DATA[activeGroup].short,'text wide')}
+ `,'Fiche diplomatique · Pays voisin','','neighbors')
 }

@@ -273,49 +273,51 @@ function cabinet(tabIdx=0){
 }
 
 function coulissesView(){
- ensureV4(s);ensureV5(s)
+ ensureV4(s);ensureV5(s);ensureV6(s)
  const a=s.phase==='action'
  const seated=s.parties.filter(q=>q.id!==s.me&&q.seats>0)
  const pacts=s.v4.pacts||[]
  const scHist=s.v4.scandalHistory||[]
+ const canPact=roleCapability(s,'secret_pact')
  const socialHtml=SOCIAL_GROUPS_V5.map(sg=>{
   const st=s.v5.socialGroups[sg.id]||{mood:sg.baseMood,lastAct:-10,strike:false}
+  const neg=SOCIAL_NEGOTIATIONS_V6[sg.id]
   const tone=st.mood>=62?'good':st.mood>=40?'warn':'bad'
   const done=(st.lastAct??-10)>=s.t
-  return `<div class="ministerCard" style="background:var(--surface-context);border:1px solid #d5cab7">
-   <div class="seatWho">${portraitSvg(sg.portrait,{size:44,accent:tone==='good'?'#2d7a57':tone==='warn'?'#b8761c':'#b23b3b',label:sg.leader})}<div>
+  return `<div class="panel" style="padding:13px 15px;margin:0;background:var(--surface-context);border-color:#d5cab7">
+   <div class="seatWho" style="margin-bottom:8px">${portraitSvg(sg.portrait,{size:44,accent:tone==='good'?'#146658':tone==='warn'?'#a1620e':'#96374a',label:sg.leader})}<div>
     <b>${esc(sg.name)} ${st.strike?'<span class="semPill is-bad">Mobilisation !</span>':''}</b>
-    <small class="seatSub">${esc(sg.leader)} · ${esc(sg.desc)}</small>
+    <small class="seatSub">${esc(sg.leader)} · Demande actuelle : <b>${esc(neg?.demand||sg.desc)}</b></small>
     <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
      <div class="microTrack" style="width:110px;margin:0"><i style="width:${st.mood}%;background:var(--sem-${tone})"></i></div>
-     <span class="semPill is-${tone}">Humeur ${st.mood}/100</span>
+     <span class="semPill is-${tone}">Climat ${st.mood}/100</span>
     </div>
    </div></div>
-   ${a?(done?'<small class="muted">Concerté</small>':pa('concert '+sg.id,'Concertation',1,'soft')):''}
+   ${a?(done?'<small class="muted">Entretien déjà mené avec cet interlocuteur ce trimestre.</small>':`<div class="btns">${(neg?.options||[]).map((op,oi)=>pa(`concertOpt ${sg.id} ${oi}`,esc(op.label),1,oi===0?'primary':'soft')).join('')}</div>`):'<small class="muted">Entretiens disponibles pendant la phase d’action.</small>'}
   </div>`
  }).join('')
 
  return v4UrgentCards()+pairs(
   stack(
-   panel('Corps intermédiaires & Société civile (5)',`
-    <p style="margin-top:0">Consultez les 5 organisations avant une réforme sensible pour prévenir les mobilisations et grèves (1\u00a0PA → humeur +16, tension apaisée).</p>
+   panel('Corps intermédiaires et société civile (5)',`
+    <p style="margin-top:0">Chaque interlocuteur porte une demande concrète (clause de reclassement, calendrier de versement, délai de mise aux normes…). Un entretien débouche sur un engagement réel, une information ou un refus.</p>
     <div class="legend">${socialHtml}</div>
-   `,'Syndicats, patronat, maires, hôpitaux & agriculture','','corps_intermediaires')
+   `,'Syndicats, patronat, maires, hôpitaux et agriculture','','corps_intermediaires')
   ),
   stack(
-   panel('Accords de coulisses (Pactes secrets)',`
-    <p style="margin-top:0">Négociez discrètement un soutien parlementaire contre une concession locale ciblée (<b>+10 utilité</b> sur votre prochain scrutin · <b>1\u00a0PA · 0,6\u00a0M\u00a0C</b>).</p>
-    ${note('<b>Risque de fuite réel :</b> tout pacte secret peut être révélé par <i>Le Courrier d’Astrée</i> dans <b>1 à 3 trimestres</b>, déclenchant une crise médiatique jouable.',true)}
-    <div class="legend" style="margin-top:10px">${seated.map(q=>{
+   panel('Accords discrets en coulisses',`
+    <p style="margin-top:0">Négociez discrètement un aménagement de texte ou une priorité de calendrier contre un appui ponctuel. Aucun accord n’assure mécaniquement un vote (<b>1\u00a0PA · 0,60\u00a0M\u00a0C</b>).</p>
+    ${note('<b>Risque de révélation :</b> tout accord discret peut fuiter dans <i>Le Courrier d’Astrée</i> 1 à 3 trimestres plus tard et provoquer une crise médiatique jouable.',true)}
+    ${!canPact.ok?note(esc(canPact.reason)):`<div class="legend" style="margin-top:10px">${seated.map(q=>{
      const hasActive=pacts.some(p=>p.partyId===q.id&&!p.used)
      return `<div class="partnerPick partyTint" style="--party-color:${esc(q.color)}">
       <div class="partyHero" style="margin-bottom:6px">${partyPortrait(s,q.id,42)}<div><b>${esc(q.name)} (${esc(q.tag)})</b><small>${esc(q.leader)} · ${q.seats}\u00a0sièges · Confiance ${Math.round(q.trust[s.me]??50)}/100</small></div></div>
-      ${hasActive?chip('Pacte discret actif pour le prochain vote','yes'):a?pa('makeSecretPact '+q.id,'Sceller un pacte discret · 0,6\u00a0M\u00a0C',1,'soft wide',campaignError(.6)):note('Disponible en phase d’action.')}
+      ${hasActive?chip('Accord discret actif sur le prochain scrutin','yes'):a?pa('makeSecretPact '+q.id,'Proposer un accord discret · 0,60\u00a0M\u00a0C',1,'soft wide',campaignError(.6)):note('Disponible en phase d’action.')}
      </div>`
-    }).join('')||'<p class="muted">Aucun autre groupe siégeant.</p>'}</div>
-   `,'Diplomatie parlementaire confidentielle','','trust'),
-   panel('Pactes conclus ('+pacts.length+')',pacts.length?pacts.map(pk=>`<div class="item"><div><b>${esc(pk.partyName)} (${esc(pk.partyTag)})</b><small>${date(pk.t)} · ${esc(pk.concession)}</small></div>${pk.leaked?chip('Révélé !','no'):pk.used?chip('Consommé','yes'):chip('Actif · secret','warn')}</div>`).join(''):'<p class="muted">Aucun accord de coulisses conclu pour le moment.</p>','Suivi & fuites potentielles'),
-   panel('Affaires & scandales ('+scHist.length+')',scHist.length?scHist.map(sc=>`<div class="item"><div><b>${esc(sc.title)}</b><small>${date(sc.t)} · ${esc(sc.role)}</small></div>${sc.leaked?chip('Éclaté au grand jour','no'):sc.covered?chip('Couvert · risque actif','warn'):chip('Sanctionné','yes')}</div>`).join(''):'<p class="muted">Aucune affaire sensible enregistrée jusqu’ici.</p>','Mémoire médiatique et intégrité')
+    }).join('')||'<p class="muted">Aucun autre groupe siégeant.</p>'}</div>`}
+   `,'Négociations parlementaires confidentielles','','trust'),
+   panel('Accords conclus ('+pacts.length+')',pacts.length?pacts.map(pk=>`<div class="item"><div><b>${esc(pk.partyName)} (${esc(pk.partyTag)})</b><small>${date(pk.t)} · ${esc(pk.concession)}</small></div>${pk.leaked?chip('Révélé !','no'):pk.used?chip('Consommé','yes'):chip('Actif · secret','warn')}</div>`).join(''):'<p class="muted">Aucun accord discret conclu pour le moment.</p>','Suivi et fuites potentielles'),
+   panel('Affaires et contrôles ('+scHist.length+')',scHist.length?scHist.map(sc=>`<div class="item"><div><b>${esc(sc.title)}</b><small>${date(sc.t)} · ${esc(sc.role)} · ${sc.status==='etablie'?'Faute établie':sc.status==='blanchie'?'Blanchi après contrôle':'Affaire ouverte'}</small></div>${sc.leaked?chip('Éclaté au grand jour','no'):sc.covered?chip('Couvert · risque actif','warn'):sc.status==='blanchie'?chip('Blanchi','yes'):chip('Traité','yes')}</div>`).join(''):'<p class="muted">Aucune affaire sensible enregistrée jusqu’ici.</p>','Mémoire médiatique et intégrité')
   )
  )
 }
@@ -354,56 +356,69 @@ function country(){
   const hlPolicy=mapHighlightLaw?policies[mapHighlightLaw]:null
 
   const regionListHtml=`<div class="regList">${REGION_DATA.map((rg,idx)=>{
-   const rs=regionStats(s,idx),sc=viewData.regional[idx]||[],top=by(sc.map((_,k)=>k),k=>sc[k]||0)[0]??0
+   const rs=regionStats(s,idx),sc=viewData.regional[idx]||[],srt=by(sc.map((_,k)=>k),k=>sc[k]||0)
+   const top=srt[0]??0,sec=srt[1],gap=sec!==undefined?(sc[top]||0)-(sc[sec]||0):10
+   const exactTie=sec!==undefined&&Math.abs(gap)<1e-6,neck=!exactTie&&sec!==undefined&&gap<0.5
    const tp=viewSnap[top]
-   return btn('region '+idx,`<span><b>${esc(rg.name)}</b> <small>${esc(rg.cities[0].name)} · Chôm. ${pct(rs.unemployment)} · Soins ${rs.care}/100</small></span><strong>${tp?esc(tp.tag)+' '+fmt(sc[top]||0)+'\u00a0%':''}</strong>`,'pick '+(!atlasNeighbor&&idx===activeGroup?'chosen':''))
+   const leadStr=exactTie?'Égalité exacte':tp?(neck?'≈ ':'')+esc(tp.tag)+' '+fmt(sc[top]||0)+'\u00a0%':''
+   return btn('region '+idx,`<span><b>${esc(rg.name)}</b> <small>${esc(rg.cities[0].name)} · Chôm. ${pct(rs.unemployment)} · Accès soins ${rs.care}/100${neck?' · Au coude-à-coude':''}</small></span><strong>${leadStr}</strong>`,'pick '+(!atlasNeighbor&&idx===activeGroup?'chosen':''))
   }).join('')}<div class="eyebrow" style="margin-top:8px">Pays voisins (4)</div>${NEIGHBORS.map(nb=>{
    const nd=neighborDiplo(s,nb.id),dm=DIPLO_META[nd.status]||DIPLO_META.neutre
    return btn('pickNeighbor '+nb.id,`<span><b>${esc(nb.name)}</b> <small>${esc(nb.party)} · <span class="semPill" style="background:${dm.bg};color:${dm.txt}">${esc(dm.label)}</span></small></span><strong>${nd.score}/100</strong>`,'pick '+(atlasNeighbor===nb.id?'chosen':''))
   }).join('')}</div>`
 
-  const regTile=(lbl,val,tone)=>`<div class="kpiTile tone-${tone}"><span>${lbl}</span><strong>${val}</strong></div>`
+  const regTile=(lbl,val,tone,sense='')=>`<div class="kpiTile tone-${tone}"><span>${lbl}</span><strong>${val}</strong>${sense?`<small>${esc(sense)}</small>`:''}</div>`
+  const regScores=viewData.regional[j]||[],regSorted=by(regScores.map((_,k)=>k),k=>regScores[k]||0)
+  const rLead=regSorted[0]??0,rSec=regSorted[1],rGap=rSec!==undefined?(regScores[rLead]||0)-(regScores[rSec]||0):10
+  const rExactTie=rSec!==undefined&&Math.abs(rGap)<1e-6,rNeck=!rExactTie&&rSec!==undefined&&rGap<0.5
+  const rLeadNote=rExactTie?`Égalité exacte entre ${viewSnap[rLead]?.tag} et ${viewSnap[rSec]?.tag} (${pct(regScores[rLead])}).`:rNeck?`Au coude-à-coude : ${viewSnap[rLead]?.tag} devance ${viewSnap[rSec]?.tag} de +${fmt(rGap,1)}\u00a0pt (marge d’incertitude ±\u00a0${fmt(diffSpec(s).pollErr)}\u00a0pt).`:`${viewSnap[rLead]?.name||''} en tête (+${fmt(rGap,1)}\u00a0pts sur ${viewSnap[rSec]?.tag||'le second'}).`
+  const curLayerSpec=MAP_LAYERS.find(l=>l.id===mapLayer)||MAP_LAYERS[0]
+  const curGroupId=curLayerSpec.group||'votes'
+  const curGroup=MAP_GROUPS.find(g=>g.id===curGroupId)||MAP_GROUPS[0]
+
   const inspector=atlasNeighbor?neighborInspectorHtml(atlasNeighbor):panel(r.name,`
    ${baronSpec?`<div class="partyHero" style="background:var(--surface-context);padding:9px 11px;border-radius:10px;border:1px solid #d5cab7">
     ${portraitSvg(baronSpec.portrait,{size:48,accent:baronSpec.color,label:baronSpec.name})}
     <div style="flex:1"><b>${esc(baronSpec.name)}</b><small>${esc(baronSpec.role)} · Confiance <span class="semPill ${baronTrust>=62?'is-good':baronTrust>=42?'is-warn':'is-bad'}">${baronTrust}/100</span></small></div>
     ${btn('openFigure '+baronSpec.id,'Fiche','soft')}
    </div>`:''}
-   ${activeFronde?note(`<b>Fronde régionale active :</b> ${esc(activeFronde.baronName)} appelle à bloquer vos textes territoriaux (−3,5 utilité). Débloquez des crédits locaux ou consultez-le pour apaiser la région.`,true):''}
+   ${activeFronde?note(`<b>Fronde régionale active :</b> ${esc(activeFronde.baronName)} appelle à bloquer vos textes territoriaux. Débloquez des crédits locaux ou consultez-le pour apaiser la région.`,true):''}
    <p>${esc(r.summary)}</p>
    <p class="muted"><b>Villes :</b> ${r.cities.map(c=>esc(c.name)+' ('+esc(c.role)+')').join(' · ')}<br><b>Infrastructures :</b> ${esc(r.infra)}</p>
    ${regMem?.alert?note(`<b>Alerte locale · ${esc(regMem.alert.city)} :</b> ${esc(regMem.alert.title)}<br>${esc(regMem.alert.detail)}`,true):''}
    ${j===1&&br&&br.stage>=1?`<div class="brevalBox">
-    <div class="partyHero">${portraitSvg('fig_ferronord',{size:48,accent:'#b23b3b',label:'Marc Verneuil · FerroNord'})}<div><strong>Dossier FerroNord · Aciéries de Bréval</strong><small>Dir. Marc Verneuil · Bassin du Nord</small></div></div>
+    <div class="partyHero">${portraitSvg('fig_ferronord',{size:48,accent:'#96374a',label:'Marc Verneuil · FerroNord'})}<div><strong>Dossier FerroNord · Aciéries de Bréval</strong><small>Dir. Marc Verneuil · Bassin du Nord</small></div></div>
     <p>${br.resolved?(br.outcome==='saved_all'?'2 lignes maintenues · 1\u00a0450 emplois sauvés.':br.outcome==='partial'?'1 ligne sauvée (850 postes) · 600 suppressions accompagnées.':'2 lignes fermées · 1\u00a0450 licenciements effectifs.'):`<b>${br.threatened}\u00a0emplois menacés</b> (aucun licenciement effectif à ce stade) · décision industrielle au ${date(br.resolveAt)}.`}</p>
     ${!br.resolved&&br.stance===null&&s.phase==='action'?btn('openBreval','Arbitrer le dossier de Bréval (1\u00a0PA)','primary wide'):''}
     <details><summary>Chronologie de Bréval (${br.timeline.length})</summary>${br.timeline.map(x=>`<p class="muted">${date(x.t)} · ${esc(x.text)}</p>`).join('')}</details>
    </div>`:''}
    <div class="kpiGrid smallKpi">
     ${regTile('Population',fmt(st.population/1e6,2)+'\u00a0M','good')}
-    ${regTile('Chômage',pct(st.unemployment),st.unemployment<=6.5?'good':st.unemployment<=9.5?'warn':'bad')}
-    ${regTile('Revenu moy.',fmt(st.income,0)+'\u00a0C','good')}
+    ${regTile('Chômage',pct(st.unemployment),st.unemployment<=6.5?'good':st.unemployment<=9.5?'warn':'bad',st.unemployment<=6.5?'modéré':'tendu')}
+    ${regTile('Revenu moy.',fmt(st.income,0)+'\u00a0C','good','par mois')}
     ${regTile('Pauvreté',pct(st.poverty),st.poverty<=12?'good':st.poverty<=17?'warn':'bad')}
-    ${regTile('Accès soins',st.care+'/100',st.care>=62?'good':st.care>=44?'warn':'bad')}
-    ${regTile('Logement',st.housingTension+'/100',st.housingTension<=45?'good':st.housingTension<=68?'warn':'bad')}
-    ${regTile('Mobilisation',st.mobilization+'/100',st.mobilization<=35?'good':st.mobilization<=58?'warn':'bad')}
-    ${regTile('Environnement',st.envScore+'/100',st.envScore>=60?'good':st.envScore>=45?'warn':'bad')}
+    ${regTile('Accès aux soins',st.care+'/100',st.care>=62?'good':st.care>=44?'warn':'bad',st.care>=62?'bon':st.care>=44?'moyen':'insuffisant')}
+    ${regTile('Tension logement',st.housingTension+'/100',st.housingTension<=45?'good':st.housingTension<=68?'warn':'bad',st.housingTension>=68?'forte':st.housingTension>=46?'modérée':'calme')}
+    ${regTile('Mobilisation',st.mobilization+'/100',st.mobilization<=35?'good':st.mobilization<=58?'warn':'bad',st.mobilization>=59?'élevée':st.mobilization>=36?'modérée':'calme')}
+    ${regTile('Environnement',st.envScore+'/100',st.envScore>=60?'good':st.envScore>=45?'warn':'bad',st.envScore>=60?'préservé':st.envScore>=45?'moyen':'fragilisé')}
    </div>
    ${st.companies.length?`<h3>Entreprise et site majeur</h3>${st.companies.map(c=>{
     const stLbl=c.status.charAt(0).toUpperCase()+c.status.slice(1)
     return `<div class="companyCard">
      <div class="companyHead"><b>${esc(c.name)}</b><span class="semPill ${c.status==='reprise'||c.status==='expansion'?'is-good':c.status==='alerte'||c.status==='fermeture'?'is-bad':'is-muted'}" style="flex-shrink:0">${esc(stLbl)}</span></div>
-     <small>${esc(c.city)} · ${esc(c.sector)} · Dir. ${esc(c.ceo)} · ${fmtInt(c.jobs)}\u00a0emplois (+ ${fmtInt(c.subcontractors)}\u00a0sous-traitants)</small>
+     <small>${esc(c.city)} · ${esc(c.sector)} · Dir. ${esc(c.ceo)} · ${fmtInt(c.jobs)}\u00a0emplois directs (+ ${fmtInt(c.subcontractors)}\u00a0sous-traitants)</small>
      <p>${esc(c.note)}</p>
     </div>`
    }).join('')}`:''}
-   <h3>${useElec?'Résultats archivés ('+s.lastElection.date+')':'Intentions de vote ('+date(s.t)+')'}</h3>
-   ${row('Participation régionale',pct(viewData.regionalTurnout?.[j]??viewData.turnout))}
+   <h3>${useElec?'Dernier scrutin connu ('+s.lastElection.date+')':'Intentions actuelles ('+date(s.t)+')'}</h3>
+   <p class="muted" style="margin:0 0 6px">${esc(rLeadNote)}</p>
+   ${row('Participation électorale (distincte de l’axe Participation)',pct(viewData.regionalTurnout?.[j]??viewData.turnout))}
    ${bars(viewData.regional[j]||[],null,viewSnap)}
-   ${st.activeProjects.length?`<h3>Projets actifs dans la région</h3>${st.activeProjects.map(b=>row(policies[b.id].title,b.work<policies[b.id].lag?'Travaux':'En service')).join('')}`:''}
+   ${st.activeProjects.length?`<h3>Projets actifs dans la région</h3>${st.activeProjects.map(b=>`<div class="item"><div><b>${esc(policies[b.id].title)}</b><small>${b.work<policies[b.id].lag?'Travaux ('+b.work+'/'+policies[b.id].lag+' trim.)':'En service'}${b.id==='fibre'?' · Dorsale optique Hautes-Terres ↔ Plaines centrales':''}</small></div>${btn('law '+b.id,'Voir le texte','soft')}</div>`).join('')}`:''}
+   ${s.v6?.redeployedProject?.region===j?note('<b>Chantier reporté par arbitrage budgétaire :</b> '+esc(s.v6.redeployedProject.title)+' (+'+s.v6.redeployedProject.delayQuarters+' trimestres de délai).',true):''}
    ${regMem?.history?.length?`<details><summary>Mémoire du territoire (${regMem.history.length})</summary>${regMem.history.map(h=>row(date(h.t),esc(h.text))).join('')}</details>`:''}
    ${s.phase==='action'?actionsBar(
-    pa('regionCredit '+j,'Financer projet local · 1\u00a0M\u00a0C',1,'primary',campaignError(1)),
+    inPower(s)?pa('regionCredit '+j,'Financer projet local · 1\u00a0M\u00a0C',1,'primary',campaignError(1)):btn('page carriere 1','Campagne dans '+r.short,'primary'),
     btn('speechRegion '+j,ic('mic',15)+'Discours régional','soft'),
     baronSpec?btn('openFigure '+baronSpec.id,'Entretien '+baronSpec.name.split(' ')[0],'soft'):'',
     btn('jumpRegionLaws '+j,'Lois '+r.short+' →','soft')
@@ -413,6 +428,8 @@ function country(){
    )}
   `,'Fiche régionale · '+r.weight+'\u00a0% de la population')
 
+  const subLayerBar=curGroup.layers.length>1?`<div class="chipRow chipRail" style="margin:6px 0 4px">${curGroup.layers.map(lid=>{const sp=MAP_LAYERS.find(x=>x.id===lid);return btn('mapLayer '+lid,sp.label,'chipBtn compactChip '+(mapLayer===lid?'on':''))}).join('')}</div>`:''
+
   return t+`<div class="atlasLayout">
    <div class="stack"><section class="panel atlasCard"><div class="panelHelp">${infoBtn('map','Aide sur l’Atlas')}</div>
     <div class="atlasOneBar">
@@ -420,13 +437,15 @@ function country(){
       ${btn('mapDisplay map',ic('map',15)+'Atlas',mapDisplayMode==='map'?'primary':'soft')}
       ${btn('mapDisplay list',ic('list',15)+'Liste',mapDisplayMode==='list'?'primary':'soft')}
      </div>
-     <div class="segSwitch compactSeg" role="group" aria-label="Source sondage ou élections">
+     <div class="segSwitch compactSeg" role="group" aria-label="Source sondage ou dernier scrutin">
       ${btn('mapMode poll','Intentions',mapMode==='poll'?'primary':'soft')}
-      ${btn('mapMode election','Élections',mapMode==='election'?'primary':'soft')}
+      ${btn('mapMode election','Dernier scrutin',mapMode==='election'?'primary':'soft')}
      </div>
-     <div class="atlasLayerRail">${MAP_LAYERS.map(l=>btn('mapLayer '+l.id,l.label,'chipBtn compactChip '+(mapLayer===l.id?'on':''))).join('')}</div>
+     <div class="atlasLayerRail">${MAP_GROUPS.map(gr=>btn('mapGroup '+gr.id,gr.label,'chipBtn compactChip '+(curGroupId===gr.id?'on':''))).join('')}</div>
     </div>
-    ${mapMode==='election'&&!s.lastElection?note('Aucun scrutin régional n’est encore archivé : les résultats régionaux seront archivés dès les prochaines législatives ('+date(s.leg-1)+').'):''}
+    ${subLayerBar}
+    <small class="muted" style="margin:2px 0 6px"><b>${esc(curLayerSpec.label)}</b> · ${useElec?'Dernier scrutin ('+s.lastElection.date+')':'Sondage et données du '+date(s.t)} · ${esc(curLayerSpec.legend)}</small>
+    ${mapMode==='election'&&!s.lastElection?`<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>Aucun scrutin législatif n’est encore archivé dans cette partie (prochain scrutin : ${date(s.leg-1)}).</span>${btn('mapMode poll','Voir les intentions actuelles','soft')}</div>`:''}
     ${hlPolicy?`<div class="hlBanner"><span>Zones d’effet : <b>${esc(hlPolicy.title)}</b> (${hlPolicy.zones.map(z=>REGION_DATA[z].short).join(', ')})</span>${btn('clearZones','Effacer','text')}</div>`:''}
     ${mapDisplayMode==='list'?regionListHtml:mapView()+`<details class="deskRegList"><summary>Liste accessible des six régions et quatre voisins</summary>${regionListHtml}</details>`}
    </section></div>

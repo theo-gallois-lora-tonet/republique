@@ -3939,11 +3939,45 @@ const LOCAL_DOSSIERS=[
    {label:'Soutenir politiquement le projet économique communal',region:4,fx:{job:.32,prod:.42,calm:-.7},regDelta:[0,0,0,0,1.2,0],cost:0,note:'Soutien public aux PME rurales ; contesté par les collectifs écologistes.'}
   ]},
  {id:'azurine_port',region:2,city:'Port-Azurine',actor:'Ports d’Azurine & Syndicats maritimes',competence:'mixte',
-  title:'Modernisation bas-carbone de Port-Azurine',
-  text:'Le commerce avec Maréa progresse. Ports d’Azurine propose d’électrifier les quais et d’embaucher 900 techniciens si les communes côtières valident l’aménagement.',
+  title:'Port-Azurine : neuf cents techniciens recherchés',
+  text:'Ports d’Azurine évoque 900 postes techniques pour électrifier les quais si les communes fournissent formations, dessertes et logements. Une partie des recrutements pourrait provenir d’autres employeurs locaux.',
   options:[
-   {label:'Co-financer l’électrification des quais avec clause d’embauche',region:2,fx:{trade:.75,power:.8,job:.28},regDelta:[0,0,3.5,0,0,0],cost:.4,note:'Opportunité favorable : commerce maritime et transition portuaire.'},
-   {label:'Privilégier une norme environnementale progressive sans subvention',region:2,fx:{trade:.35,trust:.4},regDelta:[0,0,1.5,0,0,0],cost:0,note:'Préserve le budget public avec un déploiement plus graduel.'}
+   {label:'Financer une formation qualifiante avec clause de maintien d’emploi',region:2,fx:{trade:.65,skill:.65,job:.32},regDelta:[0,0,3.2,0,0,0],cost:.35,note:'Crée des emplois nets sur la durée ; les premières tranches ouvrent sur 2 trimestres.'},
+   {label:'Cofinancer les transports intercommunaux vers la zone portuaire',region:2,fx:{trade:.5,service:.45,calm:.6},regDelta:[0,0,2.6,0,0,0],cost:.3,note:'Élargit le bassin de recrutement sans surchauffer les loyers de Port-Azurine.'},
+   {label:'Limiter l’aide publique au logement temporaire de techniciens',region:2,fx:{housing:.55,trade:.4},regDelta:[0,0,2.1,0,0,0],cost:.25,note:'Soulage la tension locative initiale tout en laissant la formation à l’employeur.'},
+   {label:'Exiger un financement privé majoritaire et l’accès ouvert du quai',region:2,fx:{trade:.35,trust:.55},regDelta:[0,0,1.4,0,0,0],cost:0,note:'Préserve les finances publiques et garantit aux PME portuaires l’accès au terrain.'},
+   {label:'Refuser la subvention et laisser l’entreprise recruter sur le marché',region:2,fx:{confidence:.45,calm:-.6},regDelta:[0,0,-1.0,0,0,0],cost:0,note:'Aucune dépense publique ; plusieurs postes risquent de rester vacants ou d’être transférés.'}
+  ]},
+ {id:'campus_tension',region:0,city:'Sainte-Claire',actor:'Rectorat, CROUS & Représentants étudiants',competence:'mixte',
+  title:'Grand-Val et Val des Sources : campus en tension',
+  text:'Hausse des loyers, files aux restaurants universitaires et menace de blocage des examens : les représentants demandent combien de places seront réellement ouvertes avant la rentrée.',
+  options:[
+   {label:'Débloquer une aide alimentaire ciblée à durée limitée (2 trimestres)',region:0,fx:{calm:1.1,aid:.4},regDelta:[2.6,0,0,0,0,1.6],cost:.2,note:'Soulage immédiatement les étudiants précaires ; sans effet durable sur les loyers.'},
+   {label:'Signer une convention de réquisition de logements vacants avec les maires',region:0,fx:{housing:.75,calm:.7,trust:.4},regDelta:[2.4,0,0,0,0,1.8],cost:.15,note:'Ouvre des places réelles à court terme ; exige la signature effective des communes.'},
+   {label:'Lancer des travaux sur une résidence universitaire (livraison à 3 trim.)',region:5,fx:{housing:.65,skill:.55},regDelta:[1.0,0,0,0,0,2.8],cost:.35,note:'Places durables, mais indisponibles avant la prochaine rentrée.'},
+   {label:'Ouvrir une médiation avec le rectorat sur le calendrier des examens',region:0,fx:{calm:.85,trust:.5},regDelta:[1.5,0,0,0,0,1.2],cost:0,note:'Le rectorat reste compétent sur les épreuves ; la médiation apaise si chaque signataire s’engage.'},
+   {label:'Garantir l’accès aux salles d’examen tout en ouvrant l’examen des recours',region:0,fx:{freedom:-.2,trust:.35,calm:-.4},regDelta:[-0.6,0,0,0,0,-0.4],cost:0,note:'Préserve la tenue des diplômes ; les syndicats étudiants demandent des chiffres concrets de places.'}
+  ]},
+ {id:'deviation_bois',region:3,city:'Montclair',actor:'Maire de Montclair, Transporteurs & Collectifs',competence:'locale',
+  title:'La déviation et le bois communal',
+  text:'Un axe poids lourds traverse le bourg de Montclair. Le tracé court coupe le bois communal ; le tracé long empiète sur des terres agricoles. La commune détient la compétence locale ; l’État peut cofinancer ou fixer une norme.',
+  hasMapSvg:true,
+  options:[
+   {label:'Redessiner un tracé mixte longeant la lisière du bois',region:3,fx:{prod:.35,calm:.65,trust:.4},regDelta:[0,0,0,2.4,0,0],cost:.25,note:'Préserve le cœur du bois et limite les terres agricoles perdues, au prix d’un délai supplémentaire.'},
+   {label:'Réutiliser l’ancienne friche industrielle au nord du bourg (plus coûteuse)',region:3,fx:{calm:1.05,trust:.65,prod:.25},regDelta:[0,0,0,2.8,0,0],cost:.45,note:'Zéro coupe boisée ni foncier agricole, mais mobilise davantage de crédits et retarde un chantier voisin.'},
+   {label:'Réglementer les horaires des poids lourds sans construire de déviation',region:3,fx:{calm:.5,trade:-.15},regDelta:[0,0,0,1.4,0,0],cost:0,note:'Réduit immédiatement les nuisances nocturnes dans le bourg ; les transporteurs protestent.'},
+   {label:'Négocier un report du fret lourd sur la ligne ferroviaire existante',region:3,fx:{power:.35,prod:.25,calm:.8},regDelta:[0,0.8,0,2.2,0,0],cost:.2,note:'Cohérent avec la transition ; demande l’accord de l’exploitant ferroviaire et des chargeurs.'},
+   {label:'Demander une consultation locale des habitants avant tout travaux',region:3,fx:{trust:.9,calm:.45},regDelta:[0,0,0,1.8,0,0],cost:0,note:'Légitime le choix retenu ; si les habitants rejettent les deux tracés, le fret ferroviaire reste l’alternative.'}
+  ]},
+ {id:'reussite_locale',region:4,city:'Rochefort-Haut',actor:'Maires des Hautes-Terres & Entreprises locales',competence:'mixte',
+  title:'Une réussite locale à partager',
+  text:'La dorsale numérique et la liaison intercommunale des Hautes-Terres sont livrées plus tôt que prévu. Les entreprises veulent étendre le dispositif, un canton voisin réclame sa part et la mairie revendique le mérite.',
+  options:[
+   {label:'Achever en priorité les dessertes rurales oubliées',region:4,fx:{service:.75,calm:1.0,trust:.6},regDelta:[0,0,0,1.2,3.4,0],cost:.2,note:'Répond aux territoires périphériques ; les élus ruraux saluent le partage du succès.'},
+   {label:'Affecter les économies de chantier au désendettement public',region:4,fx:{confidence:.85,trust:.45},regDelta:[0,0,0,0,1.0,0],cost:-.25,note:'Signal de sérieux budgétaire apprécié par les créanciers ; déçoit les cantons en attente.'},
+   {label:'Financer la maintenance et l’accompagnement aux usages (horaires, formation)',region:4,fx:{skill:.65,service:.6,prod:.4},regDelta:[0,0,0,0,2.8,0],cost:.15,note:'Évite qu’un équipement neuf reste sous-utilisé faute de formation ou d’horaires adaptés.'},
+   {label:'Étendre immédiatement le programme à un second bassin',region:1,fx:{prod:.55,job:.3},regDelta:[0,2.6,0,0,1.2,0],cost:.35,note:'Démultiplie l’impact économique dans le Bassin du Nord mais sollicite la capacité de chantier.'},
+   {label:'Partager publiquement le succès avec le maire et évaluer l’usage réel',region:4,fx:{trust:.95,calm:.75},regDelta:[0,0,0,0,2.5,0],cost:0,note:'Renforce la confiance territoriale sans bataille de communication ; bilan d’usage publié dans 2 trimestres.'}
   ]}
 ]
 
@@ -8703,17 +8737,23 @@ const ATLAS_POIS=[
  {id:'poi_sources_port',reg:5,x:878,y:532,kind:'port',short:'Port des Sources',name:'Avant-port des Sources',desc:'Point de passage maritime vers Maréa et la frontière sud-est.',law:'missions'}
 ]
 
-// Couches cartographiques principales (table cartographique V5)
+// Couches cartographiques regroupées sous 4 pôles courts : Votes, Conditions de vie, Activité, Projets
+const MAP_GROUPS=[
+ {id:'votes',label:'Votes',layers:['party']},
+ {id:'vie',label:'Conditions de vie',layers:['care','housing','mob','env','migration']},
+ {id:'activite',label:'Activité',layers:['unemp','diplomacy']},
+ {id:'projets',label:'Projets',layers:['projects']}
+]
 const MAP_LAYERS=[
- {id:'party',label:'Politique',unit:'marge %',legend:'Pastel serré → profond bastion'},
- {id:'diplomacy',label:'Diplomatie',unit:'flux',legend:'Flux commerciaux & frontières (vert / ambre / carmin)'},
- {id:'migration',label:'Migration',unit:'% accueil',legend:'Flèches frontières & capacité régionale'},
- {id:'unemp',label:'Économie',unit:'% chômage',legend:'Vert < 6 % · Ambre 6–10 % · Carmin > 10 %'},
- {id:'mob',label:'Tension',unit:'/ 100',legend:'Vert calme · Ambre vigilance · Carmin mobilisation'},
- {id:'projects',label:'Projets',unit:'chantiers',legend:'Nombre de lois & chantiers actifs'},
- {id:'care',label:'Soins',unit:'/ 100',legend:'Accès aux soins (0–100)'},
- {id:'housing',label:'Logement',unit:'/ 100',legend:'Tension locative (vert faible → carmin forte)'},
- {id:'env',label:'Environnement',unit:'/ 100',legend:'Score écologique régional (0–100)'}
+ {id:'party',group:'votes',label:'Intentions & scrutins',unit:'marge %',legend:'Pastel serré → profond bastion · ≈ signale un coude-à-coude (< 0,5 pt)'},
+ {id:'care',group:'vie',label:'Accès aux soins',unit:'/ 100',legend:'Plus élevé = meilleur accès aux soins (vert ≥ 65 · ambre 45–64 · carmin < 45)'},
+ {id:'housing',group:'vie',label:'Tension logement',unit:'/ 100',legend:'Plus élevé = loyers plus tendus (vert < 45 faible · carmin ≥ 68 forte)'},
+ {id:'mob',group:'vie',label:'Mobilisation',unit:'/ 100',legend:'Plus élevé = mobilisation forte (vert calme · carmin cortèges)'},
+ {id:'env',group:'vie',label:'Environnement',unit:'/ 100',legend:'Plus élevé = meilleure qualité écologique (0–100)'},
+ {id:'migration',group:'vie',label:'Accueil & migration',unit:'% accueil',legend:'Répartition régionale de l’accueil et flux frontaliers'},
+ {id:'unemp',group:'activite',label:'Chômage & emploi',unit:'% chômage',legend:'Vert < 6 % · Ambre 6–10 % · Carmin > 10 %'},
+ {id:'diplomacy',group:'activite',label:'Échanges & voisins',unit:'flux',legend:'Flux commerciaux et frontières (vert fluide · ambre tendu · carmin crise)'},
+ {id:'projects',group:'projets',label:'Chantiers publics',unit:'chantiers',legend:'Nombre de lois et chantiers actifs dans le territoire'}
 ]
 
 // 4 pays voisins exactement positionnés comme la maquette (Lydor O, Valmont N, Maréa E, Sévérie SE)
@@ -8879,14 +8919,17 @@ function mapView(){
   const scores=source.regional[j]||[]
   const sorted=by(scores.map((_,k)=>k),k=>scores[k]||0)
   const lead=sorted[0]??0,second=sorted[1]
-  const tie=second!==undefined&&Math.abs((scores[lead]||0)-(scores[second]||0))<0.15
+  const rawGap=second!==undefined?(scores[lead]||0)-(scores[second]||0):10
+  const exactTie=second!==undefined&&Math.abs(rawGap)<1e-6
+  const neck=!exactTie&&second!==undefined&&rawGap<0.5
   const leadParty=snap[lead]||{tag:'?',color:'#7f95a8',pattern:'solid'}
+  const secondParty=second!==undefined?snap[second]:null
   const isSel=!atlasNeighbor&&j===activeGroup,isHl=hlZones.includes(j)
 
-  // En couche Politique : intensité graduée selon la marge d'avance (serré = pastel doux, bastion = profond)
-  let fill=ar.pastel,pat='solid',subTxt=tie?'Égalité':leadParty.tag+' '+fmt(scores[lead]||0)+'\u00a0%'
+  // En couche Politique : intensité graduée selon la marge ; Égalité réservée à l'égalité brute exacte !
+  let fill=ar.pastel,pat='solid',subTxt=exactTie?'Égalité':(neck?'≈ ':'')+leadParty.tag+' '+fmt(scores[lead]||0)+'\u00a0%'
   if(mapLayer==='party'){
-   const margin=second!==undefined?Math.max(0,(scores[lead]||0)-(scores[second]||0)):10
+   const margin=Math.max(0,rawGap)
    const mixPct=Math.round(limit(16+margin*4.2,16,58))
    fill=mapMode==='election'&&s.lastElection?`color-mix(in srgb, ${leadParty.color} ${Math.min(68,mixPct+14)}%, ${ar.pastel})`:`color-mix(in srgb, ${leadParty.color} ${mixPct}%, ${ar.pastel})`
    pat=leadParty.pattern||'solid'
@@ -8900,7 +8943,8 @@ function mapView(){
   const fronde=s.v4?.frondes?.find(f=>f.region===j&&!f.resolved)
   const hasCrisis=!!(alert||fronde)
   const [lx,ly]=ar.label,[cx,cy]=ar.capital
-  const tip=`${r.name} · ${subTxt} · Chôm. ${pct(st.unemployment)}${hasCrisis?' · Crise active !':''}`
+  const marginTip=mapLayer==='party'?(exactTie?' · Égalité exacte':neck&&secondParty?` · Au coude-à-coude (+${fmt(rawGap,1)} pt sur ${secondParty.tag})`:''):''
+  const tip=`${r.name} · ${subTxt}${marginTip} · Chôm. ${pct(st.unemployment)}${hasCrisis?' · Alerte locale':''}`
 
   regionBadges.push(`<g pointer-events="none">
     <rect x="${lx-60}" y="${ly-16}" width="120" height="33" rx="6" fill="#13263af0" stroke="${isSel?'#e8c384':'#ffffff36'}" stroke-width="${isSel?1.8:1}"/>
@@ -9087,45 +9131,54 @@ function neighborInspectorHtml(nbId){
  const ev=s.terr?.neighborEvent?.neighbor===nb.id?s.terr.neighborEvent:null
  const actUsed=(dip.lastAct??-10)>=s.t,a=s.phase==='action'
   const relatedLaws=nb.id==='lydor'?['accord','diversifier','reserve']:nb.id==='valmont'?['hopital','rail','accueil_etudes']:nb.id==='marea'?['missions','diversifier','reserve']:['frontieres_controle','asile_delais','repartition_accueil']
-  const trSpec=typeof TREATIES_V5!=='undefined'?TREATIES_V5.find(x=>x.nb===nb.id):null
-  const trState=trSpec?s.v5?.treaties?.[trSpec.id]:null
-  const trHtml=trSpec?`<div class="companyCard" style="margin-top:10px">
-   <div class="companyHead"><b>${esc(trSpec.title)}</b><span class="semPill ${trState?.active?'is-good':'is-muted'}" style="flex-shrink:0">${trState?.active?'En vigueur':'Non ratifié'}</span></div>
-   <small>${esc(trSpec.desc)}</small>
-   <p style="margin:4px 0 8px"><b>Effet :</b> ${esc(trSpec.bonus)} ${infoBtn('traites','Comprendre les traités')}</p>
-   ${a?((trState?.lastAct??-10)>=s.t?'<small class="muted">Décision déjà prise sur ce traité ce trimestre.</small>':trState?.active?pa('treaty '+trSpec.id+' suspend','Suspendre le traité',1,'soft'):pa('treaty '+trSpec.id+' sign','Ratifier / Renouveler',1,'primary')):''}
+ const trSpec=typeof TREATIES_V5!=='undefined'?TREATIES_V5.find(x=>x.nb===nb.id):null
+ const trState=trSpec?s.v5?.treaties?.[trSpec.id]:null
+ const canTreaty=typeof roleCapability==='function'?roleCapability(s,'treaty'):{ok:s.gov?.pm===s.me,reason:'Réservé au Premier ministre.'}
+ const canDiplo=typeof roleCapability==='function'?roleCapability(s,'diplo_state'):{ok:inPower(s),reason:'Réservé au gouvernement.'}
+ const trHtml=trSpec?`<div class="companyCard" style="margin-top:10px">
+  <div class="companyHead"><b>${esc(trSpec.title)}</b><span class="semPill ${trState?.active?'is-good':'is-muted'}" style="flex-shrink:0">${trState?.active?'En vigueur':'Non ratifié'}</span></div>
+  <small>${esc(trSpec.desc)}</small>
+  <p style="margin:4px 0 8px"><b>Effet :</b> ${esc(trSpec.bonus)} ${infoBtn('traites','Comprendre les traités')}</p>
+  ${a?(canTreaty.ok
+    ?((trState?.lastAct??-10)>=s.t?'<small class="muted">Décision déjà prise sur ce traité ce trimestre.</small>':trState?.active?pa('treaty '+trSpec.id+' suspend','Suspendre le traité',1,'soft'):pa('treaty '+trSpec.id+' sign','Ratifier / Renouveler',1,'primary'))
+    :`<small class="muted">${esc(canTreaty.reason)} Vous pouvez toutefois exercer une influence publique ci-dessous.</small>`):''}
+ </div>`:''
+ const nonGovInfluence=a&&!canDiplo.ok?`<div class="eyebrow" style="margin-top:12px">Actions d’influence (hors gouvernement · sans signature d’État)</div>
+  <div class="btns">
+   ${pa('nbInfluence '+nb.id+' resolution',you().seats>0?'Déposer une résolution':'Faire porter une résolution',1,'primary')}
+   ${pa('nbInfluence '+nb.id+' associations','Rencontrer les associations frontalières · 0,3\u00a0M\u00a0C',1,'soft',campaignError(.3))}
+   ${pa('nbInfluence '+nb.id+' contest','Contester l’accord en public',1,'soft')}
   </div>`:''
-  return panel(nb.name,`
-   <div class="partyHero">
-    <svg width="54" height="54" viewBox="-22 -22 44 44" aria-hidden="true"><circle cx="0" cy="0" r="20" fill="#efe8da" stroke="${dm.bg}" stroke-width="2.6"/>${geo?.crest||''}</svg>
-    <div>
-     <div class="nbBadgeRow" style="margin:0 0 4px"><span class="semPill" style="background:${dm.bg};color:${dm.txt}">${esc(dm.label)} · ${dip.score}/100</span>${chip(nb.orientation)}</div>
-     <b>${esc(geo?.leader||nb.party)}</b>
-     <small>${esc(nb.party)}</small>
-    </div>
+ return panel(nb.name,`
+  <div class="partyHero">
+   <svg width="54" height="54" viewBox="-22 -22 44 44" aria-hidden="true"><circle cx="0" cy="0" r="20" fill="#efe8da" stroke="${dm.bg}" stroke-width="2.6"/>${geo?.crest||''}</svg>
+   <div>
+    <div class="nbBadgeRow" style="margin:0 0 4px"><span class="semPill" style="background:${dm.bg};color:${dm.txt}">${esc(dm.label)} · ${dip.score}/100</span>${chip(nb.orientation)}</div>
+    <b>${esc(geo?.leader||nb.party)}</b>
+    <small>${esc(nb.party)}</small>
    </div>
-   <p>${esc(nb.relation)}</p>
-   <p class="muted">${esc(geo?.borderNote||'')}</p>
-   ${dip.status==='crise'?note('<b>Tension frontalière active :</b> '+esc(dip.crisisText||'Mesures de rétorsion commerciale/frontalière en cours, impactant croissance, prix ou accueil en Astrée.'),true):''}
-   ${ev?note('<b>Actualité frontalière ('+date(ev.t)+') :</b> '+esc(ev.title)+' — '+esc(ev.text)):''}
-   <div class="kpiGrid smallKpi">
-    <div class="kpiTile"><span>Population</span><strong>${fmt(nb.pop)}\u00a0M</strong></div>
-    <div class="kpiTile"><span>PIB estimé</span><strong>${fmtInt(nb.gdp)}\u00a0Md</strong></div>
-    <div class="kpiTile"><span>Relations</span><strong>${dip.score}/100</strong></div>
-    <div class="kpiTile"><span>Statut</span><strong>${esc(dm.label)}</strong></div>
-   </div>
-   ${trHtml}
-   ${a?`<div class="eyebrow" style="margin-top:12px">Actions diplomatiques directes</div>
-    ${actUsed?note('Mission déjà conduite avec '+esc(nb.name)+' ce trimestre.'):`
-    ${impactPreview({ap:1,up:['Relations +15','Apaise les frontières / échanges'],risk:dip.status==='crise'?'Lève l’embargo actif':''})}
-    ${actionsBar(
-     pa('diploAct '+nb.id+' negotiate','Ouvrir négociation',1,'primary'),
-     pa('diploAct '+nb.id+' retaliate','Riposte / protection',1,'soft')
-    )}`}`:''}
-   <h3>Mesures d’Astrée liées à cette frontière</h3>
-   <div class="btns">${relatedLaws.filter(id=>policies[id]).map(id=>btn('law '+id,esc(policies[id].title),'soft')).join('')}</div>
-   ${btn('region '+activeGroup,'Inspecter la région '+REGION_DATA[activeGroup].short,'text wide')}
-  `,'Fiche diplomatique · Pays voisin','','neighbors')
+  </div>
+  <p>${esc(nb.relation)}</p>
+  <p class="muted">${esc(geo?.borderNote||'')}</p>
+  ${dip.status==='crise'?note('<b>Tension frontalière active :</b> '+esc(dip.crisisText||'Mesures de rétorsion commerciale/frontalière en cours, impactant croissance, prix ou accueil en Astrée.'),true):''}
+  ${ev?note('<b>Actualité frontalière ('+date(ev.t)+') :</b> '+esc(ev.title)+' — '+esc(ev.text)):''}
+  <div class="kpiGrid smallKpi">
+   <div class="kpiTile"><span>Population</span><strong>${fmt(nb.pop)}\u00a0M</strong></div>
+   <div class="kpiTile"><span>PIB estimé</span><strong>${fmtInt(nb.gdp)}\u00a0Md</strong></div>
+   <div class="kpiTile"><span>Relations</span><strong>${dip.score}/100</strong></div>
+   <div class="kpiTile"><span>Statut</span><strong>${esc(dm.label)}</strong></div>
+  </div>
+  ${trHtml}
+  ${a&&canDiplo.ok?`<div class="eyebrow" style="margin-top:12px">Actions diplomatiques de l’État</div>
+   ${actUsed?note('Mission déjà conduite avec '+esc(nb.name)+' ce trimestre.'):`
+   ${actionsBar(
+    pa('diploAct '+nb.id+' negotiate','Ouvrir négociation',1,'primary'),
+    pa('diploAct '+nb.id+' retaliate','Riposte / protection',1,'soft')
+   )}`}`:nonGovInfluence}
+  <h3>Mesures d’Astrée liées à cette frontière</h3>
+  <div class="btns">${relatedLaws.filter(id=>policies[id]).map(id=>btn('law '+id,esc(policies[id].title),'soft')).join('')}</div>
+  ${btn('region '+activeGroup,'Inspecter la région '+REGION_DATA[activeGroup].short,'text wide')}
+ `,'Fiche diplomatique · Pays voisin','','neighbors')
 }
 
 // Studio Médias & L'Agora (V5 : 2 colonnes équilibrées, aperçu live, usure par thème, bouton toujours expliqué),
@@ -11586,49 +11639,51 @@ function cabinet(tabIdx=0){
 }
 
 function coulissesView(){
- ensureV4(s);ensureV5(s)
+ ensureV4(s);ensureV5(s);ensureV6(s)
  const a=s.phase==='action'
  const seated=s.parties.filter(q=>q.id!==s.me&&q.seats>0)
  const pacts=s.v4.pacts||[]
  const scHist=s.v4.scandalHistory||[]
+ const canPact=roleCapability(s,'secret_pact')
  const socialHtml=SOCIAL_GROUPS_V5.map(sg=>{
   const st=s.v5.socialGroups[sg.id]||{mood:sg.baseMood,lastAct:-10,strike:false}
+  const neg=SOCIAL_NEGOTIATIONS_V6[sg.id]
   const tone=st.mood>=62?'good':st.mood>=40?'warn':'bad'
   const done=(st.lastAct??-10)>=s.t
-  return `<div class="ministerCard" style="background:var(--surface-context);border:1px solid #d5cab7">
-   <div class="seatWho">${portraitSvg(sg.portrait,{size:44,accent:tone==='good'?'#2d7a57':tone==='warn'?'#b8761c':'#b23b3b',label:sg.leader})}<div>
+  return `<div class="panel" style="padding:13px 15px;margin:0;background:var(--surface-context);border-color:#d5cab7">
+   <div class="seatWho" style="margin-bottom:8px">${portraitSvg(sg.portrait,{size:44,accent:tone==='good'?'#146658':tone==='warn'?'#a1620e':'#96374a',label:sg.leader})}<div>
     <b>${esc(sg.name)} ${st.strike?'<span class="semPill is-bad">Mobilisation !</span>':''}</b>
-    <small class="seatSub">${esc(sg.leader)} · ${esc(sg.desc)}</small>
+    <small class="seatSub">${esc(sg.leader)} · Demande actuelle : <b>${esc(neg?.demand||sg.desc)}</b></small>
     <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
      <div class="microTrack" style="width:110px;margin:0"><i style="width:${st.mood}%;background:var(--sem-${tone})"></i></div>
-     <span class="semPill is-${tone}">Humeur ${st.mood}/100</span>
+     <span class="semPill is-${tone}">Climat ${st.mood}/100</span>
     </div>
    </div></div>
-   ${a?(done?'<small class="muted">Concerté</small>':pa('concert '+sg.id,'Concertation',1,'soft')):''}
+   ${a?(done?'<small class="muted">Entretien déjà mené avec cet interlocuteur ce trimestre.</small>':`<div class="btns">${(neg?.options||[]).map((op,oi)=>pa(`concertOpt ${sg.id} ${oi}`,esc(op.label),1,oi===0?'primary':'soft')).join('')}</div>`):'<small class="muted">Entretiens disponibles pendant la phase d’action.</small>'}
   </div>`
  }).join('')
 
  return v4UrgentCards()+pairs(
   stack(
-   panel('Corps intermédiaires & Société civile (5)',`
-    <p style="margin-top:0">Consultez les 5 organisations avant une réforme sensible pour prévenir les mobilisations et grèves (1\u00a0PA → humeur +16, tension apaisée).</p>
+   panel('Corps intermédiaires et société civile (5)',`
+    <p style="margin-top:0">Chaque interlocuteur porte une demande concrète (clause de reclassement, calendrier de versement, délai de mise aux normes…). Un entretien débouche sur un engagement réel, une information ou un refus.</p>
     <div class="legend">${socialHtml}</div>
-   `,'Syndicats, patronat, maires, hôpitaux & agriculture','','corps_intermediaires')
+   `,'Syndicats, patronat, maires, hôpitaux et agriculture','','corps_intermediaires')
   ),
   stack(
-   panel('Accords de coulisses (Pactes secrets)',`
-    <p style="margin-top:0">Négociez discrètement un soutien parlementaire contre une concession locale ciblée (<b>+10 utilité</b> sur votre prochain scrutin · <b>1\u00a0PA · 0,6\u00a0M\u00a0C</b>).</p>
-    ${note('<b>Risque de fuite réel :</b> tout pacte secret peut être révélé par <i>Le Courrier d’Astrée</i> dans <b>1 à 3 trimestres</b>, déclenchant une crise médiatique jouable.',true)}
-    <div class="legend" style="margin-top:10px">${seated.map(q=>{
+   panel('Accords discrets en coulisses',`
+    <p style="margin-top:0">Négociez discrètement un aménagement de texte ou une priorité de calendrier contre un appui ponctuel. Aucun accord n’assure mécaniquement un vote (<b>1\u00a0PA · 0,60\u00a0M\u00a0C</b>).</p>
+    ${note('<b>Risque de révélation :</b> tout accord discret peut fuiter dans <i>Le Courrier d’Astrée</i> 1 à 3 trimestres plus tard et provoquer une crise médiatique jouable.',true)}
+    ${!canPact.ok?note(esc(canPact.reason)):`<div class="legend" style="margin-top:10px">${seated.map(q=>{
      const hasActive=pacts.some(p=>p.partyId===q.id&&!p.used)
      return `<div class="partnerPick partyTint" style="--party-color:${esc(q.color)}">
       <div class="partyHero" style="margin-bottom:6px">${partyPortrait(s,q.id,42)}<div><b>${esc(q.name)} (${esc(q.tag)})</b><small>${esc(q.leader)} · ${q.seats}\u00a0sièges · Confiance ${Math.round(q.trust[s.me]??50)}/100</small></div></div>
-      ${hasActive?chip('Pacte discret actif pour le prochain vote','yes'):a?pa('makeSecretPact '+q.id,'Sceller un pacte discret · 0,6\u00a0M\u00a0C',1,'soft wide',campaignError(.6)):note('Disponible en phase d’action.')}
+      ${hasActive?chip('Accord discret actif sur le prochain scrutin','yes'):a?pa('makeSecretPact '+q.id,'Proposer un accord discret · 0,60\u00a0M\u00a0C',1,'soft wide',campaignError(.6)):note('Disponible en phase d’action.')}
      </div>`
-    }).join('')||'<p class="muted">Aucun autre groupe siégeant.</p>'}</div>
-   `,'Diplomatie parlementaire confidentielle','','trust'),
-   panel('Pactes conclus ('+pacts.length+')',pacts.length?pacts.map(pk=>`<div class="item"><div><b>${esc(pk.partyName)} (${esc(pk.partyTag)})</b><small>${date(pk.t)} · ${esc(pk.concession)}</small></div>${pk.leaked?chip('Révélé !','no'):pk.used?chip('Consommé','yes'):chip('Actif · secret','warn')}</div>`).join(''):'<p class="muted">Aucun accord de coulisses conclu pour le moment.</p>','Suivi & fuites potentielles'),
-   panel('Affaires & scandales ('+scHist.length+')',scHist.length?scHist.map(sc=>`<div class="item"><div><b>${esc(sc.title)}</b><small>${date(sc.t)} · ${esc(sc.role)}</small></div>${sc.leaked?chip('Éclaté au grand jour','no'):sc.covered?chip('Couvert · risque actif','warn'):chip('Sanctionné','yes')}</div>`).join(''):'<p class="muted">Aucune affaire sensible enregistrée jusqu’ici.</p>','Mémoire médiatique et intégrité')
+    }).join('')||'<p class="muted">Aucun autre groupe siégeant.</p>'}</div>`}
+   `,'Négociations parlementaires confidentielles','','trust'),
+   panel('Accords conclus ('+pacts.length+')',pacts.length?pacts.map(pk=>`<div class="item"><div><b>${esc(pk.partyName)} (${esc(pk.partyTag)})</b><small>${date(pk.t)} · ${esc(pk.concession)}</small></div>${pk.leaked?chip('Révélé !','no'):pk.used?chip('Consommé','yes'):chip('Actif · secret','warn')}</div>`).join(''):'<p class="muted">Aucun accord discret conclu pour le moment.</p>','Suivi et fuites potentielles'),
+   panel('Affaires et contrôles ('+scHist.length+')',scHist.length?scHist.map(sc=>`<div class="item"><div><b>${esc(sc.title)}</b><small>${date(sc.t)} · ${esc(sc.role)} · ${sc.status==='etablie'?'Faute établie':sc.status==='blanchie'?'Blanchi après contrôle':'Affaire ouverte'}</small></div>${sc.leaked?chip('Éclaté au grand jour','no'):sc.covered?chip('Couvert · risque actif','warn'):sc.status==='blanchie'?chip('Blanchi','yes'):chip('Traité','yes')}</div>`).join(''):'<p class="muted">Aucune affaire sensible enregistrée jusqu’ici.</p>','Mémoire médiatique et intégrité')
   )
  )
 }
@@ -11667,56 +11722,69 @@ function country(){
   const hlPolicy=mapHighlightLaw?policies[mapHighlightLaw]:null
 
   const regionListHtml=`<div class="regList">${REGION_DATA.map((rg,idx)=>{
-   const rs=regionStats(s,idx),sc=viewData.regional[idx]||[],top=by(sc.map((_,k)=>k),k=>sc[k]||0)[0]??0
+   const rs=regionStats(s,idx),sc=viewData.regional[idx]||[],srt=by(sc.map((_,k)=>k),k=>sc[k]||0)
+   const top=srt[0]??0,sec=srt[1],gap=sec!==undefined?(sc[top]||0)-(sc[sec]||0):10
+   const exactTie=sec!==undefined&&Math.abs(gap)<1e-6,neck=!exactTie&&sec!==undefined&&gap<0.5
    const tp=viewSnap[top]
-   return btn('region '+idx,`<span><b>${esc(rg.name)}</b> <small>${esc(rg.cities[0].name)} · Chôm. ${pct(rs.unemployment)} · Soins ${rs.care}/100</small></span><strong>${tp?esc(tp.tag)+' '+fmt(sc[top]||0)+'\u00a0%':''}</strong>`,'pick '+(!atlasNeighbor&&idx===activeGroup?'chosen':''))
+   const leadStr=exactTie?'Égalité exacte':tp?(neck?'≈ ':'')+esc(tp.tag)+' '+fmt(sc[top]||0)+'\u00a0%':''
+   return btn('region '+idx,`<span><b>${esc(rg.name)}</b> <small>${esc(rg.cities[0].name)} · Chôm. ${pct(rs.unemployment)} · Accès soins ${rs.care}/100${neck?' · Au coude-à-coude':''}</small></span><strong>${leadStr}</strong>`,'pick '+(!atlasNeighbor&&idx===activeGroup?'chosen':''))
   }).join('')}<div class="eyebrow" style="margin-top:8px">Pays voisins (4)</div>${NEIGHBORS.map(nb=>{
    const nd=neighborDiplo(s,nb.id),dm=DIPLO_META[nd.status]||DIPLO_META.neutre
    return btn('pickNeighbor '+nb.id,`<span><b>${esc(nb.name)}</b> <small>${esc(nb.party)} · <span class="semPill" style="background:${dm.bg};color:${dm.txt}">${esc(dm.label)}</span></small></span><strong>${nd.score}/100</strong>`,'pick '+(atlasNeighbor===nb.id?'chosen':''))
   }).join('')}</div>`
 
-  const regTile=(lbl,val,tone)=>`<div class="kpiTile tone-${tone}"><span>${lbl}</span><strong>${val}</strong></div>`
+  const regTile=(lbl,val,tone,sense='')=>`<div class="kpiTile tone-${tone}"><span>${lbl}</span><strong>${val}</strong>${sense?`<small>${esc(sense)}</small>`:''}</div>`
+  const regScores=viewData.regional[j]||[],regSorted=by(regScores.map((_,k)=>k),k=>regScores[k]||0)
+  const rLead=regSorted[0]??0,rSec=regSorted[1],rGap=rSec!==undefined?(regScores[rLead]||0)-(regScores[rSec]||0):10
+  const rExactTie=rSec!==undefined&&Math.abs(rGap)<1e-6,rNeck=!rExactTie&&rSec!==undefined&&rGap<0.5
+  const rLeadNote=rExactTie?`Égalité exacte entre ${viewSnap[rLead]?.tag} et ${viewSnap[rSec]?.tag} (${pct(regScores[rLead])}).`:rNeck?`Au coude-à-coude : ${viewSnap[rLead]?.tag} devance ${viewSnap[rSec]?.tag} de +${fmt(rGap,1)}\u00a0pt (marge d’incertitude ±\u00a0${fmt(diffSpec(s).pollErr)}\u00a0pt).`:`${viewSnap[rLead]?.name||''} en tête (+${fmt(rGap,1)}\u00a0pts sur ${viewSnap[rSec]?.tag||'le second'}).`
+  const curLayerSpec=MAP_LAYERS.find(l=>l.id===mapLayer)||MAP_LAYERS[0]
+  const curGroupId=curLayerSpec.group||'votes'
+  const curGroup=MAP_GROUPS.find(g=>g.id===curGroupId)||MAP_GROUPS[0]
+
   const inspector=atlasNeighbor?neighborInspectorHtml(atlasNeighbor):panel(r.name,`
    ${baronSpec?`<div class="partyHero" style="background:var(--surface-context);padding:9px 11px;border-radius:10px;border:1px solid #d5cab7">
     ${portraitSvg(baronSpec.portrait,{size:48,accent:baronSpec.color,label:baronSpec.name})}
     <div style="flex:1"><b>${esc(baronSpec.name)}</b><small>${esc(baronSpec.role)} · Confiance <span class="semPill ${baronTrust>=62?'is-good':baronTrust>=42?'is-warn':'is-bad'}">${baronTrust}/100</span></small></div>
     ${btn('openFigure '+baronSpec.id,'Fiche','soft')}
    </div>`:''}
-   ${activeFronde?note(`<b>Fronde régionale active :</b> ${esc(activeFronde.baronName)} appelle à bloquer vos textes territoriaux (−3,5 utilité). Débloquez des crédits locaux ou consultez-le pour apaiser la région.`,true):''}
+   ${activeFronde?note(`<b>Fronde régionale active :</b> ${esc(activeFronde.baronName)} appelle à bloquer vos textes territoriaux. Débloquez des crédits locaux ou consultez-le pour apaiser la région.`,true):''}
    <p>${esc(r.summary)}</p>
    <p class="muted"><b>Villes :</b> ${r.cities.map(c=>esc(c.name)+' ('+esc(c.role)+')').join(' · ')}<br><b>Infrastructures :</b> ${esc(r.infra)}</p>
    ${regMem?.alert?note(`<b>Alerte locale · ${esc(regMem.alert.city)} :</b> ${esc(regMem.alert.title)}<br>${esc(regMem.alert.detail)}`,true):''}
    ${j===1&&br&&br.stage>=1?`<div class="brevalBox">
-    <div class="partyHero">${portraitSvg('fig_ferronord',{size:48,accent:'#b23b3b',label:'Marc Verneuil · FerroNord'})}<div><strong>Dossier FerroNord · Aciéries de Bréval</strong><small>Dir. Marc Verneuil · Bassin du Nord</small></div></div>
+    <div class="partyHero">${portraitSvg('fig_ferronord',{size:48,accent:'#96374a',label:'Marc Verneuil · FerroNord'})}<div><strong>Dossier FerroNord · Aciéries de Bréval</strong><small>Dir. Marc Verneuil · Bassin du Nord</small></div></div>
     <p>${br.resolved?(br.outcome==='saved_all'?'2 lignes maintenues · 1\u00a0450 emplois sauvés.':br.outcome==='partial'?'1 ligne sauvée (850 postes) · 600 suppressions accompagnées.':'2 lignes fermées · 1\u00a0450 licenciements effectifs.'):`<b>${br.threatened}\u00a0emplois menacés</b> (aucun licenciement effectif à ce stade) · décision industrielle au ${date(br.resolveAt)}.`}</p>
     ${!br.resolved&&br.stance===null&&s.phase==='action'?btn('openBreval','Arbitrer le dossier de Bréval (1\u00a0PA)','primary wide'):''}
     <details><summary>Chronologie de Bréval (${br.timeline.length})</summary>${br.timeline.map(x=>`<p class="muted">${date(x.t)} · ${esc(x.text)}</p>`).join('')}</details>
    </div>`:''}
    <div class="kpiGrid smallKpi">
     ${regTile('Population',fmt(st.population/1e6,2)+'\u00a0M','good')}
-    ${regTile('Chômage',pct(st.unemployment),st.unemployment<=6.5?'good':st.unemployment<=9.5?'warn':'bad')}
-    ${regTile('Revenu moy.',fmt(st.income,0)+'\u00a0C','good')}
+    ${regTile('Chômage',pct(st.unemployment),st.unemployment<=6.5?'good':st.unemployment<=9.5?'warn':'bad',st.unemployment<=6.5?'modéré':'tendu')}
+    ${regTile('Revenu moy.',fmt(st.income,0)+'\u00a0C','good','par mois')}
     ${regTile('Pauvreté',pct(st.poverty),st.poverty<=12?'good':st.poverty<=17?'warn':'bad')}
-    ${regTile('Accès soins',st.care+'/100',st.care>=62?'good':st.care>=44?'warn':'bad')}
-    ${regTile('Logement',st.housingTension+'/100',st.housingTension<=45?'good':st.housingTension<=68?'warn':'bad')}
-    ${regTile('Mobilisation',st.mobilization+'/100',st.mobilization<=35?'good':st.mobilization<=58?'warn':'bad')}
-    ${regTile('Environnement',st.envScore+'/100',st.envScore>=60?'good':st.envScore>=45?'warn':'bad')}
+    ${regTile('Accès aux soins',st.care+'/100',st.care>=62?'good':st.care>=44?'warn':'bad',st.care>=62?'bon':st.care>=44?'moyen':'insuffisant')}
+    ${regTile('Tension logement',st.housingTension+'/100',st.housingTension<=45?'good':st.housingTension<=68?'warn':'bad',st.housingTension>=68?'forte':st.housingTension>=46?'modérée':'calme')}
+    ${regTile('Mobilisation',st.mobilization+'/100',st.mobilization<=35?'good':st.mobilization<=58?'warn':'bad',st.mobilization>=59?'élevée':st.mobilization>=36?'modérée':'calme')}
+    ${regTile('Environnement',st.envScore+'/100',st.envScore>=60?'good':st.envScore>=45?'warn':'bad',st.envScore>=60?'préservé':st.envScore>=45?'moyen':'fragilisé')}
    </div>
    ${st.companies.length?`<h3>Entreprise et site majeur</h3>${st.companies.map(c=>{
     const stLbl=c.status.charAt(0).toUpperCase()+c.status.slice(1)
     return `<div class="companyCard">
      <div class="companyHead"><b>${esc(c.name)}</b><span class="semPill ${c.status==='reprise'||c.status==='expansion'?'is-good':c.status==='alerte'||c.status==='fermeture'?'is-bad':'is-muted'}" style="flex-shrink:0">${esc(stLbl)}</span></div>
-     <small>${esc(c.city)} · ${esc(c.sector)} · Dir. ${esc(c.ceo)} · ${fmtInt(c.jobs)}\u00a0emplois (+ ${fmtInt(c.subcontractors)}\u00a0sous-traitants)</small>
+     <small>${esc(c.city)} · ${esc(c.sector)} · Dir. ${esc(c.ceo)} · ${fmtInt(c.jobs)}\u00a0emplois directs (+ ${fmtInt(c.subcontractors)}\u00a0sous-traitants)</small>
      <p>${esc(c.note)}</p>
     </div>`
    }).join('')}`:''}
-   <h3>${useElec?'Résultats archivés ('+s.lastElection.date+')':'Intentions de vote ('+date(s.t)+')'}</h3>
-   ${row('Participation régionale',pct(viewData.regionalTurnout?.[j]??viewData.turnout))}
+   <h3>${useElec?'Dernier scrutin connu ('+s.lastElection.date+')':'Intentions actuelles ('+date(s.t)+')'}</h3>
+   <p class="muted" style="margin:0 0 6px">${esc(rLeadNote)}</p>
+   ${row('Participation électorale (distincte de l’axe Participation)',pct(viewData.regionalTurnout?.[j]??viewData.turnout))}
    ${bars(viewData.regional[j]||[],null,viewSnap)}
-   ${st.activeProjects.length?`<h3>Projets actifs dans la région</h3>${st.activeProjects.map(b=>row(policies[b.id].title,b.work<policies[b.id].lag?'Travaux':'En service')).join('')}`:''}
+   ${st.activeProjects.length?`<h3>Projets actifs dans la région</h3>${st.activeProjects.map(b=>`<div class="item"><div><b>${esc(policies[b.id].title)}</b><small>${b.work<policies[b.id].lag?'Travaux ('+b.work+'/'+policies[b.id].lag+' trim.)':'En service'}${b.id==='fibre'?' · Dorsale optique Hautes-Terres ↔ Plaines centrales':''}</small></div>${btn('law '+b.id,'Voir le texte','soft')}</div>`).join('')}`:''}
+   ${s.v6?.redeployedProject?.region===j?note('<b>Chantier reporté par arbitrage budgétaire :</b> '+esc(s.v6.redeployedProject.title)+' (+'+s.v6.redeployedProject.delayQuarters+' trimestres de délai).',true):''}
    ${regMem?.history?.length?`<details><summary>Mémoire du territoire (${regMem.history.length})</summary>${regMem.history.map(h=>row(date(h.t),esc(h.text))).join('')}</details>`:''}
    ${s.phase==='action'?actionsBar(
-    pa('regionCredit '+j,'Financer projet local · 1\u00a0M\u00a0C',1,'primary',campaignError(1)),
+    inPower(s)?pa('regionCredit '+j,'Financer projet local · 1\u00a0M\u00a0C',1,'primary',campaignError(1)):btn('page carriere 1','Campagne dans '+r.short,'primary'),
     btn('speechRegion '+j,ic('mic',15)+'Discours régional','soft'),
     baronSpec?btn('openFigure '+baronSpec.id,'Entretien '+baronSpec.name.split(' ')[0],'soft'):'',
     btn('jumpRegionLaws '+j,'Lois '+r.short+' →','soft')
@@ -11726,6 +11794,8 @@ function country(){
    )}
   `,'Fiche régionale · '+r.weight+'\u00a0% de la population')
 
+  const subLayerBar=curGroup.layers.length>1?`<div class="chipRow chipRail" style="margin:6px 0 4px">${curGroup.layers.map(lid=>{const sp=MAP_LAYERS.find(x=>x.id===lid);return btn('mapLayer '+lid,sp.label,'chipBtn compactChip '+(mapLayer===lid?'on':''))}).join('')}</div>`:''
+
   return t+`<div class="atlasLayout">
    <div class="stack"><section class="panel atlasCard"><div class="panelHelp">${infoBtn('map','Aide sur l’Atlas')}</div>
     <div class="atlasOneBar">
@@ -11733,13 +11803,15 @@ function country(){
       ${btn('mapDisplay map',ic('map',15)+'Atlas',mapDisplayMode==='map'?'primary':'soft')}
       ${btn('mapDisplay list',ic('list',15)+'Liste',mapDisplayMode==='list'?'primary':'soft')}
      </div>
-     <div class="segSwitch compactSeg" role="group" aria-label="Source sondage ou élections">
+     <div class="segSwitch compactSeg" role="group" aria-label="Source sondage ou dernier scrutin">
       ${btn('mapMode poll','Intentions',mapMode==='poll'?'primary':'soft')}
-      ${btn('mapMode election','Élections',mapMode==='election'?'primary':'soft')}
+      ${btn('mapMode election','Dernier scrutin',mapMode==='election'?'primary':'soft')}
      </div>
-     <div class="atlasLayerRail">${MAP_LAYERS.map(l=>btn('mapLayer '+l.id,l.label,'chipBtn compactChip '+(mapLayer===l.id?'on':''))).join('')}</div>
+     <div class="atlasLayerRail">${MAP_GROUPS.map(gr=>btn('mapGroup '+gr.id,gr.label,'chipBtn compactChip '+(curGroupId===gr.id?'on':''))).join('')}</div>
     </div>
-    ${mapMode==='election'&&!s.lastElection?note('Aucun scrutin régional n’est encore archivé : les résultats régionaux seront archivés dès les prochaines législatives ('+date(s.leg-1)+').'):''}
+    ${subLayerBar}
+    <small class="muted" style="margin:2px 0 6px"><b>${esc(curLayerSpec.label)}</b> · ${useElec?'Dernier scrutin ('+s.lastElection.date+')':'Sondage et données du '+date(s.t)} · ${esc(curLayerSpec.legend)}</small>
+    ${mapMode==='election'&&!s.lastElection?`<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>Aucun scrutin législatif n’est encore archivé dans cette partie (prochain scrutin : ${date(s.leg-1)}).</span>${btn('mapMode poll','Voir les intentions actuelles','soft')}</div>`:''}
     ${hlPolicy?`<div class="hlBanner"><span>Zones d’effet : <b>${esc(hlPolicy.title)}</b> (${hlPolicy.zones.map(z=>REGION_DATA[z].short).join(', ')})</span>${btn('clearZones','Effacer','text')}</div>`:''}
     ${mapDisplayMode==='list'?regionListHtml:mapView()+`<details class="deskRegList"><summary>Liste accessible des six régions et quatre voisins</summary>${regionListHtml}</details>`}
    </section></div>
@@ -12503,6 +12575,23 @@ function brevalModal(){
   <details><summary>Chronologie de Bréval</summary>${b.timeline.map(x=>row(date(x.t),esc(x.text))).join('')}</details>
  `,true)
 }
+function deviationMiniMapSvg(){
+ return `<svg viewBox="0 0 460 190" style="width:100%;height:auto;border-radius:10px;border:1px solid #d5d4cb;background:#f5f2e9;margin:8px 0 12px" role="img" aria-label="Plan des deux emprises autour du bourg de Montclair, du bois communal et des terres agricoles">
+  <rect x="24" y="18" width="160" height="62" rx="14" fill="#d9e7d6" stroke="#146658" stroke-dasharray="4 3"/>
+  <text x="104" y="52" text-anchor="middle" font-size="11.5" font-weight="700" fill="#146658">Bois communal (42 ha)</text>
+  <rect x="215" y="16" width="110" height="36" rx="8" fill="#e6dfd1" stroke="#485e6b"/>
+  <text x="270" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#485e6b">Ancienne friche</text>
+  <rect x="200" y="114" width="230" height="60" rx="12" fill="#f1e4c6" stroke="#a1620e" stroke-dasharray="4 3"/>
+  <text x="315" y="148" text-anchor="middle" font-size="11.5" font-weight="700" fill="#80571e">Terres agricoles (Plaines)</text>
+  <rect x="165" y="76" width="110" height="32" rx="6" fill="#10283f"/>
+  <text x="220" y="96" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">Bourg de Montclair</text>
+  <path d="M20,92 L440,92" stroke="#485e6b" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
+  <path d="M34,92 Q125,38 225,52 T428,92" stroke="#96374a" stroke-width="3.2" fill="none"/>
+  <text x="130" y="31" font-size="10" font-weight="700" fill="#96374a">Tracé court (coupe le bois)</text>
+  <path d="M34,92 Q155,168 310,162 T428,92" stroke="#b97a20" stroke-width="3.2" fill="none"/>
+  <text x="242" y="176" font-size="10" font-weight="700" fill="#80571e">Tracé long (emprise agricole)</text>
+ </svg>`
+}
 function localChoiceModal(){
  const d=s.terr?.localChoice
  if(!d||d.done)return
@@ -12510,9 +12599,10 @@ function localChoiceModal(){
  show(esc(d.title),`
   ${small(esc(d.actor)+' · '+REGION_DATA[d.region].name+' · Compétence '+d.competence)}
   <p>${esc(d.text)}</p>
-  ${!inPower(s)?note('Hors gouvernement : votre choix s’exprime comme un soutien politique et territorial sans engager le Trésor.'):''}
+  ${d.hasMapSvg?deviationMiniMapSvg():''}
+  ${!inPower(s)?note('Hors gouvernement : votre choix s’exprime comme un soutien politique, une médiation ou une proposition de norme sans engager directement le Trésor.'):''}
   ${d.options.map((opt,oi)=>`<div class="project">${pa('localAct '+oi,esc(opt.label),1,oi===0?'primary wide':'soft wide')}<small>${esc(opt.note)}</small></div>`).join('')}
- `)
+ `,true)
 }
 function foundationModal(){
  const cur=you()
@@ -12522,8 +12612,11 @@ function foundationModal(){
  }
  popup='foundation'
  const ev=evaluateFoundation(s,foundDraft)
+ const remAfterCost=Math.max(0,round(cur.money-ev.neededFunds))
+ const splitMoney=round(Math.min(remAfterCost,Math.max(Math.min(remAfterCost,1.2),Math.min(remAfterCost*.45,2.4+ev.followSeats*.15))))
+ const keepMoney=round(Math.max(0,remAfterCost-splitMoney))
  show('Fonder un nouveau parti / Scission',`
-  ${note(`<b>Avertissement irréversible :</b> en cas de succès, vous quittez <b>${esc(cur.name)}</b> (qui continue d’exister en tant que bot autonome avec ses lois passées et ${ev.keepSeats} siège(s)). Environ <b>${ev.followSeats} député(s)</b> vous suivront selon votre popularité et proximité. Si vous démarrez à 0 siège, vous ne pourrez ni voter ni inventer de députés avant les prochaines législatives.`,true)}
+  ${note(`<b>Partage exact sans doublon :</b> si la scission réussit, <b>${esc(cur.name)}</b> continue d’exister avec ses engagements passés, <b>${ev.keepSeats}\u00a0siège(s)</b> et <b>${fmt(keepMoney,2)}\u00a0M\u00a0C</b>. Votre nouveau mouvement emporte <b>${ev.followSeats}\u00a0député(s)</b> et <b>${fmt(splitMoney,2)}\u00a0M\u00a0C</b> (frais de lancement ${fmt(ev.neededFunds,2)}\u00a0M\u00a0C). En cas d’échec, vous pouvez préparer un comité local, poursuivre dans ${esc(cur.tag)} ou viser un lancement hors Assemblée.`,true)}
   <div class="dealgrid"><div>
    ${small('Identité du projet')}
    <div class="form two">${input('fname','Nom du parti',foundDraft.name)}${input('ftag','Sigle',foundDraft.tag,5)}${input('fleader','Dirigeant',foundDraft.leader)}${input('fcolor','Couleur',foundDraft.color,7,'color')}</div>
@@ -12891,6 +12984,12 @@ function click(a,trigger=null){
  case 'reshuffle':dispatch('reshuffle',{portId:v,partyId:Number(w)},true);break
  case 'plfEnv':dispatch('plfAdjust',{idx:j,val:Number(w)},true);break
  case 'concert':dispatch('concert',v,true);break
+ case 'concertOpt':dispatch('concert',{groupId:v,choiceIdx:Number(w)||0},true);break
+ case 'nbInfluence':dispatch('neighborInfluence',{nbId:v,kind:w},true);break
+ case 'mapGroup':{
+  const gr=MAP_GROUPS.find(g=>g.id===v)
+  if(gr)mapLayer=gr.layers[0]
+  render(false);break}
  case 'treaty':dispatch('treaty',{treatyId:v,action:w},true);break
  case 'shadowCab':dispatch('shadowCabinet',null,true);break
  case 'counterBud':dispatch('counterBudget',j,true);break

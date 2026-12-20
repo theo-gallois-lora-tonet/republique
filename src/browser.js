@@ -386,6 +386,23 @@ function brevalModal(){
   <details><summary>Chronologie de Bréval</summary>${b.timeline.map(x=>row(date(x.t),esc(x.text))).join('')}</details>
  `,true)
 }
+function deviationMiniMapSvg(){
+ return `<svg viewBox="0 0 460 190" style="width:100%;height:auto;border-radius:10px;border:1px solid #d5d4cb;background:#f5f2e9;margin:8px 0 12px" role="img" aria-label="Plan des deux emprises autour du bourg de Montclair, du bois communal et des terres agricoles">
+  <rect x="24" y="18" width="160" height="62" rx="14" fill="#d9e7d6" stroke="#146658" stroke-dasharray="4 3"/>
+  <text x="104" y="52" text-anchor="middle" font-size="11.5" font-weight="700" fill="#146658">Bois communal (42 ha)</text>
+  <rect x="215" y="16" width="110" height="36" rx="8" fill="#e6dfd1" stroke="#485e6b"/>
+  <text x="270" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#485e6b">Ancienne friche</text>
+  <rect x="200" y="114" width="230" height="60" rx="12" fill="#f1e4c6" stroke="#a1620e" stroke-dasharray="4 3"/>
+  <text x="315" y="148" text-anchor="middle" font-size="11.5" font-weight="700" fill="#80571e">Terres agricoles (Plaines)</text>
+  <rect x="165" y="76" width="110" height="32" rx="6" fill="#10283f"/>
+  <text x="220" y="96" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">Bourg de Montclair</text>
+  <path d="M20,92 L440,92" stroke="#485e6b" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
+  <path d="M34,92 Q125,38 225,52 T428,92" stroke="#96374a" stroke-width="3.2" fill="none"/>
+  <text x="130" y="31" font-size="10" font-weight="700" fill="#96374a">Tracé court (coupe le bois)</text>
+  <path d="M34,92 Q155,168 310,162 T428,92" stroke="#b97a20" stroke-width="3.2" fill="none"/>
+  <text x="242" y="176" font-size="10" font-weight="700" fill="#80571e">Tracé long (emprise agricole)</text>
+ </svg>`
+}
 function localChoiceModal(){
  const d=s.terr?.localChoice
  if(!d||d.done)return
@@ -393,9 +410,10 @@ function localChoiceModal(){
  show(esc(d.title),`
   ${small(esc(d.actor)+' · '+REGION_DATA[d.region].name+' · Compétence '+d.competence)}
   <p>${esc(d.text)}</p>
-  ${!inPower(s)?note('Hors gouvernement : votre choix s’exprime comme un soutien politique et territorial sans engager le Trésor.'):''}
+  ${d.hasMapSvg?deviationMiniMapSvg():''}
+  ${!inPower(s)?note('Hors gouvernement : votre choix s’exprime comme un soutien politique, une médiation ou une proposition de norme sans engager directement le Trésor.'):''}
   ${d.options.map((opt,oi)=>`<div class="project">${pa('localAct '+oi,esc(opt.label),1,oi===0?'primary wide':'soft wide')}<small>${esc(opt.note)}</small></div>`).join('')}
- `)
+ `,true)
 }
 function foundationModal(){
  const cur=you()
@@ -405,8 +423,11 @@ function foundationModal(){
  }
  popup='foundation'
  const ev=evaluateFoundation(s,foundDraft)
+ const remAfterCost=Math.max(0,round(cur.money-ev.neededFunds))
+ const splitMoney=round(Math.min(remAfterCost,Math.max(Math.min(remAfterCost,1.2),Math.min(remAfterCost*.45,2.4+ev.followSeats*.15))))
+ const keepMoney=round(Math.max(0,remAfterCost-splitMoney))
  show('Fonder un nouveau parti / Scission',`
-  ${note(`<b>Avertissement irréversible :</b> en cas de succès, vous quittez <b>${esc(cur.name)}</b> (qui continue d’exister en tant que bot autonome avec ses lois passées et ${ev.keepSeats} siège(s)). Environ <b>${ev.followSeats} député(s)</b> vous suivront selon votre popularité et proximité. Si vous démarrez à 0 siège, vous ne pourrez ni voter ni inventer de députés avant les prochaines législatives.`,true)}
+  ${note(`<b>Partage exact sans doublon :</b> si la scission réussit, <b>${esc(cur.name)}</b> continue d’exister avec ses engagements passés, <b>${ev.keepSeats}\u00a0siège(s)</b> et <b>${fmt(keepMoney,2)}\u00a0M\u00a0C</b>. Votre nouveau mouvement emporte <b>${ev.followSeats}\u00a0député(s)</b> et <b>${fmt(splitMoney,2)}\u00a0M\u00a0C</b> (frais de lancement ${fmt(ev.neededFunds,2)}\u00a0M\u00a0C). En cas d’échec, vous pouvez préparer un comité local, poursuivre dans ${esc(cur.tag)} ou viser un lancement hors Assemblée.`,true)}
   <div class="dealgrid"><div>
    ${small('Identité du projet')}
    <div class="form two">${input('fname','Nom du parti',foundDraft.name)}${input('ftag','Sigle',foundDraft.tag,5)}${input('fleader','Dirigeant',foundDraft.leader)}${input('fcolor','Couleur',foundDraft.color,7,'color')}</div>
@@ -774,6 +795,12 @@ function click(a,trigger=null){
  case 'reshuffle':dispatch('reshuffle',{portId:v,partyId:Number(w)},true);break
  case 'plfEnv':dispatch('plfAdjust',{idx:j,val:Number(w)},true);break
  case 'concert':dispatch('concert',v,true);break
+ case 'concertOpt':dispatch('concert',{groupId:v,choiceIdx:Number(w)||0},true);break
+ case 'nbInfluence':dispatch('neighborInfluence',{nbId:v,kind:w},true);break
+ case 'mapGroup':{
+  const gr=MAP_GROUPS.find(g=>g.id===v)
+  if(gr)mapLayer=gr.layers[0]
+  render(false);break}
  case 'treaty':dispatch('treaty',{treatyId:v,action:w},true);break
  case 'shadowCab':dispatch('shadowCabinet',null,true);break
  case 'counterBud':dispatch('counterBudget',j,true);break

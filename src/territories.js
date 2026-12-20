@@ -190,11 +190,45 @@ const LOCAL_DOSSIERS=[
    {label:'Soutenir politiquement le projet économique communal',region:4,fx:{job:.32,prod:.42,calm:-.7},regDelta:[0,0,0,0,1.2,0],cost:0,note:'Soutien public aux PME rurales ; contesté par les collectifs écologistes.'}
   ]},
  {id:'azurine_port',region:2,city:'Port-Azurine',actor:'Ports d’Azurine & Syndicats maritimes',competence:'mixte',
-  title:'Modernisation bas-carbone de Port-Azurine',
-  text:'Le commerce avec Maréa progresse. Ports d’Azurine propose d’électrifier les quais et d’embaucher 900 techniciens si les communes côtières valident l’aménagement.',
+  title:'Port-Azurine : neuf cents techniciens recherchés',
+  text:'Ports d’Azurine évoque 900 postes techniques pour électrifier les quais si les communes fournissent formations, dessertes et logements. Une partie des recrutements pourrait provenir d’autres employeurs locaux.',
   options:[
-   {label:'Co-financer l’électrification des quais avec clause d’embauche',region:2,fx:{trade:.75,power:.8,job:.28},regDelta:[0,0,3.5,0,0,0],cost:.4,note:'Opportunité favorable : commerce maritime et transition portuaire.'},
-   {label:'Privilégier une norme environnementale progressive sans subvention',region:2,fx:{trade:.35,trust:.4},regDelta:[0,0,1.5,0,0,0],cost:0,note:'Préserve le budget public avec un déploiement plus graduel.'}
+   {label:'Financer une formation qualifiante avec clause de maintien d’emploi',region:2,fx:{trade:.65,skill:.65,job:.32},regDelta:[0,0,3.2,0,0,0],cost:.35,note:'Crée des emplois nets sur la durée ; les premières tranches ouvrent sur 2 trimestres.'},
+   {label:'Cofinancer les transports intercommunaux vers la zone portuaire',region:2,fx:{trade:.5,service:.45,calm:.6},regDelta:[0,0,2.6,0,0,0],cost:.3,note:'Élargit le bassin de recrutement sans surchauffer les loyers de Port-Azurine.'},
+   {label:'Limiter l’aide publique au logement temporaire de techniciens',region:2,fx:{housing:.55,trade:.4},regDelta:[0,0,2.1,0,0,0],cost:.25,note:'Soulage la tension locative initiale tout en laissant la formation à l’employeur.'},
+   {label:'Exiger un financement privé majoritaire et l’accès ouvert du quai',region:2,fx:{trade:.35,trust:.55},regDelta:[0,0,1.4,0,0,0],cost:0,note:'Préserve les finances publiques et garantit aux PME portuaires l’accès au terrain.'},
+   {label:'Refuser la subvention et laisser l’entreprise recruter sur le marché',region:2,fx:{confidence:.45,calm:-.6},regDelta:[0,0,-1.0,0,0,0],cost:0,note:'Aucune dépense publique ; plusieurs postes risquent de rester vacants ou d’être transférés.'}
+  ]},
+ {id:'campus_tension',region:0,city:'Sainte-Claire',actor:'Rectorat, CROUS & Représentants étudiants',competence:'mixte',
+  title:'Grand-Val et Val des Sources : campus en tension',
+  text:'Hausse des loyers, files aux restaurants universitaires et menace de blocage des examens : les représentants demandent combien de places seront réellement ouvertes avant la rentrée.',
+  options:[
+   {label:'Débloquer une aide alimentaire ciblée à durée limitée (2 trimestres)',region:0,fx:{calm:1.1,aid:.4},regDelta:[2.6,0,0,0,0,1.6],cost:.2,note:'Soulage immédiatement les étudiants précaires ; sans effet durable sur les loyers.'},
+   {label:'Signer une convention de réquisition de logements vacants avec les maires',region:0,fx:{housing:.75,calm:.7,trust:.4},regDelta:[2.4,0,0,0,0,1.8],cost:.15,note:'Ouvre des places réelles à court terme ; exige la signature effective des communes.'},
+   {label:'Lancer des travaux sur une résidence universitaire (livraison à 3 trim.)',region:5,fx:{housing:.65,skill:.55},regDelta:[1.0,0,0,0,0,2.8],cost:.35,note:'Places durables, mais indisponibles avant la prochaine rentrée.'},
+   {label:'Ouvrir une médiation avec le rectorat sur le calendrier des examens',region:0,fx:{calm:.85,trust:.5},regDelta:[1.5,0,0,0,0,1.2],cost:0,note:'Le rectorat reste compétent sur les épreuves ; la médiation apaise si chaque signataire s’engage.'},
+   {label:'Garantir l’accès aux salles d’examen tout en ouvrant l’examen des recours',region:0,fx:{freedom:-.2,trust:.35,calm:-.4},regDelta:[-0.6,0,0,0,0,-0.4],cost:0,note:'Préserve la tenue des diplômes ; les syndicats étudiants demandent des chiffres concrets de places.'}
+  ]},
+ {id:'deviation_bois',region:3,city:'Montclair',actor:'Maire de Montclair, Transporteurs & Collectifs',competence:'locale',
+  title:'La déviation et le bois communal',
+  text:'Un axe poids lourds traverse le bourg de Montclair. Le tracé court coupe le bois communal ; le tracé long empiète sur des terres agricoles. La commune détient la compétence locale ; l’État peut cofinancer ou fixer une norme.',
+  hasMapSvg:true,
+  options:[
+   {label:'Redessiner un tracé mixte longeant la lisière du bois',region:3,fx:{prod:.35,calm:.65,trust:.4},regDelta:[0,0,0,2.4,0,0],cost:.25,note:'Préserve le cœur du bois et limite les terres agricoles perdues, au prix d’un délai supplémentaire.'},
+   {label:'Réutiliser l’ancienne friche industrielle au nord du bourg (plus coûteuse)',region:3,fx:{calm:1.05,trust:.65,prod:.25},regDelta:[0,0,0,2.8,0,0],cost:.45,note:'Zéro coupe boisée ni foncier agricole, mais mobilise davantage de crédits et retarde un chantier voisin.'},
+   {label:'Réglementer les horaires des poids lourds sans construire de déviation',region:3,fx:{calm:.5,trade:-.15},regDelta:[0,0,0,1.4,0,0],cost:0,note:'Réduit immédiatement les nuisances nocturnes dans le bourg ; les transporteurs protestent.'},
+   {label:'Négocier un report du fret lourd sur la ligne ferroviaire existante',region:3,fx:{power:.35,prod:.25,calm:.8},regDelta:[0,0.8,0,2.2,0,0],cost:.2,note:'Cohérent avec la transition ; demande l’accord de l’exploitant ferroviaire et des chargeurs.'},
+   {label:'Demander une consultation locale des habitants avant tout travaux',region:3,fx:{trust:.9,calm:.45},regDelta:[0,0,0,1.8,0,0],cost:0,note:'Légitime le choix retenu ; si les habitants rejettent les deux tracés, le fret ferroviaire reste l’alternative.'}
+  ]},
+ {id:'reussite_locale',region:4,city:'Rochefort-Haut',actor:'Maires des Hautes-Terres & Entreprises locales',competence:'mixte',
+  title:'Une réussite locale à partager',
+  text:'La dorsale numérique et la liaison intercommunale des Hautes-Terres sont livrées plus tôt que prévu. Les entreprises veulent étendre le dispositif, un canton voisin réclame sa part et la mairie revendique le mérite.',
+  options:[
+   {label:'Achever en priorité les dessertes rurales oubliées',region:4,fx:{service:.75,calm:1.0,trust:.6},regDelta:[0,0,0,1.2,3.4,0],cost:.2,note:'Répond aux territoires périphériques ; les élus ruraux saluent le partage du succès.'},
+   {label:'Affecter les économies de chantier au désendettement public',region:4,fx:{confidence:.85,trust:.45},regDelta:[0,0,0,0,1.0,0],cost:-.25,note:'Signal de sérieux budgétaire apprécié par les créanciers ; déçoit les cantons en attente.'},
+   {label:'Financer la maintenance et l’accompagnement aux usages (horaires, formation)',region:4,fx:{skill:.65,service:.6,prod:.4},regDelta:[0,0,0,0,2.8,0],cost:.15,note:'Évite qu’un équipement neuf reste sous-utilisé faute de formation ou d’horaires adaptés.'},
+   {label:'Étendre immédiatement le programme à un second bassin',region:1,fx:{prod:.55,job:.3},regDelta:[0,2.6,0,0,1.2,0],cost:.35,note:'Démultiplie l’impact économique dans le Bassin du Nord mais sollicite la capacité de chantier.'},
+   {label:'Partager publiquement le succès avec le maire et évaluer l’usage réel',region:4,fx:{trust:.95,calm:.75},regDelta:[0,0,0,0,2.5,0],cost:0,note:'Renforce la confiance territoriale sans bataille de communication ; bilan d’usage publié dans 2 trimestres.'}
   ]}
 ]
 
