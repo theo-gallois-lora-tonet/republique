@@ -366,7 +366,7 @@ function brevalModal(){
   ${small('Bassin du Nord · FerroNord SA · Décision industrielle au '+date(b.resolveAt))}
   <p><b>1 450 emplois menacés</b> sur deux lignes à Bréval (aucun licenciement effectif à ce stade). ${promised?'<b>Vous avez pris une promesse publique sur ces emplois.</b>':'Vous n’avez pris aucune promesse préalable sur ce site.'}</p>
   ${!gov?note('Vous êtes hors gouvernement : vous pouvez faire pression, aller sur place et préparer une proposition alternative sans engager directement le Trésor.'):note('Toute aide budgétaire ou commande publique exige un texte voté au Parlement (« Trains du quotidien », « Contrats de reconversion » ou « Reconversion industrielle » — une clause emploi renforce le maintien des lignes).')}
-  ${b.stance!==null?note('Position déjà enregistrée ce cycle. Suivez l’évolution dans Pays → Régions → Bassin du Nord.'):[
+  ${b.stance!==null?note('Position déjà enregistrée ce cycle. Suivez l’évolution dans Atlas → Bassin du Nord.'):[
    ['Aller sur place à Bréval et exiger des garanties','Enregistre une promesse de protection des emplois ; renforce l’implantation dans le Nord (+3,2) ; la presse vous interrogera sur vos garanties.'],
    ['Défendre une commande ferroviaire pour FerroNord','Enregistre un engagement ferroviaire ; soutient la filière rail (à concrétiser via la loi « Trains du quotidien »).'],
    ['Proposer un contrat de reconversion industrielle','Enregistre un engagement de reconversion (+qualifications) ; à consolider par loi (« Contrats de reconversion » avec clause emploi).'],

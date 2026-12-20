@@ -187,10 +187,13 @@ function openElectionNight(s){
  },340)
 }
 
-// 3. VOTE À SUSPENSE (scrutin serré 48–53 voix, motion de censure ou révision constitutionnelle 67)
+// 3. VOTE À SUSPENSE (marge réelle serrée selon la règle active — jamais 53/26/21 !)
 function isSuspenseVote(v){
  if(!v)return false
- return (v.yes>=47&&v.yes<=54)||v.title?.startsWith('Motion')||v.need===67
+ if(typeof voteMath==='function')return voteMath(s,v).tight
+ const need=v.rule==='révision'?67:['confiance','censure'].includes(v.rule)?51:0
+ if(need)return Math.abs(v.yes-need)<=4
+ return Math.abs(v.yes-v.no)<=6||(v.yes+v.no+v.abstain<=55)
 }
 
 function runSuspenseReveal(){

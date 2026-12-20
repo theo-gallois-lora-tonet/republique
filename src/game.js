@@ -137,8 +137,39 @@ function create(settings={}){
  }
 
  log(s,'Ouverture de la session',ctx?ctx.title+' · '+ctx.desc:sc[1])
+ // Paysage politique élargi facultatif (+2 formations : Libertés publiques & Coopératives et métiers, sans inventer de sièges)
+ if(c.expandedLandscape&&typeof EXTRA_PARTIES_V6!=='undefined'){
+  for(const ep of EXTRA_PARTIES_V6){
+   if(!s.parties.some(q=>q.tag===ep.tag)){
+    const donor=by(s.parties.filter(q=>q.seats>=8&&q.id!==s.me),q=>q.seats)[0]
+    const transfer=donor&&!founder?4:0
+    if(donor&&transfer)donor.seats-=transfer
+    addPartyToState(s,{...ep,controller:'bot',seats:transfer,homeRegion:ep.tag==='LP'?0:1,localBoost:4})
+   }
+  }
+ }
+ // Défis facultatifs (La voix décisive · Cent jours · Du bassin à l'Assemblée)
+ if(c.challenge==='voix_decisive'){
+  s.leg=s.start+4
+  const pMe=s.parties[s.me]
+  if(pMe&&pMe.seats>15){
+   const diffS=pMe.seats-13;pMe.seats=13
+   const rx=s.parties.find(q=>q.id!==s.me&&q.seats>5);if(rx)rx.seats+=diffS
+  }
+  s.gov=null
+ }else if(c.challenge==='cent_jours'){
+  s.leg=s.start+1
+  if(!s.gov&&s.parties[s.me].seats>0){
+   const team=combinations(s,[s.me],[],s.me)[0]
+   if(team)install(s,counter(s,team))
+  }
+ }else if(c.challenge==='bassin_assemblee'){
+  s.leg=s.start+8
+  triggerBreval(s)
+ }
  s.origin=clone(s.m);s.initialSeats=s.parties[s.me].seats
  ensureV3(s)
+ if(typeof ensureV6==='function')ensureV6(s)
  open(s)
  checkMilestones(s)
  return s
@@ -146,6 +177,7 @@ function create(settings={}){
 
 function open(s){
  s.shock={};s.budget=null;s.motion=null;s.round=0;s.phase='action';s.locked=false
+ if(typeof ensureV6==='function'){ensureV6(s);s.v6.budgetTalk=null;s.v6.lastWithdrawnInSession=[]}
  for(const p of s.parties){p.ap=3;p.spent=0;p.checked=false;p.debated=false;p.censure=false;p.postedAgora=false}
  s.forecast=forecast(s);s.plan=s.forecast.deficit
  opinions(s);s.poll=ballot(s);s.poll.seats=dhondt(s.poll.votes)
@@ -157,22 +189,35 @@ function open(s){
  openPressQuarter(s)
  if(typeof tickV4Quarter==='function')tickV4Quarter(s)
  if(typeof tickV5Quarter==='function')tickV5Quarter(s)
+ if(typeof tickV6Quarter==='function')tickV6Quarter(s)
  prepare(s)
 }
 
 function finish(s){
+ s.feedback=null
  tickTerritories(s)
  const rec=settle(s)
  partyUpdate(s);updateClimate(s);opinions(s)
  const m=s.m,d=s.last.old
+ const inflDiff=m.inflation-d.inflation
+ const inflSentence=Math.abs(inflDiff)<0.05
+  ?'Inflation quasi stable · '+fmt(m.inflation)+'\u00a0% sur un an (variation inférieure à 0,1\u00a0pt).'
+  :(inflDiff<0?'Inflation en recul (les prix montent moins vite)':'Accélération des prix')+' · '+fmt(m.inflation)+'\u00a0% sur un an ('+signed(inflDiff)+'\u00a0pt).'
+ const uDiff=m.unemployment-d.unemployment
+ const uSentence=Math.abs(uDiff)<0.05
+  ?'Chômage quasi stable · '+fmt(m.unemployment)+'\u00a0% de la population active.'
+  :(uDiff<0?'Recul du chômage':'Hausse du chômage')+' · '+fmt(m.unemployment)+'\u00a0% ('+signed(uDiff)+'\u00a0pt).'
  s.summary=[
-  (m.inflation<d.inflation?'Ralentissement des prix':'Pression sur les prix')+' · '+fmt(m.inflation)+' % sur un an ('+signed(m.inflation-d.inflation)+' pt).',
-  (m.unemployment<d.unemployment?'Reprise des embauches':'Marché du travail')+' · '+fmt(m.unemployment)+' % de chômage.',
-  (rec.deficit>=0?'Déficit':'Excédent')+' de '+fmt(Math.abs(rec.deficit),2)+' Md C. Dette à '+fmt(debtPct(m))+' % du PIB.',
+  inflSentence,
+  uSentence,
+  (rec.deficit>=0?'Déficit':'Excédent')+' de '+fmt(Math.abs(rec.deficit),2)+'\u00a0Md\u00a0C. Dette à '+fmt(debtPct(m))+'\u00a0% du PIB.',
   ...rec.notes.slice(0,2)
  ]
+ // Ne jamais masquer un texte retiré dans le bilan du trimestre !
+ const wdThisT=(s.v6?.withdrawnBills||[]).filter(w=>w.t===s.t)
+ for(const w of wdThisT)s.summary.push('Texte retiré : '+w.title+' ('+w.reason+').')
  const important=s.votes.find(v=>v.t===s.t&&v.pass&&!v.title.startsWith('Budget'))
- if(important&&s.summary.length<5)s.summary.push(important.title+' · adopté avec '+important.yes+' voix.')
+ if(important)s.summary.push(important.title+' · adopté avec '+important.yes+' voix.')
  log(s,'Bilan du '+date(s.t),s.summary.slice(0,3).join(' '),'pays')
  if(s.t+1===s.pres)presidential(s)
  else afterPresident(s)
@@ -220,7 +265,7 @@ function consultCommand(s,type,d){
   invest(s,o)
   if(s.phase==='action'){
    if(s.learn)s.learn=3
-   if(s.gov)setFeedback(s,'Gouvernement investi','Immédiat : majorité constituée ('+seats(s,allies(s.gov))+' voix) avec '+allies(s.gov).map(j=>tag(s,j)).join(', ')+'.','En attente : les trois engagements du pacte devront être votés avant leurs échéances.','Gouvernement → Coalition')
+   if(s.gov)setFeedback(s,'Gouvernement investi','Immédiat : majorité constituée ('+seats(s,allies(s.gov))+' voix) avec '+allies(s.gov).map(j=>tag(s,j)).join(', ')+'.','En attente : les trois engagements du pacte devront être votés avant leurs échéances.','Pouvoir → Gouvernement & Budget')
   }
  }else if(type==='oppose'){
   if(s.rival&&endorsement(s,s.rival).ok)invest(s,s.rival)
@@ -233,7 +278,7 @@ function consultCommand(s,type,d){
    s.phase='action'
   }
   s.learn=0
-  setFeedback(s,'Choix de l’opposition','Immédiat : vous siègez dans l’opposition. Vous pouvez déposer des alternatives, critiquer les votes et préparer une censure constructive.','En attente : aucun budget ne relève de votre signature, mais vos votes pèsent en séance.','Parlement & Mon parti')
+  setFeedback(s,'Choix de l’opposition','Immédiat : vous siégez dans l’opposition. Vous pouvez déposer des alternatives, critiquer les votes et préparer une censure constructive.','En attente : aucun budget ne relève de votre signature, mais vos votes pèsent en séance.','Pouvoir → Hémicycle & Votes')
  }else if(type==='delay'){
   s.phase='action';s.learn=0
   log(s,'Consultations suspendues','Les affaires courantes restent en place.','accord')
@@ -253,11 +298,13 @@ function attemptFoundationCmd(s,d){
   spend(s,s.me,1,Math.min(.5,cur.money))
   s.foundationPrep.attempts++
   log(s,'Fondation refusée · '+d.name,'Le projet n’a pas réuni les conditions nécessaires : '+ev.reasons[0],'parti')
-  setFeedback(s,'Échec de la fondation','Immédiat : tentative rejetée ('+ev.reasons.length+' condition(s) manquante(s) : '+ev.reasons[0]+').','Pour retenter : '+ev.actionsToRetry[0],'Mon parti → Direction → Fonder un parti')
+  setFeedback(s,'Échec de la fondation','Immédiat : tentative rejetée ('+ev.reasons.length+' condition(s) manquante(s) : '+ev.reasons[0]+').','Pour retenter : '+ev.actionsToRetry[0],'Carrière → Mon parti & Programme')
   return
  }
  spend(s,s.me,1,ev.neededFunds)
  const oldId=s.me,oldParty=s.parties[oldId],followed=ev.followSeats
+ const splitMoney=round(Math.min(oldParty.money,Math.max(Math.min(oldParty.money,1.2),Math.min(oldParty.money*.45,2.4+followed*.15))))
+ oldParty.money=round(Math.max(0,oldParty.money-splitMoney))
  oldParty.seats-=followed
  oldParty.controller='bot'
  oldParty.coh=limit(oldParty.coh-8,15,96)
@@ -269,13 +316,13 @@ function attemptFoundationCmd(s,d){
  const np=addPartyToState(s,{
   name:d.name.trim(),tag:d.tag.trim().toUpperCase(),color:d.color,leader:d.leader.trim(),
   goals:d.goals,x:d.x,homeRegion:d.homeRegion,seats:followed,
-  controller:'human',ap:Math.max(0,oldParty.ap),money:round(2.4+followed*.15),
+  controller:'human',ap:Math.max(0,oldParty.ap),money:splitMoney,
   org:limit(18+Math.round(ev.supporters/180),16,45),supporters:ev.supporters,localBoost:Math.max(5,ev.localSupport)
  })
  s.me=np.id
  s.foundationPrep={local:0,supporters:0,attempts:0}
- log(s,'Fondation de '+np.name+' ('+np.tag+')',np.leader+' lance un nouveau mouvement ancré en '+REGION_DATA[d.homeRegion].name+' avec '+followed+' député(s) rallié(s). '+oldParty.name+' conserve '+oldParty.seats+' siège(s) et poursuit son activité.','parti')
- setFeedback(s,'Nouveau mouvement fondé : '+np.name,'Immédiat : vous dirigez '+np.tag+' ('+followed+' siège(s)). '+oldParty.name+' reste actif avec '+oldParty.seats+' siège(s) et conserve ses lois et engagements passés.',followed===0?'À 0 siège, recrutez, répondez à la presse et menez campagne pour franchir le seuil de 4 % aux législatives.':'Vous pouvez siéger, négocier et bâtir votre propre programme.','Mon parti → Direction')
+ log(s,'Fondation de '+np.name+' ('+np.tag+')',np.leader+' lance un nouveau mouvement ancré en '+REGION_DATA[d.homeRegion].name+' avec '+followed+' député(s) rallié(s) et '+fmt(np.money,2)+'\u00a0M\u00a0C transférés (sans doublon). '+oldParty.name+' conserve '+oldParty.seats+' siège(s), '+fmt(oldParty.money,2)+'\u00a0M\u00a0C et poursuit son activité.','parti')
+ setFeedback(s,'Nouveau mouvement fondé : '+np.name,'Immédiat : vous dirigez '+np.tag+' ('+followed+' siège(s), '+fmt(np.money,2)+'\u00a0M\u00a0C). '+oldParty.name+' conserve '+oldParty.seats+' siège(s) et ses engagements passés.',followed===0?'À 0 siège, recrutez, répondez à la presse et menez campagne pour franchir le seuil de 4 % aux législatives.':'Vous pouvez siéger, négocier et bâtir votre propre programme.','Carrière → Mon parti & Programme')
 }
 
 function actions(s,type,d){
@@ -292,13 +339,13 @@ function actions(s,type,d){
  }else if(type==='bill'){
   const b=draft(d.id,i,{...params(d),repeal:!!d.repeal})
   fileBill(s,b)
-  setFeedback(s,'Texte déposé : '+billTitle(b),'Immédiat : 1 PA consommé, texte inscrit en file parlementaire (aucun crédit engagé avant le vote).','En attente : vote en séance '+(policies[b.id].lag>1?'après 1 trimestre de préparation (éligible au '+date(s.t+1)+')':'à la clôture de ce trimestre')+'.','Parlement → Ordre du jour')
+  setFeedback(s,'Texte déposé : '+billTitle(b),'Immédiat : 1 PA consommé, texte inscrit en file parlementaire (aucun crédit engagé avant le vote).','En attente : vote en séance '+(policies[b.id].lag>1?'après 1 trimestre de préparation (éligible au '+date(s.t+1)+')':'à la clôture de ce trimestre')+'.','Pouvoir → Lois & Mesures')
   if(s.learn)s.learn=6
  }else if(type==='withdrawBill'){
   check(s.queue.some(b=>b.actor===i&&b.id===d));s.queue=s.queue.filter(b=>b.actor!==i||b.id!==d)
  }else if(type==='campaign')campaign(s,i,d)
  else if(type==='recruit')recruit(s,i,d)
- else if(type==='petition')petition(s,i,d)
+ else if(type==='petition')petitionV6Cmd(s,d)
  else if(type==='rally')gather(s,i)
  else if(type==='inspect')inspect(s,i)
  else if(type==='mediate')mediate(s,i,d)
@@ -322,6 +369,11 @@ function actions(s,type,d){
  else if(type==='shadowCabinet')shadowCabinetCmd(s)
  else if(type==='counterBudget')counterBudgetCmd(s,d)
  else if(type==='inquiry')inquiryCmd(s)
+ else if(type==='budgetStrategy')budgetStrategyCmd(s,d)
+ else if(type==='withdrawnAct')withdrawnBillActionCmd(s,d)
+ else if(type==='neighborInfluence')neighborInfluenceCmd(s,d)
+ else if(type==='primeChoice')primeChoiceCmd(s,d)
+ else if(type==='hundredStep')hundredDaysStepCmd(s,d)
  else if(type==='breval')brevalAction(s,d)
  else if(type==='localChoice')resolveLocalChoice(s,d)
  else if(type==='prepFound'){
@@ -331,7 +383,7 @@ function actions(s,type,d){
   s.foundationPrep.supporters=(s.foundationPrep.supporters||0)+650
   p.local[d]+=2.2
   log(s,'Comité de fondation · '+REGION_DATA[d].name,p.leader+' rassemble des soutiens locaux en vue d’un nouveau mouvement.','parti')
-  setFeedback(s,'Comité de soutien renforcé','Immédiat : +650 adhérents et +2,5 soutiens locaux en '+REGION_DATA[d].name+' (0,5 M C).','En attente : vérifiez l’état de faisabilité avant de lancer officiellement la fondation.','Mon parti → Direction → Fonder un parti')
+  setFeedback(s,'Comité de soutien renforcé','Immédiat : +650 adhérents et +2,5 soutiens locaux en '+REGION_DATA[d].name+' (0,5 M C).','En attente : vérifiez l’état de faisabilité avant de lancer officiellement la fondation.','Carrière → Mon parti & Programme')
  }else if(type==='foundParty')attemptFoundationCmd(s,d)
  else if(type==='debate'){
   check(!p.debated&&int(d,0,2));spend(s,i,1,.8);p.debated=true
@@ -342,7 +394,7 @@ function actions(s,type,d){
   check(!p.promises.length&&Array.isArray(d)&&d.length===3&&unique(d)&&d.every(id=>typeof id==='string'&&Object.hasOwn(policies,id)),'Trois engagements distincts requis.')
   spend(s,i,1);p.promises=d.map(id=>({id,done:false}));p.drive+=3
   log(s,'Programme de '+p.tag,d.map(id=>policies[id].title).join(' · '),'parti')
-  setFeedback(s,'Programme électoral publié','Immédiat : vos 3 engagements sont publics (+3 de dynamique).','En attente : chaque promesse tenue avant les législatives renforce votre crédibilité (+3) ; un manquement la réduit (−3).','Mon parti → Campagne')
+  setFeedback(s,'Programme électoral publié','Immédiat : vos 3 engagements sont publics (+3 de dynamique).','En attente : chaque promesse tenue avant les législatives renforce votre crédibilité (+3) ; un manquement la réduit (−3).','Carrière → Engagements')
  }else if(type==='congress'){
   check(d.length===5&&d.every(x=>int(x,-3,3))&&!same(d,p.x),'Aucun changement de position.')
   spend(s,i,1)
@@ -350,7 +402,7 @@ function actions(s,type,d){
   p.cred=limit(p.cred-4*shift);p.rupture+=shift;p.x=[...d];p.orientation=inferOrientation(d)
   if(p.image)p.image=p.image.map((v,k)=>round(v*.4+d[k]*.6))
   log(s,'Congrès de '+p.tag,'Nouvelle ligne ('+p.orientation+'). Crédibilité '+signed(-4*shift)+' points.','parti')
-  setFeedback(s,'Congrès terminé','Immédiat : nouvelle orientation « '+p.orientation+' », image perçue réalignée, crédibilité '+signed(-4*shift)+' pts.','En attente : vos partenaires et électeurs ajustent progressivement leur lecture de votre parti.','Mon parti → Direction')
+  setFeedback(s,'Congrès terminé','Immédiat : nouvelle orientation « '+p.orientation+' », image perçue réalignée, crédibilité '+signed(-4*shift)+' pts.','En attente : vos partenaires et électeurs ajustent progressivement leur lecture de votre parti.','Carrière → Mon parti & Programme')
  }else if(type==='budget'){
   check(g&&g.pm===i&&int(d,0,2)&&(s.provisional||s.budgetYear<Math.floor(s.t/4)),'Le chef du gouvernement propose le budget à l’ouverture de l’exercice.')
   s.budget={kind:'budget',frame:d,actor:i}
@@ -370,6 +422,7 @@ function actions(s,type,d){
   spend(s,i,1);(b.deal??=[]).push(d.i);memory(s,d.i,i,2,'Soutien ponctuel')
   log(s,'Accord de vote',tag(s,d.i)+' soutient '+billTitle(b)+' dans sa rédaction actuelle.','accord')
  }else if(type==='end'){
+  s.feedback=null
   if(!s.gov)s.provisional=true
   closeCrisis(s);bots(s);agenda(s)
  }else check(false)
@@ -380,6 +433,7 @@ function execute(s,c){
  const {type,data:d}=c
  if(type==='skip'&&s.learn)s.learn=0
  else if(type==='toggleAdvisor'){ensureV3(s);s.profile.advisorOn=!s.profile.advisorOn}
+ else if(type==='withdrawnAct'&&(s.phase==='résultat'||stagePhase(s.phase)))withdrawnBillActionCmd(s,d)
  else if(type==='updateProgram'&&stagePhase(s.phase))updateProgramCmd(s,d)
  else if(type==='ruptureAct'&&stagePhase(s.phase))ruptureActCmd(s,d)
  else if(type==='scandalAct'&&stagePhase(s.phase))scandalActCmd(s,d)
@@ -391,10 +445,10 @@ function execute(s,c){
  else if(s.phase==='action')actions(s,type,d)
  else if(s.phase==='vote'&&type==='amend')proposeAmendment(s,d)
  else if(s.phase==='vote'&&type==='cast')cast(s,d)
- else if(s.phase==='résultat'&&type==='next')advanceVote(s)
+ else if(s.phase==='résultat'&&type==='next'){s.feedback=null;advanceVote(s)}
  else if(s.phase==='signature'&&type==='sign'){
   check(int(d,0,2)&&s.president===s.me)
-  const b=s.agenda[0];s.after='next'
+  const b=s.agenda[0];s.after='next';s.feedback=null
   if(d===1){check(!b.read);b.read=true;s.after='vote'}
   else if(court(s,b))log(s,'Censure de la Cour',court(s,b),'vote')
   else{enact(s,b);if(d===2)log(s,'Décision de la Cour','Compétence, procédure et garanties conformes.','vote')}
@@ -402,9 +456,10 @@ function execute(s,c){
  }else if(s.phase==='duel'&&type==='signal'){
   const a=s.race;check(d===-1||a.duo.includes(d)&&!a.duo.includes(s.me))
   if(!a.duo.includes(s.me))a.signals[s.me]=d
+  s.feedback=null
   a.final=ballot(s,'pres',a.duo,a.signals);electPresident(s,by(a.duo,j=>a.final.votes[j])[0])
- }else if(s.phase==='présidence'&&type==='next')afterPresident(s)
- else if(['rapport','bilan'].includes(s.phase)&&type==='next'){s.learn=0;nextQuarter(s)}
+ }else if(s.phase==='présidence'&&type==='next'){s.feedback=null;afterPresident(s)}
+ else if(['rapport','bilan'].includes(s.phase)&&type==='next'){s.learn=0;s.feedback=null;nextQuarter(s)}
  else check(false,'Cette procédure est fermée.')
  s.revision++;s.commands.push(c)
  checkMilestones(s)
@@ -464,6 +519,7 @@ function migrateV1(v1,rawV1){
  s.press=initPress()
  openPressQuarter(s)
  ensureV3(s)
+ if(typeof ensureV6==='function')ensureV6(s)
  checkMilestones(s)
  invariant(s)
  return s
@@ -491,5 +547,6 @@ function unpack(data){
  }
  for(const c of x.commands){execute(s,c);invariant(s)}
  ensureV3(s)
+ if(typeof ensureV6==='function')ensureV6(s)
  return s
 }

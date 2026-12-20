@@ -351,7 +351,7 @@ function figureAction(s,payload){
  check(['consult','rallySupport','pressBrief'].includes(kind),'Action relationnelle invalide.')
  spend(s,s.me,1)
  st.lastAct=s.t
- let delta=0,msg='',pending='',where='Mon parti → Personnalités'
+ let delta=0,msg='',pending='',where='Pouvoir → Personnalités'
  if(kind==='consult'){
   delta=6+Math.round((closeness({x:p.x},{x:spec.axisPref})-50)/18)
   delta=limit(delta,2,10)
@@ -368,7 +368,7 @@ function figureAction(s,payload){
    p.local[spec.region]+=2.4
    msg='Immédiat : soutien de terrain de '+spec.name+' en '+REGION_DATA[spec.region].name+' (+2,4 implantation).'
    pending='À suivre : vos intentions régionales progressent dans ce territoire.'
-   where='Pays → Atlas d’Astrée'
+   where='Atlas'
   }else if(spec.circle==='social'){
    s.shock.calm=(s.shock.calm||0)+(spec.id==='fig_syndicat'?1.6:.8)
    if(spec.id==='fig_patronat')s.m.confidence=limit(s.m.confidence+1.6)
@@ -415,7 +415,7 @@ function updateProgramCmd(s,payload){
   check(pillars.length===3&&unique(pillars)&&pillars.every(id=>Object.hasOwn(policies,id)),'Choisissez trois mesures phares distinctes.')
   s.profile.pillars=pillars.slice()
  }
- setFeedback(s,'Atelier du programme mis à jour','Immédiat : votre cap (« '+s.profile.slogan+' ») et vos 3 piliers sont actualisés (0 PA).','À suivre : ce cap guide vos conférences de presse et votre carte de bilan.','Mon parti → Programme')
+ setFeedback(s,'Atelier du programme mis à jour','Immédiat : votre cap (« '+s.profile.slogan+' ») et vos 3 piliers sont actualisés (0 PA).','À suivre : ce cap guide vos prises de parole et votre bilan.','Carrière → Mon parti & Programme')
 }
 
 // Studio Médias proactif : Conférence de presse, Grand entretien, Tribune, Discours terrain (ton + fond + revue de presse à chaud)
@@ -498,7 +498,7 @@ function pressStudioCmd(s,payload){
  ]
  s.press.lastReview={t:s.t,format:fmtSpec.label,tone:tone.label,theme:theme.label,quote,credGain,popGain,wear:wear>=2,items:review}
  log(s,fmtSpec.label+' · '+me.tag,quote+(wear>=2?' (Usure thématique constatée.)':''),'parti')
- setFeedback(s,fmtSpec.label+' ('+tone.label+')','Immédiat : crédibilité '+signed(credGain)+', popularité '+signed(popGain)+(formatId==='terrain'?', ancrage '+REGION_DATA[reg].short+' +2,4':'')+'.','À suivre : consultez la revue de presse à chaud et les réactions des partis sur L’Agora.','Médias → Studio Médias & L’Agora')
+ setFeedback(s,fmtSpec.label+' ('+tone.label+')','Immédiat : crédibilité '+signed(credGain)+', popularité '+signed(popGain)+(formatId==='terrain'?', ancrage '+REGION_DATA[reg].short+' +2,4':'')+'.','À suivre : consultez la revue de presse et les réactions dans Médias.','Médias')
 }
 
 // La Une du Courrier d'Astrée — synthèse éditoriale du trimestre avec vignette SVG thématique
@@ -546,7 +546,7 @@ function advisorAdvice(s){
   return {step:'Consultations (51 voix)',text:'Il vous manque '+(51-p.seats)+' voix. Examinez les partenaires à haute confiance (jauge verte) ou choisissez l’opposition pour préparer l’alternance.'}
  }
  if(s.gov?.pm===s.me&&(s.provisional||s.budgetYear<Math.floor(s.t/4))&&!s.budget){
-  return {step:'Action obligatoire · Budget',text:'En tant que Premier ministre, arbitrez l’orientation budgétaire annuelle dans Gouvernement → Budget avant de clore le trimestre.'}
+  return {step:'Action obligatoire · Budget',text:'En tant que Premier ministre, arbitrez le projet de budget annuel dans Pouvoir → Gouvernement & Budget avant de clore le trimestre.'}
  }
  if(s.terr?.breval?.stage>=1&&!s.terr.breval.resolved&&s.terr.breval.stance===null){
   return {step:'Dossier sensible · Bréval',text:'FerroNord menace 1 450 emplois. Prenez position (1 PA) puis, si vous voulez sécuriser les lignes, appuyez une loi rail ou reconversion avec clause emploi.'}

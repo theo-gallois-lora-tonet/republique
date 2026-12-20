@@ -76,7 +76,7 @@ function respond(s,i,n){
  if(e.region>=0&&s.terr)addRegionHistory(s,e.region,tag(s,i)+' · '+answer[0]+(c.advocacy?' (proposition publique)':'')+'.')
  log(s,tag(s,i)+' · '+e.title,(c.advocacy?'Proposition publique · ':'')+answer[0],'société')
  if(i===s.me){
-  setFeedback(s,e.title,'Immédiat : choix « '+answer[0]+' » enregistré'+(c.advocacy?' (influence de pression publique hors gouvernement)':'')+'.',e.next?'En attente : une suite du dossier reviendra dans '+e.delay+' trimestre(s).':'En attente : les effets macroéconomiques s’appliquent à la clôture du trimestre.','Journal → Le Courrier d’Astrée')
+  setFeedback(s,e.title,'Immédiat : choix « '+answer[0]+' » enregistré'+(c.advocacy?' (influence de pression publique hors gouvernement)':'')+'.',e.next?'En attente : une suite du dossier reviendra dans '+e.delay+' trimestre(s).':'En attente : les effets macroéconomiques s’appliquent à la clôture du trimestre.','Médias → Ce qui a été publié')
  }
 }
 function closeCrisis(s){

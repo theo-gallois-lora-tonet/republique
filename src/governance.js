@@ -33,9 +33,18 @@ const TREATIES_V5=[
 
 function buildMinisters(s){
  const g=s.gov
- const members=g?g.members:[s.me]
+ const members=g&&g.members?.length?g.members:[s.me]
+ // Respecter les titulaires réels des 5 portefeuilles de coalition + répartir les 2 supplémentaires sur les partenaires membres
+ const slotParty=idx=>{
+  if(g&&Array.isArray(g.jobs)&&g.jobs.length>=5){
+   const map=[g.jobs[1],g.jobs[2],g.jobs[2],g.jobs[3],g.jobs[4],members[Math.min(1,members.length-1)],members[Math.min(2,members.length-1)]]
+   const pId=map[idx]
+   if(members.includes(pId))return pId
+  }
+  return members[idx%members.length]??s.me
+ }
  return MINISTRIES_V5.map((m,idx)=>{
-  const partyId=members[idx%members.length]??s.me
+  const partyId=slotParty(idx)
   const p=s.parties[partyId]||s.parties[s.me]
   const pickIdx=(partyId+idx)%m.names.length
   const trustToPm=g&&partyId!==g.pm?(p.trust[g.pm]??60):82
@@ -74,7 +83,11 @@ function ensureV5(s){
  if(!s)return s
  if(!s.v5)s.v5=initV5(s)
  if(!s.v5.ministers||s.v5.ministers.length!==7)s.v5.ministers=buildMinisters(s)
- if(s.gov&&s.gov.members?.length&&s.v5.ministers.some(m=>!s.gov.members.includes(m.partyId)))syncCabinetMinisters(s,true)
+ const govSig=s.gov?(s.gov.pm+':'+s.gov.members.join(',')+':'+(s.gov.jobs||[]).join(',')):''
+ if(s.gov&&(s.v5.ministerGovSig!==govSig||s.v5.ministers.some(m=>!s.gov.members.includes(m.partyId)))){
+  syncCabinetMinisters(s,true)
+  s.v5.ministerGovSig=govSig
+ }
  if(!s.v5.plfEnvelopes||s.v5.plfEnvelopes.length!==7)s.v5.plfEnvelopes=MINISTRIES_V5.map(()=>0)
  if(!s.v5.socialGroups)s.v5.socialGroups=initV5(s).socialGroups
  if(!s.v5.treaties)s.v5.treaties=initV5(s).treaties
@@ -86,15 +99,14 @@ function ensureV5(s){
 function syncCabinetMinisters(s,skipEnsure=false){
  if(!skipEnsure)ensureV5(s)
  if(!s.gov||!s.gov.members?.length)return
- const members=s.gov.members
+ const rebuilt=buildMinisters(s)
  s.v5.ministers.forEach((m,idx)=>{
-  if(!members.includes(m.partyId)){
-   const nextP=members[idx%members.length]??s.gov.pm
-   const spec=MINISTRIES_V5[idx]
-   m.partyId=nextP
-   m.holder=spec.names[(nextP+idx)%spec.names.length]
-   m.portrait=spec.portraits[(nextP+idx)%spec.portraits.length]
-   m.loyalty=Math.round(limit(s.parties[nextP]?.trust?.[s.gov.pm]??68,38,90))
+  const target=rebuilt[idx]
+  if(!s.gov.members.includes(m.partyId)||(s.gov.members.length>1&&s.v5.ministers.every(x=>x.partyId===s.gov.pm))){
+   m.partyId=target.partyId
+   m.holder=target.holder
+   m.portrait=target.portrait
+   m.loyalty=target.loyalty
   }
  })
 }
@@ -135,10 +147,12 @@ function tickV5Quarter(s){
   else if(avgComp<54)s.shock.service=(s.shock.service||0)-.35
  }
 
- // 2. Effets réels des 7 enveloppes PLF sur le taux directeur et les indicateurs
- const plfNet=sum(s.v5.plfEnvelopes) // -7..+7
- if(plfNet>2){s.shock.service=(s.shock.service||0)+.4;s.m.rate=round(limit(s.m.rate+.06,1,8.5))}
- else if(plfNet<-2){s.shock.service=(s.shock.service||0)-.45;s.m.confidence=limit(s.m.confidence+1.2);s.m.rate=round(limit(s.m.rate-.06,1,8.5))}
+ // 2. Effets réels des 7 enveloppes PLF ADOPTÉES (jamais celles d'un brouillon rejeté ou provisoire !)
+ if(!s.provisional&&s.v6?.enactedEnvelopes){
+  const plfNet=sum(s.v6.enactedEnvelopes) // -7..+7
+  if(plfNet>2){s.shock.service=(s.shock.service||0)+.4;s.m.rate=round(limit(s.m.rate+.06,1,8.5))}
+  else if(plfNet<-2){s.shock.service=(s.shock.service||0)-.45;s.m.confidence=limit(s.m.confidence+1.2);s.m.rate=round(limit(s.m.rate-.06,1,8.5))}
+ }
 
  // 3. Traités bilatéraux actifs (effets réels chaque trimestre)
  for(const tr of TREATIES_V5){
@@ -235,23 +249,36 @@ function plfAdjustCmd(s,payload){
  setFeedback(s,'Enveloppe PLF ajustée · '+MINISTRIES_V5[idx].name,'Immédiat : arbitrage '+(val>0?'Priorité (+1)':val<0?'Économies (−1)':'Équilibre (0)')+' enregistré (0\u00a0PA).','À suivre : orientation globale du PLF = '+frames[frame]+'.','Pouvoir → Gouvernement & Budget')
 }
 
-function concertCmd(s,groupId){
- ensureV5(s)
+function concertCmd(s,payload){
+ ensureV5(s);if(typeof ensureV6==='function')ensureV6(s)
+ const groupId=typeof payload==='string'?payload:payload?.groupId
+ const choiceId=typeof payload==='string'?null:payload?.choiceId
  const spec=SOCIAL_GROUPS_V5.find(x=>x.id===groupId),st=s.v5.socialGroups[groupId]
  check(spec&&st,'Corps intermédiaire introuvable.')
- check((st.lastAct??-10)<s.t,'Concertation déjà menée avec '+spec.name+' ce trimestre.')
+ check((st.lastAct??-10)<s.t,'Entretien déjà mené avec '+spec.name+' ce trimestre.')
+ const neg=typeof SOCIAL_NEGOTIATIONS_V6!=='undefined'?SOCIAL_NEGOTIATIONS_V6[groupId]:null
+ const opt=neg?(neg.options.find(o=>o.id===choiceId)||neg.options[0]):null
  spend(s,s.me,1)
  st.lastAct=s.t
- st.mood=Math.round(limit(st.mood+16,12,96))
- st.strike=false
- s.shock.calm=(s.shock.calm||0)+1.6
- s.parties[s.me].cred=limit(s.parties[s.me].cred+1.5)
- log(s,'Concertation · '+spec.name,'Table ronde avec '+spec.leader+' : climat social apaisé (humeur '+st.mood+'/100).','société')
- setFeedback(s,'Concertation · '+spec.name,'Immédiat : humeur +16 ('+st.mood+'/100), tension apaisée, crédibilité +1,5.','À suivre : réduit fortement le risque de mobilisation sectorielle.','Pouvoir → Coulisses')
+ const moodDelta=opt?opt.mood:14
+ st.mood=Math.round(limit(st.mood+moodDelta,12,96))
+ if(st.mood>=46)st.strike=false
+ s.shock.calm=(s.shock.calm||0)+(opt?.calm??1.2)
+ if(opt?.conf)s.m.confidence=limit(s.m.confidence+opt.conf)
+ if(opt?.service)s.shock.service=(s.shock.service||0)+opt.service
+ s.parties[s.me].cred=limit(s.parties[s.me].cred+(opt?.cred??1.2))
+ if(opt?.commitment&&typeof recordCommitment==='function'){
+  recordCommitment(s,{id:'soc_'+groupId+'_'+s.t,source:'social',kind:'moyen',dueT:s.t+3,label:opt.commitment,quote:spec.leader+' ('+spec.name+') : '+neg.demand,status:'En application'})
+ }
+ const summary=opt?opt.label+' ('+spec.leader+') · climat social : '+st.mood+'/100.':'Table ronde avec '+spec.leader+' : climat apaisé ('+st.mood+'/100).'
+ log(s,'Dialogue social · '+spec.name,summary,'société')
+ setFeedback(s,'Entretien · '+spec.name,'Immédiat : '+summary,'À suivre : '+(opt?.commitment?'engagement inscrit dans votre registre (Carrière → Engagements).':'échange documenté sans engagement budgétaire.'),'Pouvoir → Coulisses')
 }
 
 function treatyCmd(s,payload){
- ensureV5(s)
+ ensureV5(s);if(typeof ensureV6==='function')ensureV6(s)
+ const cap=typeof roleCapability==='function'?roleCapability(s,'treaty'):{ok:!!(s.gov&&s.gov.pm===s.me),why:'Seul le chef du gouvernement peut ratifier ou suspendre un traité au nom d’Astrée.'}
+ check(cap.ok,cap.why)
  const {treatyId,action}=payload||{}
  const spec=TREATIES_V5.find(x=>x.id===treatyId),st=s.v5.treaties[treatyId]
  check(spec&&st&&['sign','suspend'].includes(action),'Traité bilatéral invalide.')

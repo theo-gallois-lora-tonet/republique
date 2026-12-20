@@ -11,7 +11,7 @@ function campaign(s,i,j){
  p.local[j]+=10/(1+p.local[j]/10);p.drive+=1.3/(1+Math.max(0,p.drive)/5)
  p.org=limit((p.org||20)+1.6,8,85)
  log(s,'Réunion de '+p.tag,REGION_DATA[j].name+' · campagne de terrain à 1,8 M C.','parti')
- if(i===s.me)setFeedback(s,'Réunion en '+REGION_DATA[j].name,'Immédiat : implantation locale renforcée (1,8 M C dépensés sur le plafond de 6 M C).','En attente : la progression locale se reflète au prochain sondage régional et dans la dynamique de campagne.','Pays → Régions → '+REGION_DATA[j].name)
+ if(i===s.me)setFeedback(s,'Réunion en '+REGION_DATA[j].name,'Immédiat : implantation locale renforcée (1,8 M C dépensés sur le plafond de 6 M C).','En attente : la progression locale se reflète au prochain sondage régional et dans la dynamique de campagne.','Atlas → '+REGION_DATA[j].name)
 }
 function recruit(s,i,j){
  check(REGION_IDS.includes(j),'Région inconnue.');const p=s.parties[i]
@@ -22,7 +22,7 @@ function recruit(s,i,j){
  p.drive+=1.4/(1+Math.max(0,p.drive)/5)
  if(s.terr?.regions?.[j])s.terr.regions[j].anchor=(s.terr.regions[j].anchor||0)+1.2
  log(s,'Antenne locale · '+p.tag,REGION_DATA[j].name+' · recrutement d’adhérents et structuration locale (0,6 M C).','parti')
- if(i===s.me)setFeedback(s,'Recrutement en '+REGION_DATA[j].name,'Immédiat : +550 adhérents, ancrage local renforcé (0,6 M C).','En attente : votre socle organisationnel progresse vers le seuil national de 4 % sans inventer de députés.','Mon parti → Direction & Campagne')
+ if(i===s.me)setFeedback(s,'Recrutement en '+REGION_DATA[j].name,'Immédiat : +550 adhérents, ancrage local renforcé (0,6 M C).','En attente : votre socle organisationnel progresse vers le seuil national de 4 % sans inventer de députés.','Carrière → Campagne')
 }
 function petition(s,i,regionId){
  check(REGION_IDS.includes(regionId),'Région inconnue.');const p=s.parties[i]
@@ -32,7 +32,7 @@ function petition(s,i,regionId){
  p.local[regionId]+=2.1/(1+p.local[regionId]/12)
  p.drive+=1.6/(1+Math.max(0,p.drive)/5)
  log(s,'Campagne citoyenne · '+p.tag,REGION_DATA[regionId].name+' · pétition publique et interpellation des élus.','parti')
- if(i===s.me)setFeedback(s,'Pétition publique lancée','Immédiat : visibilité et popularité en hausse dans '+REGION_DATA[regionId].name+' (1 PA, 0 M C).','En attente : renforce votre dynamique électorale hors Assemblée.','Mon parti → Sondages')
+ if(i===s.me)setFeedback(s,'Pétition publique lancée','Immédiat : visibilité et popularité en hausse dans '+REGION_DATA[regionId].name+' (1 PA, 0 M C).','En attente : renforce votre dynamique électorale hors Assemblée.','Carrière → Campagne')
 }
 function gather(s,i){
  spend(s,i,1);const p=s.parties[i]
@@ -44,7 +44,7 @@ function mediate(s,i,j){
  memory(s,j,i,gain,'Médiation')
  memory(s,i,j,3,'Médiation')
  log(s,'Médiation',tag(s,i)+' et '+tag(s,j)+' rouvrent le dialogue (+'+gain+' pts de confiance).','accord')
- if(i===s.me)setFeedback(s,'Médiation avec '+s.parties[j].name,'Immédiat : leur confiance envers vous progresse de +'+gain+' pts (désormais '+Math.round(s.parties[j].trust[i])+'/100).','En attente : facilite les négociations de textes ou de coalition, sans garantir un soutien automatique.','Mon parti → Relations')
+ if(i===s.me)setFeedback(s,'Médiation avec '+s.parties[j].name,'Immédiat : leur confiance envers vous progresse de +'+gain+' pts (désormais '+Math.round(s.parties[j].trust[i])+'/100).','En attente : facilite les négociations de textes ou de coalition, sans garantir un soutien automatique.','Pouvoir → Personnalités')
 }
 function prepare(s){
  for(const p of s.parties){

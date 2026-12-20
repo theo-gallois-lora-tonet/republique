@@ -82,6 +82,13 @@ function storyStart(s,e){
 function storyResponse(s,c,i){
  const id=c.id,g=s.gov
  if(/\d$/.test(id))s.track[id.slice(0,-1)]?.push(c.answer)
+ // Synchroniser forge1 -> s.terr.breval pour éviter deux cartes ouvertes en double !
+ if(id==='forge1'&&s.terr?.breval&&s.terr.breval.stance===null){
+  s.terr.breval.stance=c.answer===0?2:0
+  s.terr.breval.promisedProtection=true
+  if(s.terr.breval.stage===1)s.terr.breval.stage=2
+  s.terr.breval.timeline.push({t:s.t,text:s.parties[i].tag+' répond au dossier « Les fours de Bréval » ('+(c.answer===0?'recherche de repreneur':'réunion avec les syndicats')+').'})
+ }
  if(id==='forge2'&&c.answer===0&&s.terr?.breval)s.terr.breval.railCommitted=true
  if(id==='forge2'&&c.answer===1&&s.terr?.breval)s.terr.breval.reconversionCommitted=true
  if(id==='forge3'&&c.answer===1&&s.terr?.breval)s.terr.breval.clauseObtained=true

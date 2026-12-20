@@ -167,6 +167,8 @@ const BARON_BY_REGION=['fig_valroyal','fig_nord','fig_azurine','fig_hautes','fig
 // --- Commandes V4 (toutes validées et déterministes) ---
 function diploActCmd(s,payload){
  ensureV4(s)
+ const cap=typeof roleCapability==='function'?roleCapability(s,'diplo_state'):{ok:inPower(s),why:'Seul un membre du gouvernement conduit une mission diplomatique officielle.'}
+ check(cap.ok,cap.why)
  const {nbId,kind}=payload||{}
  const nb=NEIGHBORS.find(x=>x.id===nbId),d=s.v4.diplomacy[nbId]
  check(nb&&d&&['negotiate','retaliate'].includes(kind),'Action diplomatique invalide.')
@@ -238,28 +240,61 @@ function ruptureActCmd(s,choice){
 }
 
 function scandalActCmd(s,choice){
- ensureV4(s)
+ ensureV4(s);if(typeof ensureV6==='function')ensureV6(s)
  const sc=s.v4.scandal
- check(sc&&!sc.resolved&&['cover','drop'].includes(choice),'Aucun scandale en cours.')
+ check(sc&&!sc.resolved&&['cover','drop','audit','publish','conditional'].includes(choice),'Aucun scandale en cours.')
  const me=s.parties[s.me]
+ // Les faits pré-existent de manière déterministe dans la simulation avant la réponse du joueur
+ const truthHash=((s.config.seed^(sc.t*37+13))>>>0)%3 // 0: faute établie, 1: blanchi, 2: incertain
+ const truth=sc.truth||(['guilty','cleared','unclear'][truthHash])
+ sc.truth=truth
  sc.resolved=true
+ sc.choice=choice
  if(choice==='cover'){
   sc.covered=true
-  sc.leakAt=s.t+1+(((s.config.seed+s.t*17)>>>0)%3) // Risque réel de révélation 1 à 3 trimestres plus tard
-  me.coh=limit(me.coh+5,15,98)
-  me.cred=limit(me.cred-3)
+  sc.leakAt=s.t+1+(((s.config.seed+s.t*17)>>>0)%3)
+  sc.verdict=truth==='guilty'?'Affaire couverte (risque élevé si les pièces sortent)':'Affaire étouffée malgré des zones d’ombre'
+  me.coh=limit(me.coh+5,15,98);me.cred=limit(me.cred-3)
   s.v4.scandalHistory.unshift({...sc})
   log(s,'Affaire étouffée · '+sc.title,'Vous choisissez de couvrir votre proche. La loyauté interne tient, mais la presse enquête.','parti')
   addChronicle(s,'scandale','Affaire couverte : '+sc.title,'Décision de protéger un proche malgré les questions de la presse.')
-  setFeedback(s,'Affaire couverte','Immédiat : cohésion +5, crédibilité −3.','Risque actif : Le Courrier d’Astrée pourrait obtenir des preuves dans 1 à 3 trimestres.','Médias → Le Courrier')
- }else{
+  setFeedback(s,'Affaire couverte','Immédiat : cohésion interne maintenue, crédibilité fragilisée (−3).','Risque actif : Le Courrier d’Astrée pourrait obtenir les justificatifs dans 1 à 3 trimestres.','Médias → Le Courrier d’Astrée')
+ }else if(choice==='drop'){
   sc.covered=false
-  me.cred=limit(me.cred+4);me.pop=limit(me.pop+1.2)
-  me.coh=limit(me.coh-7,15,98)
+  sc.verdict=truth==='cleared'?'Sanction immédiate (l’intéressé a ensuite été blanchi par les pièces)':'Faute sanctionnée dès l’ouverture du dossier'
+  me.cred=limit(me.cred+4);me.pop=limit(me.pop+1.2);me.coh=limit(me.coh-7,15,98)
   s.v4.scandalHistory.unshift({...sc})
   log(s,'Sanction publique · '+sc.title,'Vous écartez immédiatement le cadre mis en cause. La presse salue la fermeté, votre appareil gronde.','parti')
   addChronicle(s,'scandale','Cadre écarté : '+sc.title,'Sanction exemplaire saluée par les médias au prix d’une tension interne.')
-  setFeedback(s,'Proche lâché publiquement','Immédiat : crédibilité +4, popularité +1,2, mais cohésion interne −7.','À suivre : aucun risque de révélation ultérieure sur ce dossier.','Carrière → Mon parti')
+  setFeedback(s,'Proche écarté publiquement','Immédiat : crédibilité renforcée, tension interne dans le mouvement.','À suivre : aucune fuite ultérieure sur ce dossier.','Carrière → Mon parti & Programme')
+ }else if(choice==='audit'){
+  sc.covered=false
+  const established=truth==='guilty'
+  sc.verdict=established?'Suspension conservatoire puis faute établie par l’audit':truth==='cleared'?'Suspension conservatoire puis mise hors de cause après audit':'Audit ouvert : incertitude non levée à ce stade'
+  me.cred=limit(me.cred+3);me.coh=limit(me.coh-2,15,98)
+  s.v4.scandalHistory.unshift({...sc})
+  log(s,'Suspension conservatoire & audit · '+sc.title,sc.verdict+'.','parti')
+  addChronicle(s,'scandale','Audit indépendant : '+sc.title,sc.verdict+'.')
+  setFeedback(s,'Suspension conservatoire décidée','Immédiat : procédure régulière lancée ('+sc.verdict+').','À suivre : la presse respecte le cadre d’enquête et votre cohésion interne résiste.','Carrière → Engagements')
+ }else if(choice==='publish'){
+  sc.covered=false
+  const clean=truth==='cleared'
+  sc.verdict=clean?'Justificatifs publiés : aucune irrégularité constatée':truth==='guilty'?'Justificatifs publiés : dépenses contestées confirmées, remboursement exigé':'Justificatifs publiés : quelques zones grises commentées'
+  me.cred=limit(me.cred+(clean?4:1));me.pop=limit(me.pop+(clean?1.5:-.6));me.money=round(Math.max(0,me.money-(clean?0:.3)))
+  s.v4.scandalHistory.unshift({...sc})
+  log(s,'Transparence volontaire · '+sc.title,sc.verdict+'.','parti')
+  addChronicle(s,'scandale','Publication des justificatifs : '+sc.title,sc.verdict+'.')
+  setFeedback(s,'Justificatifs publiés','Immédiat : '+sc.verdict+'.','À suivre : votre transparence protège durablement votre crédibilité médiatique.','Médias → Le Courrier d’Astrée')
+ }else{
+  // conditional : défense publique sous condition de contrôle
+  sc.covered=truth==='guilty'
+  if(truth==='guilty')sc.leakAt=s.t+2
+  sc.verdict=truth==='guilty'?'Défense sous condition fragilisée par les vérifications':'Défense sous condition de contrôle : affaire classée sans faute établie'
+  me.cred=limit(me.cred+(truth==='guilty'?-1.5:2));me.coh=limit(me.coh+2,15,98)
+  s.v4.scandalHistory.unshift({...sc})
+  log(s,'Défense sous contrôle · '+sc.title,'Vous maintenez votre confiance dans l’attente des vérifications comptables ('+sc.verdict+').','parti')
+  addChronicle(s,'scandale','Défense conditionnelle : '+sc.title,sc.verdict+'.')
+  setFeedback(s,'Défense sous condition de contrôle','Immédiat : '+sc.verdict+'.','À suivre : '+(truth==='guilty'?'si des pièces sortent, la presse vous rappellera votre parole.':'la procédure reste maîtrisée.'),'Pouvoir → Coulisses')
  }
  s.v4.scandal=null
 }
@@ -268,20 +303,21 @@ function secretPactCmd(s,payload){
  ensureV4(s)
  const {partyId,concession}=payload||{}
  const partner=s.parties[partyId],me=s.parties[s.me]
+ check(me.seats>0,'Au moins un siège à l’Assemblée est requis pour négocier un accord parlementaire.')
  check(partner&&partyId!==s.me&&partner.seats>0,'Partenaire invalide pour un accord de coulisses.')
- check(!s.v4.pacts.some(p=>p.partyId===partyId&&!p.used),'Un pacte discret est déjà actif avec '+partner.tag+'.')
+ check(!s.v4.pacts.some(p=>p.partyId===partyId&&!p.used),'Un accord discret est déjà en cours avec '+partner.tag+'.')
  spend(s,s.me,1,.6)
  const leakDelay=1+(((s.config.seed+s.t*31+partyId*7)>>>0)%3)
  const pact={
   id:'pact_'+s.t+'_'+partyId,partyId,partyTag:partner.tag,partyName:partner.name,
-  concession:concession||'Concession locale et amendement ciblé',
+  concession:concession||('Contrepartie ciblée sur '+areas[partner.goals[0]]+' et calendrier territorial'),
   t:s.t,leakAt:s.t+leakDelay,leaked:false,handled:false,used:false
  }
  s.v4.pacts.unshift(pact)
- partner.trust[s.me]=limit((partner.trust[s.me]??50)+8,5,96)
- memory(s,partyId,s.me,6,'Accord discret en coulisses')
- addChronicle(s,'coulisses','Pacte discret avec '+partner.tag,'Entente secrète négociée avec '+partner.name+' ('+pact.concession+').')
- setFeedback(s,'Pacte secret scellé ('+partner.tag+')','Immédiat : '+partner.tag+' appuiera votre prochain vote (+10 utilité), confiance +8 (0,6\u00a0M\u00a0C).','Risque de fuite : Le Courrier d’Astrée pourrait révéler l’accord dans 1 à 3 trimestres.','Pouvoir → Coulisses')
+ partner.trust[s.me]=limit((partner.trust[s.me]??50)+6,5,96)
+ memory(s,partyId,s.me,5,'Entente discrète en coulisses')
+ addChronicle(s,'coulisses','Accord discret avec '+partner.tag,'Entente négociée avec '+partner.name+' ('+pact.concession+').')
+ setFeedback(s,'Accord discret conclu ('+partner.tag+')','Immédiat : '+partner.tag+' se montre favorable à votre prochain scrutin en échange d’une contrepartie ('+pact.concession+'), sans garantie mécanique.','Risque de fuite : Le Courrier d’Astrée pourrait révéler la démarche dans 1 à 3 trimestres.','Pouvoir → Coulisses')
 }
 
 function leakActCmd(s,choice){

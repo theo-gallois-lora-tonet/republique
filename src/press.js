@@ -210,7 +210,7 @@ function answerPress(s,payload){
   item.status=act==='decline'?'declined':'silent'
   if(item.promised){me.cred=limit(me.cred-2);log(s,'Silence remarqué · '+me.tag,'Face à la relance sur '+item.title+', '+me.tag+' choisit de ne pas commenter.','parti')}
   else log(s,'Invitation déclinée · '+me.tag,item.title+' : aucune prise de parole.','parti')
-  setFeedback(s,act==='decline'?'Invitation déclinée':'Silence conservé','Immédiat : aucun PA dépensé ; '+(item.promised?'votre crédibilité recule légèrement (−2) sur une promesse existante.':'votre exposition reste mesurée.'),'En attente : aucun changement sur les lois ni le budget.','Journal → Le Courrier d’Astrée')
+  setFeedback(s,act==='decline'?'Invitation déclinée':'Silence conservé','Immédiat : aucun PA dépensé ; '+(item.promised?'votre crédibilité recule légèrement (−2) sur une promesse existante.':'votre exposition reste mesurée.'),'En attente : aucun changement sur les lois ni le budget.','Médias → Ce qui a été publié')
   return
  }
  if(act==='followup'){
@@ -224,7 +224,7 @@ function answerPress(s,payload){
   if(opt.pledge)recordPressPledge(s,item.topic,opt.pledge)
   addAgoraPost(s,s.me,item.topic,opt.quote,'clarification',buildBotReactions(s,opt.axis,opt.dir,item.topic))
   log(s,'Relance presse · '+me.tag,opt.quote,'parti')
-  setFeedback(s,'Réponse à la relance','Immédiat : votre position est clarifiée dans la presse (image perçue mise à jour, aucune loi modifiée).','En attente : vos votes et actions seront comparés à cette déclaration.','Mon parti → Presse & L’Agora')
+  setFeedback(s,'Réponse à la relance','Immédiat : votre position est clarifiée dans la presse (image perçue mise à jour, aucune loi modifiée).','En attente : vos votes et actions seront comparés à cette déclaration.','Médias')
   return
  }
 
@@ -260,7 +260,7 @@ function answerPress(s,payload){
   {author:'Thomas Lefèvre',media:'Radio Astrée',portrait:'fig_radio',text:toneSpec?.id==='offensif'?'« Une sortie offensive qui clive immédiatement la classe politique. »':'« Message clair adressé à l’électorat et aux groupes de l’Assemblée. »'}
  ]}
  log(s,item.media+' · '+me.tag,opt.quote+(wear>=2?' (Message déjà répété récemment : portée réduite.)':''),'parti')
- setFeedback(s,'Prise de parole publiée','Immédiat : '+opt.reply+(toneSpec?' (Ton '+toneSpec.label.toLowerCase()+')':'')+(wear>=2?' Attention : thème répété, usure constatée.':'')+' (Une déclaration ne modifie aucune loi.)','En attente : votre image perçue et la revue de presse à chaud sont visibles dans Studio Médias & L’Agora.','Mon parti → Presse & L’Agora')
+ setFeedback(s,'Prise de parole publiée','Immédiat : '+opt.reply+(toneSpec?' (Ton '+toneSpec.label.toLowerCase()+')':'')+(wear>=2?' Attention : thème répété, usure constatée.':'')+' (Une déclaration ne modifie aucune loi.)','En attente : votre image perçue et la revue de presse à chaud sont visibles dans Médias.','Médias')
 }
 
 // 12 sujets médias vivants (3 positions nuancées chacun) — reliés à l'actualité réelle de la partie
@@ -347,7 +347,7 @@ function postAgora(s,payload){
  const reactions=buildBotReactions(s,theme.axis,angle.dir,theme.id)
  addAgoraPost(s,s.me,theme.id,angle.text+(wear>=2?' [Thème répété · écho modéré]':''),'agora',reactions)
  log(s,'L’Agora · '+me.tag,angle.text,'parti')
- setFeedback(s,'Publication sur L’Agora','Immédiat : votre message suscite '+reactions.length+' réaction(s) des autres formations.'+(wear>=2?' Attention : thème répété, usure d’audience.':'')+(aligned?'':' Décalage relevé avec votre programme officiel (−crédibilité).'),'En attente : une série de prises de parole déplace votre image perçue avant un éventuel congrès.','Mon parti → Presse & L’Agora')
+ setFeedback(s,'Publication sur L’Agora','Immédiat : votre message suscite '+reactions.length+' réaction(s) des autres formations.'+(wear>=2?' Attention : thème répété, usure d’audience.':'')+(aligned?'':' Décalage relevé avec votre programme officiel (−crédibilité).'),'En attente : une série de prises de parole déplace votre image perçue avant un éventuel congrès.','Médias')
 }
 
 function buildBotReactions(s,axis,dir,topic){

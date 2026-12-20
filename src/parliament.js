@@ -55,6 +55,21 @@ function utility(s,b,i){
   if(p.x[0]<=-3&&b.frame===2)termsMap['Ligne solidaire extrême']=-5
   if(p.x[0]>=3&&b.frame===1)termsMap['Ligne marché extrême']=-5
   if(i===b.actor)termsMap['Dépôt du budget']=12
+  // Accords budgétaires réellement négociés ce trimestre (V6)
+  const bt=s.v6?.budgetTalk
+  if(bt&&bt.t===s.t&&bt.accepted){
+   if(bt.strategy==='sunset'&&bt.sunsetFor===i){
+    // Abstention négociée contre clause d'expiration (ramène l'utilité dans la zone d'abstention [-0.9, +0.9])
+    const raw=sum(Object.values(termsMap))
+    if(raw<-1)termsMap['Clause d’expiration négociée']=-raw
+   }else if(bt.strategy==='redeploy'&&bt.targetId===i){
+    termsMap['Redéploiement d’enveloppe']=4.5
+   }else if(bt.strategy==='split'&&bt.targetId===i){
+    termsMap['Étalement sur deux exercices']=5.5
+   }else if(bt.strategy==='outside'&&bt.outsideAlly===i){
+    termsMap['Appui ponctuel négocié']=9.5
+   }
+  }
   return weigh(termsMap)
  }
  if(b.kind==='censure'){
@@ -87,7 +102,7 @@ function utility(s,b,i){
  if(p.x[3]>=3&&['frontieres_controle','reserve'].includes(b.id))factorsVote['Ligne souverainiste extrême']=3.8*dir
  if(p.x[4]<=-3&&['controle','jury','publicite'].includes(b.id))factorsVote['Exigence participative']=3.5*dir
  if(b.deal?.includes(i))factorsVote['Soutien négocié']=loyal+5
- if(b.actor===s.me&&i!==s.me&&s.v4?.pacts?.some(pk=>pk.partyId===i&&!pk.used))factorsVote['Pacte de coulisses']=10
+ if(b.actor===s.me&&i!==s.me&&s.v4?.pacts?.some(pk=>pk.partyId===i&&!pk.used))factorsVote['Entente discrète']=6
  if(b.actor===s.me&&i!==s.me&&s.v4?.frondes?.some(f=>!f.resolved&&a.zones.includes(f.region)))factorsVote['Fronde régionale']=-3.5
  return weigh(factorsVote)
 }
@@ -150,6 +165,7 @@ function cast(s,vote){
  saveVote(s,(change?'Amendement · ':b.read?'Nouvelle lecture · ':'')+billTitle(b),v,v.ballots,v.reasons,v.rebels)
  if(!change){
   s.votes[0].author=b.actor;s.votes[0].code=s.revision;s.votes[0].billId=b.id||b.kind
+  if(!b.kind){s.votes[0].amended=!!b.amended;s.votes[0].fund=b.fund;s.votes[0].scale=b.scale;s.votes[0].clause=b.clause||0}
   // Enregistrer l'alignement du joueur entre vote et image perçue
   if(s.parties[s.me].seats>0&&!b.kind){
    const a=policies[b.id]
@@ -166,7 +182,7 @@ function cast(s,vote){
    }
   }
  }
- s.phase='résultat';s.message='';s.after='next'
+ s.phase='résultat';s.message='';s.after='next';s.feedback=null
  if(change){
   if(v.pass){delete change.deal;s.agenda[0]=change}
   s.agenda[0].amended=true;s.amendment=null;s.after='vote'
@@ -174,10 +190,35 @@ function cast(s,vote){
   return
  }
  if(b.kind==='budget'){
+  if(typeof ensureV6==='function')ensureV6(s)
   s.provisional=!v.pass
-  if(v.pass){s.frame=b.frame;s.budgetYear=Math.floor(s.t/4);s.message='Crédits autorisés pour l’exercice en cours.'}
-  else{s.message='Trois douzièmes des crédits précédents. Seuls les redéploiements sont permis jusqu’au prochain vote.';s.m.approval=limit(s.m.approval-4)}
-  if(s.provisional)for(const a of s.queue.filter(a=>billIssue(s,a,true)))log(s,'Projet suspendu',billTitle(a)+' attend un budget complet.','loi')
+  if(s.v6)s.v6.lastWithdrawnInSession=[]
+  if(v.pass){
+   s.frame=b.frame;s.budgetYear=Math.floor(s.t/4);s.message='Crédits autorisés pour l’exercice en cours.'
+   if(s.v6&&s.v5?.plfEnvelopes)s.v6.enactedEnvelopes=[...s.v5.plfEnvelopes]
+   // Activer la clause d'expiration si le budget passe grâce à l'accord d'abstention
+   const bt=s.v6?.budgetTalk
+   if(bt&&bt.t===s.t&&bt.accepted&&bt.strategy==='sunset'&&bt.sunsetFor>=0){
+    s.v6.sunsetClauses.unshift({id:'sun_'+s.t,title:'Crédits « '+frames[b.frame]+' » (clause d’expiration)',partnerId:bt.sunsetFor,enactedT:s.t,dueT:s.t+4,status:'active',note:'Bilan public et renouvellement obligatoires au '+date(s.t+4)+' (accord avec '+tag(s,bt.sunsetFor)+').'})
+    if(typeof recordCommitment==='function')recordCommitment(s,{id:'sunset_draft_'+s.t,status:'En application'})
+   }
+  }else{
+   s.message='Trois douzièmes des crédits précédents. Seuls les redéploiements sont permis jusqu’au prochain vote.'
+   s.m.approval=limit(s.m.approval-4)
+   // Identifier immédiatement et de manière transparente tous les textes devenus irrecevables (séance + file)
+   const affected=[...s.agenda.slice(1),...s.queue].filter(a=>!a.kind&&billIssue(s,a,true))
+   for(const a of affected){
+    const why=billIssue(s,a,true)
+    const rec={id:a.id,title:billTitle(a),t:s.t,actor:a.actor,reason:why,bill:clone(a),status:'retire',newT:null}
+    if(s.v6&&!s.v6.withdrawnBills.some(w=>w.id===a.id&&w.t===s.t)){
+     s.v6.withdrawnBills.unshift(rec);s.v6.withdrawnBills.length=Math.min(20,s.v6.withdrawnBills.length)
+    }
+    if(s.v6&&a.actor===s.me)s.v6.lastWithdrawnInSession.push(rec)
+    log(s,'Texte retiré après rejet du budget',billTitle(a)+' · '+why+' Vous pouvez préparer une version par redéploiement ou le conserver pour le prochain budget.','vote')
+   }
+   // Retirer de la file ceux du joueur qui sont déjà tracés dans withdrawnBills
+   s.queue=s.queue.filter(a=>a.actor!==s.me||!affected.includes(a))
+  }
  }else if(b.kind==='censure'){
   if(v.pass){install(s,b.o);s.message='La majorité de remplacement entre en fonction. Le calendrier électoral ne change pas.'}
   else s.message='Le gouvernement reste en place.'
@@ -196,7 +237,15 @@ function advanceVote(s){
  if(s.after==='next'){
   s.agenda.shift()
   while(s.agenda.length&&!s.agenda[0].kind&&billIssue(s,s.agenda[0],true)){
-   log(s,'Texte retiré',billTitle(s.agenda[0])+' · '+billIssue(s,s.agenda[0],true),'vote');s.agenda.shift()
+   const a=s.agenda[0],why=billIssue(s,a,true)
+   if(typeof ensureV6==='function'){
+    ensureV6(s)
+    if(!s.v6.withdrawnBills.some(w=>w.id===a.id&&w.t===s.t)){
+     s.v6.withdrawnBills.unshift({id:a.id,title:billTitle(a),t:s.t,actor:a.actor,reason:why,bill:clone(a),status:'retire',newT:null})
+     log(s,'Texte retiré',billTitle(a)+' · '+why,'vote')
+    }
+   }else log(s,'Texte retiré',billTitle(a)+' · '+why,'vote')
+   s.agenda.shift()
   }
  }
  if(!s.agenda.length)finish(s)

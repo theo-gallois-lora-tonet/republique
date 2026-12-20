@@ -59,7 +59,7 @@ function brevalAction(s,choice){
   addRegionHistory(s,1,p.leader+' ('+p.tag+') se déplace à Bréval et exige des garanties de FerroNord.')
   recordPressPledge(s,'breval','Protéger les emplois des aciéries de Bréval')
   log(s,'Déplacement à Bréval · '+p.tag,(gov?'Le gouvernement exige des garanties de FerroNord sur le maintien des deux lignes.':'Dans l’opposition, '+p.tag+' interpelle la direction et le cabinet sans engager directement le Trésor.'),'société')
-  setFeedback(s,'Déplacement à Bréval','Immédiat : implantation dans le Nord (+3,2), promesse enregistrée envers les salariés.','En attente : la décision industrielle de FerroNord tombera au '+date(b.resolveAt)+' ; la presse vous interrogera sur vos garanties.','Pays → Régions → Bassin du Nord')
+  setFeedback(s,'Déplacement à Bréval','Immédiat : implantation dans le Nord (+3,2), promesse enregistrée envers les salariés.','En attente : la décision industrielle de FerroNord tombera au '+date(b.resolveAt)+' ; la presse vous interrogera sur vos garanties.','Atlas → Bassin du Nord')
  }else if(choice===1){
   // Défendre une commande ferroviaire
   b.railCommitted=true;b.promisedProtection=true
@@ -71,7 +71,7 @@ function brevalAction(s,choice){
   addRegionHistory(s,1,p.tag+' défend une commande de matériel ferroviaire pour sécuriser une ligne à Bréval.')
   recordPressPledge(s,'breval','Soutenir les aciéries par une commande ferroviaire')
   log(s,'Bréval · Piste ferroviaire',p.tag+' défend une commande de rails pour FerroNord.'+(gov&&!hasRail?' Un texte au Parlement reste nécessaire pour engager le Trésor.':''),'société')
-  setFeedback(s,'Commande ferroviaire défendue','Immédiat : signal envoyé aux acheteurs ferroviaires et aux salariés de Bréval.','En attente : si « Trains du quotidien » n’est pas encore voté, déposez-le au Parlement (une clause emploi renforce l’effet). Résultat FerroNord au '+date(b.resolveAt)+'.','Parlement → Textes & Bassin du Nord')
+  setFeedback(s,'Commande ferroviaire défendue','Immédiat : signal envoyé aux acheteurs ferroviaires et aux salariés de Bréval.','En attente : si « Trains du quotidien » n’est pas encore voté, déposez-le dans Pouvoir → Lois & Mesures (une clause emploi renforce l’effet). Résultat FerroNord au '+date(b.resolveAt)+'.','Pouvoir → Lois & Mesures')
  }else if(choice===2){
   // Proposer un contrat de reconversion industrielle
   b.reconversionCommitted=true;b.promisedProtection=true
@@ -80,7 +80,7 @@ function brevalAction(s,choice){
   addRegionHistory(s,1,p.tag+' met sur la table un contrat de reconversion pour les équipes de Bréval.')
   recordPressPledge(s,'breval','Mettre en place une reconversion garantie à Bréval')
   log(s,'Bréval · Reconversion proposée',p.tag+' propose un contrat de reconversion.'+(gov?' Déposez « Contrats de reconversion » ou « Reconversion industrielle » pour le financer par la loi.':' En opposition, vous pouvez déposer une proposition alternative au Parlement.'),'société')
-  setFeedback(s,'Contrat de reconversion proposé','Immédiat : dialogue ouvert avec les syndicats et la Chambre du Nord (+qualifications).','En attente : un vote parlementaire sur « Contrats de reconversion » ou « Reconversion industrielle » consolidera le plan avant le '+date(b.resolveAt)+'.','Parlement → Textes & Bassin du Nord')
+  setFeedback(s,'Contrat de reconversion proposé','Immédiat : dialogue ouvert avec les syndicats et la Chambre du Nord (+qualifications).','En attente : un vote parlementaire sur « Contrats de reconversion » ou « Reconversion industrielle » consolidera le plan avant le '+date(b.resolveAt)+'.','Pouvoir → Lois & Mesures')
  }else{
   // Refuser l'aide publique
   b.refusedAid=true
@@ -92,9 +92,11 @@ function brevalAction(s,choice){
   b.timeline.push({t:s.t,text:p.tag+' refuse toute subvention publique dédiée à FerroNord au nom de la discipline budgétaire.'})
   addRegionHistory(s,1,p.tag+' refuse l’aide publique pour Bréval : les syndicats appellent à la mobilisation.')
   log(s,'Bréval · Refus d’aide publique',p.tag+' écarte toute intervention financière du Trésor. Les marchés saluent la rigueur, les syndicats du Nord se mobilisent.','société')
-  setFeedback(s,'Aide publique refusée à Bréval','Immédiat : aucune dépense engagée, confiance économique (+1,8), mais mobilisation syndicale accrue dans le Nord.','En attente : FerroNord statuera seul sur ses deux lignes d’ici '+date(b.resolveAt)+'.','Pays → Régions → Bassin du Nord')
+  setFeedback(s,'Aide publique refusée à Bréval','Immédiat : aucune dépense engagée, confiance économique (+1,8), mais mobilisation syndicale accrue dans le Nord.','En attente : FerroNord statuera seul sur ses deux lignes d’ici '+date(b.resolveAt)+'.','Atlas → Bassin du Nord')
  }
  if(b.stage===1)b.stage=2
+ // Unifier Bréval et « Les fours de Bréval » (forge1) : répondre à l'un clôt le doublon sur le Bureau !
+ if(s.crisis&&s.crisis.id==='forge1'&&s.crisis.answer===null)s.crisis.answer=choice===3?0:1
 }
 
 function onLawEnacted(s,id,actor,bill){
@@ -206,9 +208,9 @@ const NEIGHBOR_EVENTS=[
  {id:'marea_port',neighbor:'marea',title:'Maréa · Ligne maritime rapide vers Port-Azurine',
   text:'Le Royaume de Maréa lance une liaison maritime commerciale accrue avec la Côte d’Azurine, stimulant l’activité portuaire.',
   region:2,fx:{trade:.85,growth:.22}},
- {id:'severie_frontiere',neighbor:'severie',title:'Sévérie · Afflux à la frontière orientale',
-  text:'Des tensions économiques en Union de Sévérie accroissent les demandes d’asile et de passage à la frontière. Les communes d’accueil demandent une coordination claire.',
-  region:3,fx:{asylumFlow:4500,calm:-1.1}}
+ {id:'severie_frontiere',neighbor:'severie',title:'Sévérie · Afflux à la frontière sud-est',
+  text:'Des tensions économiques en Union de Sévérie accroissent les demandes d’asile et de passage à la frontière du Val des Sources. Les communes d’accueil demandent une coordination claire.',
+  region:5,fx:{asylumFlow:4500,calm:-1.1}}
 ]
 
 function resolveLocalChoice(s,optIdx){
@@ -226,7 +228,7 @@ function resolveLocalChoice(s,optIdx){
  p.local[opt.region]+=2.2
  addRegionHistory(s,opt.region,p.tag+' : '+opt.label+(gov?'':' (soutien public depuis l’opposition)')+'.')
  log(s,d.title+' · '+p.tag,opt.label+' · '+opt.note,'société')
- setFeedback(s,d.title,'Immédiat : position enregistrée pour '+REGION_DATA[opt.region].name+(gov&&opt.cost?' (engagement ponctuel '+fmt(opt.cost,2)+' Md C)':'')+'.','En attente : les effets sur l’emploi, l’opinion locale et la carte apparaîtront à la clôture du trimestre.','Pays → Régions → '+REGION_DATA[opt.region].name)
+ setFeedback(s,d.title,'Immédiat : position enregistrée pour '+REGION_DATA[opt.region].name+(gov&&opt.cost?' (engagement ponctuel '+fmt(opt.cost,2)+' Md C)':'')+'.','En attente : les effets sur l’emploi, l’opinion locale et la carte apparaîtront à la clôture du trimestre.','Atlas → '+REGION_DATA[opt.region].name)
 }
 
 function openTerritoriesQuarter(s){

@@ -3,7 +3,7 @@ import {readFileSync as read, writeFileSync, mkdirSync, copyFileSync, existsSync
 // URL publique de base (modifiable ici ou via la variable d'environnement SITE_URL lors du passage sur domaine personnalisé)
 export const SITE_URL=(process.env.SITE_URL||'https://republique-kappa.vercel.app').replace(/\/+$/,'')
 
-const modules=['legacy-v1','data','content','economy','opinion','coalition','parliament','territories','press','events','stories','content-v5','bots','portraits','figures','info-sheets','scandals','governance','game','share']
+const modules=['legacy-v1','data','content','economy','opinion','coalition','parliament','territories','press','events','stories','content-v5','bots','portraits','figures','info-sheets','scandals','governance','refonte','game','share']
 const js=name=>read('src/'+name+'.js','utf8')
 export const engine=modules.map(js).join('\n')
 

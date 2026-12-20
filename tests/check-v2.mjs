@@ -463,7 +463,7 @@ test('V4 · Diplomatie frontalière, barons hostiles, ministre en rupture, scand
  pass(s2,'secretPact',{partyId:targetId})
  assert(s2.v4.pacts.length===1&&!s2.v4.pacts[0].leaked)
  const uAfterPact=utility(s2,draft('hopital',s2.me),targetId).score
- assert(uAfterPact>=uBeforePact+9.5,'Un pacte secret doit réellement peser dans utility (+10)')
+ assert(uAfterPact>=uBeforePact+5,'Un accord discret doit réellement peser dans utility sans être automatique')
  // Avancer jusqu'à la date de fuite
  const leakT=s2.v4.pacts[0].leakAt
  until(s2,x=>x.t>=leakT&&x.phase==='action')
