@@ -1,5 +1,5 @@
 function voteHistory(v){
- return chamber(v,v.need===67)+supportTable(v)+row('Absents',v.away)+note(v.why)
+ return chamber(v,v.need===67,'Résultat du scrutin')+supportTable(v)+row('Absents',v.away)+note(v.why)
 }
 
 function procedure(){
@@ -13,16 +13,20 @@ function procedure(){
   const swingHint=!vm.pass&&vm.toYes>0
    ?`À ce stade (${d.yes} pour, ${d.no} contre, ${d.abstain} abst.), il manque ${vm.toYes} passage${vm.toYes>1?'s':''} du contre au pour${vm.toAbst?' ou '+vm.toAbst+' abstention'+(vm.toAbst>1?'s':''):''}.${vm.swingGroups.length?' Groupes capables de faire basculer seuls le vote : '+vm.swingGroups.map(x=>tag(s,x.id)+' ('+x.seats+' sièges)').join(', ')+'.':''}`
    :`Marge projetée : ${vm.margin}\u00a0voix (${d.yes} pour, ${d.no} contre, ${d.abstain} abstentions).`
+  const voteQuestion=change?'Adopter cet amendement avant le vote sur le texte complet ?':t.kind==='budget'?'Adopter le projet de budget annuel ?':t.kind==='motion'?'Adopter la motion de censure constructive ?':'Adopter cette proposition de loi ?'
+  const authorLabel=b.actor===s.me?'Votre groupe ('+p.tag+')':s.parties[b.actor]?.name+' ('+tag(s,b.actor)+')'
   return pairs(stack(panel(billTitle(t),`${tight?`<div class="note danger"><b>Scrutin serré :</b> écart projeté de ${vm.margin}\u00a0voix (${d.yes}\u00a0pour, ${d.no}\u00a0contre). Chaque groupe peut faire basculer l’issue.</div>`:''}
    <p>${pol?esc(pol.desc):t.kind==='budget'?'Autoriser le budget annuel. Un rejet reconduit provisoirement les crédits précédents (3/12es) et retire les textes dépendant de nouvelles recettes ou dépenses.':'Remplacer le gouvernement sans modifier les échéances.'}</p>
    ${change?note('Le vote porte sur l’amendement. Le texte définitif sera voté ensuite.'):''}
+   ${row('Auteur du texte',esc(authorLabel))}
+   ${row('Votre position',`${esc(p.name)} · ${p.seats}\u00a0siège${p.seats>1?'s':''} (${esc(resumeRoleShort(s))})`)}
    ${pol?`${row('Intensité',pct(factors[t.scale]*100,0))}${row('Prise d’effet',date(terms(s,t).start))}${row('Coût net initial',money(terms(s,t).net))}${row('Financement',funds[t.fund])}${row('Durée',terms(s,t).dur?terms(s,t).dur+'\u00a0trim.':'Pérenne')}${t.clause?row('Clause','Maintien de l’emploi (+12\u00a0% coût)'):''}
    <p>${t.repeal?'Les versements et effets futurs prendront fin.':effectWords(pol,t)}</p>`:b.o?proposalDetails(b.o):row('Ajustement annuel proposé',signed([0,4,-5][t.frame]*s.m.gdp/500,1)+'\u00a0Md\u00a0C/an ('+signed([0,4,-5][t.frame]*s.m.gdp/2000,2)+'\u00a0Md\u00a0C/trim.)')}
    ${pol&&p.seats>0&&!change&&!b.amended&&!b.read&&!b.repeal?btn('openAmend',ic('file')+'Proposer un amendement','soft wide'):''}`,(change?'Amendement':b.read?'Seconde lecture':'Proposé par '+esc(tag(s,b.actor)))+' · '+s.agenda.length+' dossier(s) restant(s)','','voteRule')+
-   panel(p.seats>0?'Votre consigne':'Séance parlementaire (0 siège)',p.seats>0
-    ?actionsBar(btn('cast 0','Pour','green'),btn('cast 1','Contre','red'),btn('cast 2','Abstention'))+`<p class="muted">${esc(vm.rule)}. Voter ne coûte aucun point d’action.</p>`
+   panel(p.seats>0?'Votre consigne de vote':'Séance parlementaire (0 siège)',p.seats>0
+    ?`<p style="margin-top:0"><b>${esc(voteQuestion)}</b></p><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px">${btn('cast 0','<i class="uxPip" style="--dot:#146658"></i>Pour','soft')}${btn('cast 1','<i class="uxPip" style="--dot:#98394a"></i>Contre','soft')}${btn('cast 2','<i class="uxPip" style="--dot:#7c8b96"></i>Abstention','soft')}</div><p class="muted" style="margin:0">${esc(vm.ruleTitle||vm.rule)}. Voter ne coûte aucun point d’action.</p>`
     :note('Votre mouvement compte 0 siège à l’Assemblée : vous ne pouvez pas voter en séance. Suivez le scrutin pour réagir dans la presse.')+btn('cast 2','Suivre le scrutin','primary wide'),'','','voteRule')),
-   panel('Rapport de force',`<p class="projRule">${esc(vm.rule)}</p>`+chamber(d,!!pol?.revision)+`<p class="muted" style="margin:6px 0 8px">${esc(swingHint)}</p>`+supportTable(d),p.seats>0?'Projection si votre groupe vote pour':'Projection des groupes siégeant','','hemicycle'))
+   panel('Rapport de force',`<p class="projRule">${esc(vm.ruleTitle||vm.rule)}</p>`+chamber(d,!!pol?.revision,'Projection de vote')+`<p class="muted" style="margin:6px 0 8px">${esc(swingHint)}</p>`+supportTable(d),p.seats>0?'Projection si votre groupe vote pour':'Projection des groupes siégeant','','hemicycle'))
  }
  if(s.phase==='résultat'){
   const vm=voteMath(s,v,null)
@@ -61,12 +65,27 @@ function procedure(){
   const r=s.result,i=s.me,m=s.m,arch=computeBilanArchetype(s)
   const avgPartnerTrust=s.parties.length>1?sum(s.parties.filter(q=>q.id!==i).map(q=>q.trust[i]??50))/(s.parties.length-1):50
   const bestReg=by(REGION_IDS,j=>r.regional[j][i]||0)[0]
+  const bestPct=r.regional[bestReg]?.[i]||0
+  const natPct=r.pct[i]||0
   const epitaph=typeof computeHistoriansEpitaph==='function'?computeHistoriansEpitaph(s):''
   const regAll=typeof getCommitmentRegistry==='function'?getCommitmentRegistry(s):[]
   const otherComms=regAll.filter(x=>x.source!=='Promesse électorale')
   const brevalPending=s.terr?.breval?.stage>=1&&!s.terr.breval.resolved
-  return stack(`<div class="banner"><div>${small('Résultats définitifs · « '+esc(arch.title)+' »')}<h2>${esc(s.parties[r.winner].name)} en tête</h2><p>${esc(p.name)} recueille ${pct(r.pct[i])} des voix et obtient <b>${p.seats}\u00a0siège${p.seats>1?'s':''}</b> (${signed(p.seats-r.previous[i],0)}). ${p.seats>=51?'Vous détenez la majorité absolue.':p.seats>=5?'Vous formez un groupe parlementaire ; une coalition reste nécessaire pour gouverner.':p.seats>0?'Vous obtenez des élus non-inscrits (<\u00a05\u00a0sièges).':'Sous le seuil national de 4\u00a0%, vous poursuivez l’action hors Assemblée.'}</p>${brevalPending?`<p><b>À suivre :</b> le dossier de Bréval n’a pas encore livré son résultat (attendu au ${date(s.terr.breval.resolveAt)}) et se poursuit si vous continuez en Carrière.</p>`:''}${actionsBar(btn('next','Continuer en carrière','primary'),btn('replayElectionNight',ic('play')+'Soirée 20h00 (3 temps)','soft'),btn('openShare',ic('share')+'Carte de bilan PNG','paper'),btn('replaySameSeed','Rejouer ce départ','soft'),btn('setup','Nouvelle situation','text'))}</div></div>`+
-  pairs(panel('Assemblée renouvelée',bars(r.pct,r.seats)+row('Participation (corps électoral)',pct(r.turnout))+regionTable(r)+note('Proportionnelle nationale. Seuil inclusif de 4\u00a0% des suffrages exprimés, attribution par D’Hondt. Les voix régionales sont agrégées en suffrages nationaux.'),'','','hemicycle'),
+  const seatVerdict=p.seats>=51?'Majorité absolue atteinte.':p.seats>=5?'Groupe parlementaire constitué (coalition requise pour gouverner).':p.seats>0?'Élus non-inscrits (< 5 sièges).':'Sous le seuil national de 4\u00a0% : aucun siège à l’Assemblée.'
+  const localScale=Math.max(10,Math.ceil(Math.max(bestPct,natPct,5)/5)*5)
+  const barComp=`<div style="margin:10px 0 12px;padding:10px 12px;background:var(--surface-context);border-radius:8px">
+   <div class="eyebrow" style="margin-bottom:6px">Score national vs meilleur territoire (seuil national : 4\u00a0%)</div>
+   <div class="semBarRow" style="margin:4px 0"><div class="semBarHead"><span>National</span><strong>${pct(natPct)}</strong></div><div class="semTrack"><i style="width:${Math.round(limit(natPct/localScale*100,4,100))}%;background:${esc(p.color)}"></i></div></div>
+   <div class="semBarRow" style="margin:4px 0"><div class="semBarHead"><span>${esc(REGION_DATA[bestReg].name)}</span><strong>${pct(bestPct)}</strong></div><div class="semTrack"><i style="width:${Math.round(limit(bestPct/localScale*100,4,100))}%;background:var(--gold)"></i></div></div>
+  </div>`
+  return stack(`<div class="banner"><div>${small('Résultats définitifs · « '+esc(arch.title)+' »')}<h2>${esc(r.previous[i]===0&&p.seats>0?p.name+' entre à l’Assemblée':s.parties[r.winner].name+' en tête')}</h2>
+   <div class="uxStat2" style="max-width:460px">
+    <div><small class="muted">Résultat national</small><b>${pct(natPct)}</b><small class="muted">Seuil national : 4\u00a0%</small></div>
+    <div><small class="muted">Sièges obtenus</small><b>${p.seats}</b><small class="muted">${signed(p.seats-r.previous[i],0)} par rapport au mandat précédent</small></div>
+   </div>
+   <p>${esc(seatVerdict)}${brevalPending?' Le dossier de Bréval se poursuit jusqu’au '+date(s.terr.breval.resolveAt)+' si vous continuez en carrière.':''}</p>
+   ${actionsBar(btn('next','Continuer en carrière','primary'),btn('replayElectionNight',ic('play')+'Soirée 20h00 (3 temps)','soft'),btn('openShare',ic('share')+'Carte de bilan PNG','paper'),btn('replaySameSeed','Rejouer ce départ','soft'),btn('home','Menu principal','text'))}</div></div>`+
+  pairs(panel('Assemblée renouvelée',bars(r.pct,r.seats)+row('Participation (corps électoral)',pct(r.turnout))+barComp+regionTable(r)+note('Proportionnelle nationale. Seuil inclusif de 4\u00a0% des suffrages exprimés, attribution par D’Hondt. Les voix régionales sont agrégées en suffrages nationaux.'),'','','hemicycle'),
   panel('Bilan & Livre d’Histoire · « '+esc(arch.title)+' »',`
    <p class="muted">${esc(arch.sub)}</p>
    ${epitaph?`<blockquote class="chronEpitaph"><span class="eyebrow">Épitaphe des historiens</span><p>${esc(epitaph)}</p></blockquote>`:''}
@@ -80,7 +99,7 @@ function procedure(){
    ${row('Institutions',fmt(m.institutions,0)+'\u00a0/\u00a0100')}
    ${row('Confiance moyenne des autres partis',fmt(avgPartnerTrust,0)+'\u00a0/\u00a0100')}
    ${small('Interprétations (facteurs multiples)')}
-   <p>Votre meilleur territoire est <b>${REGION_DATA[bestReg].name}</b> (${pct(r.regional[bestReg][i]||0)}). Le dernier sondage vous créditait de ${pct(s.poll.pct[i])} : l’écart (${signed(r.pct[i]-s.poll.pct[i])}\u00a0pt) combine marge d’erreur (±\u00a0${fmt(diffSpec(s).pollErr)}\u00a0pt), participation différentielle (${pct(r.turnout)}), usure gouvernementale et mobilisation locale.</p>
+   <p>Votre meilleur territoire est <b>${REGION_DATA[bestReg].name}</b> (${pct(bestPct)}). Le dernier sondage vous créditait de ${pct(s.poll.pct[i])} : l’écart (${signed(natPct-s.poll.pct[i])}\u00a0pt) combine marge d’erreur (±\u00a0${fmt(diffSpec(s).pollErr)}\u00a0pt), participation différentielle (${pct(r.turnout)}), usure gouvernementale et mobilisation locale.</p>
    ${actionsBar(btn('openShare',ic('download')+'Carte de bilan (PNG)','primary'),btn('page carriere 4',ic('book')+'Ouvrir le Livre d’Histoire','paper'),btn('page carriere 5','Registre des engagements','soft'))}
   `,'','','indicators')))
  }
@@ -312,7 +331,7 @@ function coulissesView(){
    panel('Accords discrets en coulisses',`
     <p style="margin-top:0">Négociez discrètement un aménagement de texte ou une priorité de calendrier contre un appui ponctuel. Aucun accord n’assure mécaniquement un vote (<b>1\u00a0PA · 0,60\u00a0M\u00a0C</b>).</p>
     ${note('<b>Risque de révélation :</b> tout accord discret peut fuiter dans <i>Le Courrier d’Astrée</i> 1 à 3 trimestres plus tard et provoquer une crise médiatique jouable.',true)}
-    ${!canPact.ok?note(esc(canPact.reason)):`<div class="legend" style="margin-top:10px">${seated.map(q=>{
+    ${!canPact.ok?note(esc(canPact.why||canPact.reason||'Au moins un siège à l’Assemblée est requis.')):`<div class="legend" style="margin-top:10px">${seated.map(q=>{
      const hasActive=pacts.some(p=>p.partyId===q.id&&!p.used)
      return `<div class="partnerPick partyTint" style="--party-color:${esc(q.color)}">
       <div class="partyHero" style="margin-bottom:6px">${partyPortrait(s,q.id,42)}<div><b>${esc(q.name)} (${esc(q.tag)})</b><small>${esc(q.leader)} · ${q.seats}\u00a0sièges · Confiance ${Math.round(q.trust[s.me]??50)}/100</small></div></div>
@@ -438,20 +457,19 @@ function country(){
    <div class="stack"><section class="panel atlasCard"><div class="panelHelp">${infoBtn('map','Aide sur l’Atlas')}</div>
     <div class="atlasOneBar">
      <div class="segSwitch compactSeg" role="group" aria-label="Affichage atlas ou liste">
-      ${btn('mapDisplay map',ic('map',15)+'Atlas',mapDisplayMode==='map'?'primary':'soft')}
-      ${btn('mapDisplay list',ic('list',15)+'Liste',mapDisplayMode==='list'?'primary':'soft')}
+      ${btn('mapDisplay map',ic('map',15)+'Atlas',mapDisplayMode==='map'?'primary':'soft','','aria-pressed="'+(mapDisplayMode==='map'?'true':'false')+'"')}
+      ${btn('mapDisplay list',ic('list',15)+'Liste',mapDisplayMode==='list'?'primary':'soft','','aria-pressed="'+(mapDisplayMode==='list'?'true':'false')+'"')}
      </div>
      <div class="segSwitch compactSeg" role="group" aria-label="Source sondage ou dernier scrutin">
-      ${btn('mapMode poll','Intentions',mapMode==='poll'?'primary':'soft')}
-      ${btn('mapMode election','Dernier scrutin',mapMode==='election'?'primary':'soft')}
+      ${btn('mapMode poll','Intentions',mapMode==='poll'?'primary':'soft','','aria-pressed="'+(mapMode==='poll'?'true':'false')+'"')}
+      ${btn('mapMode election','Dernier scrutin',mapMode==='election'?'primary':'soft','','aria-pressed="'+(mapMode==='election'?'true':'false')+'"')}
      </div>
     </div>
-    <div class="atlasGroupBar" role="group" aria-label="Couches cartographiques">${MAP_GROUPS.map(gr=>btn('mapGroup '+gr.id,gr.label,'chipBtn compactChip '+(curGroupId===gr.id?'on':''))).join('')}</div>
+    <div class="atlasGroupBar" role="group" aria-label="Couches cartographiques">${MAP_GROUPS.map(gr=>btn('mapGroup '+gr.id,gr.label,'chipBtn compactChip '+(curGroupId===gr.id?'on':''),'','aria-pressed="'+(curGroupId===gr.id?'true':'false')+'"')).join('')}</div>
     ${subLayerBar}
-    <small class="muted" style="margin:2px 0 6px"><b>${esc(curLayerSpec.label)}</b> · ${useElec?'Dernier scrutin ('+s.lastElection.date+')':'Sondage et données du '+date(s.t)} · ${esc(curLayerSpec.legend)}</small>
     ${mapMode==='election'&&!s.lastElection?`<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>Aucun scrutin législatif n’est encore archivé dans cette partie (prochain scrutin : ${date(s.leg-1)}).</span>${btn('mapMode poll','Voir les intentions actuelles','soft')}</div>`:''}
     ${hlPolicy?`<div class="hlBanner"><span>Zones d’effet : <b>${esc(hlPolicy.title)}</b> (${hlPolicy.zones.map(z=>REGION_DATA[z].short).join(', ')})</span>${btn('clearZones','Effacer','text')}</div>`:''}
-    ${mapDisplayMode==='list'?regionListHtml:mapView()+`<details class="deskRegList"><summary>Liste accessible des six régions et quatre voisins</summary>${regionListHtml}</details>`}
+    ${mapDisplayMode==='list'?`<small class="muted" style="margin:2px 0 8px"><b>${esc(atlasLayerLegend())}</b></small>`+regionListHtml:mapView()+`<details class="deskRegList"><summary>Liste accessible des six régions et quatre voisins</summary>${regionListHtml}</details>`}
    </section></div>
    <div class="stack">${inspector}</div>
   </div>`
@@ -774,22 +792,26 @@ function carriereView(){
   const petCard=panel('Pétitions citoyennes suivies ('+pets.length+')',`
    <p class="muted" style="margin-top:0">Choisissez une cause, un territoire et un destinataire. Une pétition ouverte ne peut pas être dupliquée : vous pouvez la relayer puis la remettre officiellement pour obtenir une réponse (même à 0 siège).</p>
    ${a?`<div class="form three" style="margin-bottom:8px">
-    ${field('petCause','Cause',PETITION_CAUSES.map(c=>c.title),petCauseIdx)}
+    ${field('petCause','Cause',PETITION_CAUSES.map(c=>c.label),petCauseIdx)}
     ${field('petRegion','Territoire',REGION_DATA.map(r=>r.name),petRegionIdx)}
     ${field('petRecip','Destinataire',PET_RECIPS,petRecipIdx)}
    </div>
    ${pa('petCreate','Ouvrir cette pétition · 0\u00a0M\u00a0C',1,'primary wide')}`:'<small class="muted">Ouverture disponible en phase d’action.</small>'}
-   ${pets.length?`<div class="nextList" style="margin-top:12px">${pets.map(pt=>`<div class="nextRow">
-    <div class="nextRowBody">
-     <div class="nextRowTop"><span class="semPill ${pt.delivered?'is-good':'is-warn'}">${pt.delivered?'Remise':'En cours'}</span><b>${esc(pt.title)}</b></div>
-     <small>${REGION_DATA[pt.region].name} · Destinataire : ${esc(pt.recipient)} · <b>${fmtInt(pt.signatures)}\u00a0signatures</b> (${pt.relays}/2 relais)</small>
-     ${pt.response?`<small style="color:var(--ink)"><b>Réponse :</b> ${esc(pt.response)}</small>`:''}
-    </div>
-    ${!pt.delivered&&a?`<div class="btns">
-     ${pt.relays<2?pa('petRelay '+pt.id,'Relayer · 0,2\u00a0M\u00a0C',1,'soft',campaignError(.2)):''}
-     ${pa('petDeliver '+pt.id,'Remettre au destinataire',1,'primary')}
-    </div>`:''}
-   </div>`).join('')}</div>`:''}
+   ${pets.length?`<div class="nextList" style="margin-top:12px">${pets.map(pt=>{
+    const isOpen=pt.status==='ouverte'
+    const stLbl=pt.status==='reprise'?'Reprise à l’Assemblée':pt.status==='remise'?'Remise':'En cours'
+    return `<div class="nextRow">
+     <div class="nextRowBody">
+      <div class="nextRowTop"><span class="semPill ${isOpen?'is-warn':'is-good'}">${stLbl}</span><b>${esc(pt.causeLabel||pt.title||'Pétition')}</b></div>
+      <small>${REGION_DATA[pt.region].name} · Destinataire : ${esc(pt.target||pt.recipient||'')} · <b>${fmtInt(pt.signatures)}\u00a0signatures</b> (${pt.relays}/2 relais)</small>
+      ${pt.resultNote?`<small style="color:var(--ink)"><b>Suite :</b> ${esc(pt.resultNote)}</small>`:''}
+     </div>
+     ${isOpen&&a?`<div class="btns">
+      ${pt.relays<2?pa('petRelay '+pt.id,'Relayer · 0,3\u00a0M\u00a0C',1,'soft',campaignError(.3)):''}
+      ${pa('petDeliver '+pt.id,'Remettre au destinataire',1,'primary')}
+     </div>`:''}
+    </div>`
+   }).join('')}</div>`:''}
   `,'Action citoyenne suivie dans le temps')
   return t+pairs(
    stack(
@@ -833,8 +855,8 @@ function newsLink(n){
  return ''
 }
 function newsList(items){
- if(!items.length)return 'Aucune publication.'
- // Regrouper les articles consécutifs portant sur le même sujet au même trimestre
+ if(!items.length)return '<p class="muted">Aucune publication dans cette rubrique.</p>'
+ // Regrouper les articles consécutifs portant sur le même sujet au même trimestre (sans rien supprimer)
  const grouped=[]
  for(const n of items){
   const topicKey=n.t+':'+n.type+':'+normText(n.title).split(' ').slice(0,2).join('_')
@@ -842,10 +864,18 @@ function newsList(items){
   if(prev&&prev.key===topicKey){prev.extras.push(n)}
   else grouped.push({key:topicKey,main:n,extras:[]})
  }
- return grouped.map(g=>{
+ return `<div style="border-top:1px solid var(--border)">${grouped.map(g=>{
   const n=g.main,lnk=newsLink(n)
-  return `<article>${small(date(n.t)+' · '+n.type+(g.extras.length?' · '+(g.extras.length+1)+' dépêches regroupées':''))}<h3>${esc(n.title)}</h3><p>${esc(n.body)}</p>${g.extras.length?`<details><summary>Voir les ${g.extras.length} autre(s) dépêche(s) sur ce sujet</summary>${g.extras.map(x=>`<p style="margin:6px 0"><b>${esc(x.title)} :</b> ${esc(x.body)}</p>`).join('')}</details>`:''}${lnk}</article>`
- }).join('')
+  const extraTag=g.extras.length?' · '+(g.extras.length+1)+' dépêches':''
+  return `<details class="uxArticleFold">
+   <summary><span>${esc(n.title)}</span><small>${date(n.t)} · ${esc(n.type)}${extraTag}</small></summary>
+   <div class="uxArticleBody">
+    <p style="margin:0 0 8px">${esc(n.body)}</p>
+    ${g.extras.map(x=>`<p style="margin:6px 0;padding-left:10px;border-left:2px solid var(--border)"><b>${esc(x.title)} :</b> ${esc(x.body)}</p>`).join('')}
+    ${lnk}
+   </div>
+  </details>`
+ }).join('')}</div>`
 }
 function journal(){
  ensureV5(s)
@@ -855,30 +885,56 @@ function journal(){
  const curFp=frontPageHeadline(s)
  const shownFp=journalArchiveIdx>0&&archives[journalArchiveIdx]?{...archives[journalArchiveIdx],subNews:curFp.subNews}:curFp
  const shownT=journalArchiveIdx>0&&archives[journalArchiveIdx]?archives[journalArchiveIdx].t:s.t
- const archiveBar=archives.length>1?`<div class="chipRow chipRail" style="margin-bottom:10px"><span class="eyebrow" style="align-self:center;margin-right:4px">Archives des Unes :</span>${archives.slice(0,8).map((ed,idx)=>btn('journalArchive '+idx,(idx===0?'Actuelle · ':'')+date(ed.t),'chipBtn '+(journalArchiveIdx===idx?'on':''))).join('')}</div>`:''
+ const archiveBar=archives.length>1?`<div class="chipRow chipRail" style="margin-bottom:12px"><span class="eyebrow" style="align-self:center;margin-right:4px">Archives :</span>${archives.slice(0,8).map((ed,idx)=>btn('journalArchive '+idx,(idx===0?'Édition actuelle · ':'')+date(ed.t),'chipBtn '+(journalArchiveIdx===idx?'on':''))).join('')}</div>`:''
  const activeTreaties=TREATIES_V5.filter(tr=>s.v5.treaties?.[tr.id]?.active).map(tr=>tr.title)
- const recentDecrees=(s.v5.decrees||[]).slice(0,2).map(d=>d.title+' ('+(d.status==='evaluee'?'évaluée':d.status==='montee'?'en cours':'décrets')+')')
- const frontPage=!journalCat?`<div class="frontPage">
-  <div class="fpMasthead"><span>RÉPUBLIQUE D’ASTRÉE · ÉDITION DU ${date(shownT).toUpperCase()}</span><span>N° ${shownT+101}</span></div>
-  <div class="fpGrid">
-   <div class="fpMain">
-    ${small(shownFp.kicker)}
-    <h2>${esc(shownFp.title)}</h2>
-    <p class="fpLead">${esc(shownFp.lead)}</p>
-    <div class="fpByline">${portraitSvg('fig_courrier',{size:38,accent:'#b89143',label:'Élodie Chassagne'})}<span><b>Élodie Chassagne</b> · Rédactrice en chef</span></div>
-   </div>
-   <div class="fpSide">
-    ${themeVignetteSvg(shownFp.theme,220,136)}
-    <div class="fpBriefs"><div class="eyebrow">Journal officiel & Traités</div>
-     ${recentDecrees.length?`<p><b>Décrets :</b> ${esc(recentDecrees.join(' · '))}</p>`:''}
-     ${activeTreaties.length?`<p><b>Traités actifs :</b> ${esc(activeTreaties.slice(0,2).join(' · '))}</p>`:''}
-     ${(shownFp.subNews||[]).slice(0,2).map(n=>`<p><b>${esc(n.title)}</b> — ${esc(n.body.slice(0,88))}${n.body.length>88?'…':''}</p>`).join('')}
-    </div>
-   </div>
+ const recentDecrees=(s.v5.decrees||[]).slice(0,3).map(d=>d.title+' ('+(d.status==='evaluee'?'évaluée':d.status==='montee'?'en cours':'décrets')+')')
+ const openInvite=(s.press?.inbox||[]).find(x=>x.status==='open'||x.status==='relance')
+ const joCount=recentDecrees.length+activeTreaties.length
+ const frontPage=!journalCat?`<div class="uxNewsGrid">
+  <div>
+   ${small(shownFp.kicker)}
+   <h2 style="font-size:clamp(1.45rem,2.4vw,2.05rem);margin:4px 0 10px;line-height:1.18">${esc(shownFp.title)}</h2>
+   <p class="uxNewsLead">${esc(shownFp.lead)}</p>
+   <div class="fpByline">${portraitSvg('fig_courrier',{size:36,accent:'#80571e',label:'Élodie Chassagne'})}<span><b>Élodie Chassagne</b> · Rédactrice en chef</span></div>
   </div>
+  <aside class="stack" style="gap:10px">
+   ${openInvite?`<div class="uxShade" style="margin:0;border-left:3px solid var(--gold)">
+    <div class="eyebrow">Dans le studio · 0\u00a0PA</div>
+    <b style="display:block;margin:3px 0">${esc(openInvite.title)}</b>
+    <small class="muted" style="display:block;margin-bottom:8px">${esc(openInvite.media)} · Facultative</small>
+    ${btn('openPress '+openInvite.id,'Répondre au studio →','primary')}
+   </div>`:''}
+   <details style="border-top:1px solid var(--border)">
+    <summary>Journal officiel et traités${joCount?' ('+joCount+')':''}</summary>
+    <div style="padding:4px 0 10px;font-size:.87rem">
+     ${recentDecrees.length?`<p style="margin:4px 0"><b>Décrets :</b> ${esc(recentDecrees.join(' · '))}</p>`:''}
+     ${activeTreaties.length?`<p style="margin:4px 0"><b>Traités actifs :</b> ${esc(activeTreaties.join(' · '))}</p>`:''}
+     ${!joCount?'<p class="muted" style="margin:4px 0">Aucun décret ou traité publié pour le moment.</p>':''}
+    </div>
+   </details>
+   <details>
+    <summary>En bref dans cette édition</summary>
+    <div style="padding:4px 0 10px;font-size:.86rem">
+     ${(shownFp.subNews||[]).slice(0,3).map(n=>`<p style="margin:5px 0"><b>${esc(n.title)}</b> — ${esc(n.body.slice(0,110))}${n.body.length>110?'…':''}</p>`).join('')||'<p class="muted">Consultez les dépêches classées ci-dessous.</p>'}
+    </div>
+   </details>
+  </aside>
  </div>`:''
- const catBar=`<div class="chipRow chipRail" style="margin-bottom:12px">${ls.map(([lbl],idx)=>btn('journalCat '+idx,lbl,'chipBtn '+(journalCat===idx?'on':''))).join('')}</div>`
- return `<section class="gazette"><h1>Le Courrier d’Astrée</h1>${archiveBar}${catBar}${frontPage}${newsList(s.news.filter(n=>!catKey||n.type===catKey))}</section>`
+ const filteredNews=s.news.filter(n=>!catKey||n.type===catKey)
+ const catBar=`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 0 10px">
+  <div class="eyebrow" style="margin:0">Dépêches et archives (${filteredNews.length})</div>
+  <div class="chipRow chipRail">${ls.map(([lbl],idx)=>btn('journalCat '+idx,lbl,'chipBtn '+(journalCat===idx?'on':''))).join('')}</div>
+ </div>`
+ return `<section class="gazette">
+  <header class="uxMasthead">
+   <h1 class="uxMastTitle" tabindex="-1">Le Courrier d’Astrée</h1>
+   <div style="text-align:right"><div class="eyebrow">République d’Astrée</div><small class="muted">Édition du ${date(shownT)} · N°\u00a0${shownT+101}</small></div>
+  </header>
+  ${archiveBar}
+  ${frontPage}
+  ${catBar}
+  ${newsList(filteredNews)}
+ </section>`
 }
 function climateDisplay(){
  return '<p>La conjoncture et les débats de société déplacent les attentes des électeurs. Chaque groupe conserve aussi ses préférences.</p>'+s.climate.map((v,j)=>row(axes[j].join(' / '),Math.abs(v)<.45?'Partagé':(Math.abs(v)>1.65?'Fort · ':'')+axes[j][v>0?1:0])).join('')

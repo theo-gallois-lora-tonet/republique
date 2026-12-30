@@ -38,11 +38,52 @@ function closeInfo(){
  if(lastInfoTrigger&&document.contains(lastInfoTrigger))lastInfoTrigger.focus({preventScroll:true})
  lastInfoTrigger=null
 }
+let lastModalTrigger=null
+
+function uiInfoSheet(helpKey){
+ if(helpKey==='pa'){
+  const ap=s?you().ap:3
+  return {
+   key:'pa',title:'Points d’action (PA)',
+   short:'Vous disposez de 3\u00a0points d’action par trimestre pour les décisions engageantes : déposer un texte, arbitrer un dossier, négocier ou lancer une action de terrain.',
+   whereNow:s?`Il vous reste ${ap}\u00a0point${ap>1?'s':''} d’action sur 3 pour ${date(s.t)}.`:'3 points d’action sont renouvelés à l’ouverture de chaque trimestre.',
+   example:s?`Ici, il vous reste ${ap}\u00a0PA : lire, explorer les mesures, comparer, consulter l’Atlas, répondre aux sollicitations presse et voter en séance restent gratuits (0\u00a0PA).`:'Lire, simuler, comparer et voter en séance coûtent toujours 0 PA.',
+   howToAct:'Réservez vos 3 PA aux arbitrages qui engagent votre parti ou l’Assemblée. Quand il reste 0 PA, les actions gratuites (presse 0 PA, simulation, lecture) restent ouvertes avant de clore le trimestre.',
+   horizon:'Renouvelés chaque trimestre',
+   outcomes:'Les PA non utilisés ne se reportent pas au trimestre suivant.',
+   reactors:'Tous les partis disposent du même rythme de 3 PA par trimestre.',
+   pros:['Lire, filtrer, simuler un vote et répondre aux invitations presse ne coûtent jamais de PA.','Les 3 PA sont intégralement rechargés au trimestre suivant.'],
+   cons:['Une fois à 0 PA, il faut clore le trimestre pour passer aux votes puis ouvrir le suivant.'],
+   tip:'Simulez toujours un texte gratuitement avant d’engager 1 PA pour le déposer.',
+   links:s&&s.parties[s.me]?.seats>0?[{label:'Explorer les mesures →',action:'openExplore'}]:[]
+  }
+ }
+ if(helpKey==='pledges'){
+  const g=s?.gov,inP=s?inPower(s):false
+  const pmParty=g?s.parties[g.pm]:null
+  return {
+   key:'pledges',title:'Engagements de la coalition',
+   short:'Trois lois inscrites dans l’accord de gouvernement avec une date limite de vote.',
+   whereNow:g?(inP?`Votre gouvernement (${pmParty.tag}) porte ces engagements. Un texte non voté à son échéance coûte 13 points de confiance entre alliés.`:`Ces engagements sont portés par la coalition au pouvoir (${pmParty.name}, ${seats(s,allies(g))}\u00a0sièges). Vous êtes dans l’opposition et n’êtes pas tenu de les voter.`):'Aucune coalition n’est actuellement investie.',
+   example:g?(inP?'Cliquez sur un titre pour ouvrir directement sa simulation avant la date limite.':'Vous pouvez consulter ces textes pour préparer votre position ou vos amendements.'):'',
+   howToAct:inP?'Préparez et déposez chaque texte avant sa date limite pour préserver la cohésion du gouvernement.':'Consultez les échéances de la majorité pour anticiper ses débats et vos contre-propositions.',
+   horizon:'Échéance indiquée sur chaque ligne',
+   outcomes:'Tenir un engagement renforce la confiance des partenaires ; le manquer fragilise la majorité (−13 points de confiance).',
+   reactors:'Les groupes membres de la coalition et les groupes d’opposition lors du vote.',
+   pros:['Clarifie le calendrier législatif de la majorité.'],
+   cons:['Une rupture répétée ouvre la voie à une motion de censure ou à un départ d’allié.'],
+   tip:'Un engagement dont la date limite est dans plusieurs trimestres n’expire pas ce trimestre.',
+   links:[{label:'Gouvernement et coalition →',action:'page pouvoir 2'}]
+  }
+ }
+ return typeof getInfoSheet==='function'?getInfoSheet(s,helpKey):dynamicHelpContent(helpKey)
+}
+
 function openInfo(helpKey,trigger=null){
- const h=typeof getInfoSheet==='function'?getInfoSheet(s,helpKey):dynamicHelpContent(helpKey)
+ const h=uiInfoSheet(helpKey)
  if(!helpPop)return
  lastInfoTrigger=trigger||document.activeElement
- helpPop.innerHTML=`<div class="hpHead"><strong>${esc(h.title)}</strong>${btn('closeInfo','×','icon smallIcon')}</div>
+ helpPop.innerHTML=`<div class="hpHead"><strong>${esc(h.title)}</strong>${btn('closeInfo','×','icon smallIcon','','aria-label="Fermer l’aide"')}</div>
   <p>${esc(h.short)}</p>
   ${h.example?`<p class="hpEx">${esc(h.example)}</p>`:''}
   <div class="hpFoot">${btn('infoDeep '+helpKey,'En savoir plus →','primary wide')}</div>`
@@ -52,10 +93,10 @@ function openInfo(helpKey,trigger=null){
  helpPop.querySelector('button')?.focus({preventScroll:true})
 }
 function openInfoDeep(helpKey){
- const h=getInfoSheet(s,helpKey)
+ const h=uiInfoSheet(helpKey)
  closeInfo()
  popup='infoDeep'
- const linkBtns=(h.links||[]).map(l=>btn(l.action,esc(l.label),'soft')).join('')
+ const linkBtns=(h.links||[]).map(l=>btn('closeAndAct '+l.action,esc(l.label),'soft')).join('')
  show(esc(h.title),`
   <p class="dossierLead">${esc(h.short)}</p>
   <div class="advisorGrid">
@@ -80,9 +121,37 @@ function render(reset=true){
  root.innerHTML=page==='home'?homeScreen():page==='setup'?setupScreen():layout()
  if(reset){window.scrollTo(0,0);const h=root.querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
 }
-function close(){const wasLaw=['law','amend'].includes(popup);closeInfo();if(modal.open)modal.close();modal.innerHTML='';popup='';pickerTarget=null;if(wasLaw&&typeof window!=='undefined'&&lastScrollY>0){window.scrollTo(0,lastScrollY);lastScrollY=0}}
+function close(restoreContext=true){
+ const prevPopup=popup
+ closeInfo()
+ if(modal.open)modal.close()
+ modal.innerHTML='';popup='';pickerTarget=null
+ if(!restoreContext){catalogReturn=null;localOrigin=null;lastModalTrigger=null;return}
+ if(['law','amend'].includes(prevPopup)&&catalogReturn){
+  const ret=catalogReturn;catalogReturn=null
+  if(typeof window!=='undefined'&&ret.scrollY>0)window.scrollTo(0,ret.scrollY)
+  const el=ret.act?document.querySelector(`[data-a="${CSS.escape(ret.act)}"]`):null
+  if(el)el.focus({preventScroll:true})
+  else if(lastModalTrigger&&document.contains(lastModalTrigger))lastModalTrigger.focus({preventScroll:true})
+  lastModalTrigger=null
+  return
+ }
+ if(prevPopup==='local'&&localOrigin){
+  const orig=localOrigin;localOrigin=null
+  if(typeof window!=='undefined'&&orig.scrollY>0)window.scrollTo(0,orig.scrollY)
+  const el=orig.act?document.querySelector(`[data-a="${CSS.escape(orig.act)}"]`):null
+  if(el)el.focus({preventScroll:true})
+  else if(lastModalTrigger&&document.contains(lastModalTrigger))lastModalTrigger.focus({preventScroll:true})
+  lastModalTrigger=null
+  return
+ }
+ if(['law','amend'].includes(prevPopup)&&typeof window!=='undefined'&&lastScrollY>0){window.scrollTo(0,lastScrollY);lastScrollY=0}
+ if(lastModalTrigger&&document.contains(lastModalTrigger))lastModalTrigger.focus({preventScroll:true})
+ lastModalTrigger=null
+}
 function show(title,html,wide=false){
  closeInfo()
+ if(!modal.open)lastModalTrigger=document.activeElement
  const prev=modal.open?modal.scrollTop:0
  modal.className=wide?'big':''
  modal.innerHTML=`<div class="modalhead"><h2 id="dlgTitle">${title}</h2>${iconBtn('close','close','Fermer')}</div><div class="modalbody">${html}</div><div id="msg" role="alert"></div>`
@@ -249,7 +318,7 @@ function goto(p,j=0){
   const m=map[j]||['carriere',0]
   p=m[0];j=m[1]
  }
- page=p;sub=j;close();render();sound('paper')
+ page=p;sub=j;close(false);render();sound('paper')
 }
 function deal(){
  check(s.phase==='formation');popup='deal'
@@ -257,7 +326,10 @@ function deal(){
  show('Accord de gouvernement',dealForm(),true)
 }
 function editLaw(id,amend=false){
- if(typeof window!=='undefined')lastScrollY=window.scrollY||0
+ if(typeof window!=='undefined'){
+  lastScrollY=window.scrollY||0
+  if(!amend&&page==='pouvoir'&&sub===1&&lawSub==='explore')catalogReturn={scrollY:lastScrollY,act:'law '+id}
+ }
  popup=amend?'amend':'law'
  if(!amend)edit=draft(id,s.me,{fund:policies[id].cost<=0?0:s.provisional||!s.gov?2:0})
  else edit=clone(s.agenda[0])
@@ -387,33 +459,58 @@ function brevalModal(){
  `,true)
 }
 function deviationMiniMapSvg(){
- return `<svg viewBox="0 0 460 190" style="width:100%;height:auto;border-radius:10px;border:1px solid #d5d4cb;background:#f5f2e9;margin:8px 0 12px" role="img" aria-label="Plan des deux emprises autour du bourg de Montclair, du bois communal et des terres agricoles">
-  <rect x="24" y="18" width="160" height="62" rx="14" fill="#d9e7d6" stroke="#146658" stroke-dasharray="4 3"/>
-  <text x="104" y="52" text-anchor="middle" font-size="11.5" font-weight="700" fill="#146658">Bois communal (42 ha)</text>
-  <rect x="215" y="16" width="110" height="36" rx="8" fill="#e6dfd1" stroke="#485e6b"/>
-  <text x="270" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#485e6b">Ancienne friche</text>
-  <rect x="200" y="114" width="230" height="60" rx="12" fill="#f1e4c6" stroke="#a1620e" stroke-dasharray="4 3"/>
-  <text x="315" y="148" text-anchor="middle" font-size="11.5" font-weight="700" fill="#80571e">Terres agricoles (Plaines)</text>
-  <rect x="165" y="76" width="110" height="32" rx="6" fill="#10283f"/>
-  <text x="220" y="96" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">Bourg de Montclair</text>
-  <path d="M20,92 L440,92" stroke="#485e6b" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
-  <path d="M34,92 Q125,38 225,52 T428,92" stroke="#96374a" stroke-width="3.2" fill="none"/>
-  <text x="130" y="31" font-size="10" font-weight="700" fill="#96374a">Tracé court (coupe le bois)</text>
-  <path d="M34,92 Q155,168 310,162 T428,92" stroke="#b97a20" stroke-width="3.2" fill="none"/>
-  <text x="242" y="176" font-size="10" font-weight="700" fill="#80571e">Tracé long (emprise agricole)</text>
- </svg>`
+ return `<div class="uxPlanBox"><svg viewBox="0 0 460 220" role="img" aria-label="Plan des deux emprises autour du bourg de Montclair, du bois communal et des terres agricoles">
+  <rect width="460" height="220" fill="#f1eddf"/>
+  <rect x="18" y="16" width="172" height="68" rx="12" fill="#dbe6d6" stroke="#146658" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <text x="104" y="42" text-anchor="middle" font-size="11.5" font-weight="700" fill="#146658">Bois communal</text>
+  <text x="104" y="57" text-anchor="middle" font-size="10" fill="#2f6659">42\u00a0ha · espace boisé</text>
+  <rect x="274" y="18" width="132" height="36" rx="8" fill="#e5dfd1" stroke="#5b6d79" stroke-width="1.2"/>
+  <text x="340" y="40" text-anchor="middle" font-size="10.5" font-weight="700" fill="#415360">Ancienne friche</text>
+  <g transform="translate(432,36)" fill="#4c6070">
+   <path d="M0,-12 L4,-3 L0,-5 L-4,-3 Z"/>
+   <text x="0" y="9" text-anchor="middle" font-size="10" font-weight="700">N</text>
+  </g>
+  <rect x="196" y="148" width="244" height="58" rx="12" fill="#efe2c3" stroke="#9d5a12" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <text x="318" y="181" text-anchor="middle" font-size="11.5" font-weight="700" fill="#80571e">Terres agricoles</text>
+  <text x="318" y="196" text-anchor="middle" font-size="10" fill="#856330">Plaines centrales</text>
+  <path d="M14,112 L164,112 M296,112 L446,112" stroke="#405663" stroke-width="2.4" stroke-dasharray="3 4" fill="none"/>
+  <path d="M22,112 C62,112 78,74 142,74 C214,74 256,74 332,74 C386,74 414,104 440,112" stroke="#98394a" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+  <path d="M22,112 C62,126 88,162 152,162 C214,162 246,158 320,158 C382,158 412,132 440,112" stroke="#9d5a12" stroke-width="3.4" stroke-dasharray="8 5" fill="none" stroke-linecap="round"/>
+  <rect x="164" y="96" width="132" height="32" rx="7" fill="#10283f"/>
+  <text x="230" y="116" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fffef9">Bourg de Montclair</text>
+ </svg></div>
+ <div class="uxPlanLegend" aria-label="Légende des tracés">
+  <div class="uxPlanLegRow"><span class="uxLegSample short" aria-hidden="true"></span><span><b>Tracé court</b> — coupe le bois communal (42\u00a0ha)</span></div>
+  <div class="uxPlanLegRow"><span class="uxLegSample long" aria-hidden="true"></span><span><b>Tracé long</b> — emprise sur les terres agricoles</span></div>
+  <div class="uxPlanLegRow"><span class="uxLegSample cur" aria-hidden="true"></span><span><b>Route actuelle</b> — traverse le bourg de Montclair</span></div>
+ </div>`
 }
 function localChoiceModal(){
  const d=s.terr?.localChoice
  if(!d||d.done)return
  popup='local'
- show(esc(d.title),`
-  ${small(esc(d.actor)+' · '+REGION_DATA[d.region].name+' · Compétence '+d.competence)}
-  <p>${esc(d.text)}</p>
-  ${d.hasMapSvg?deviationMiniMapSvg():''}
-  ${!inPower(s)?note('Hors gouvernement : votre choix s’exprime comme un soutien politique, une médiation ou une proposition de norme sans engager directement le Trésor.'):''}
-  ${d.options.map((opt,oi)=>`<div class="project">${pa('localAct '+oi,esc(opt.label),1,oi===0?'primary wide':'soft wide')}<small>${esc(opt.note)}</small></div>`).join('')}
- `,true)
+ const isWide=typeof window==='undefined'||window.innerWidth>760
+ const noPa=s.phase!=='action'||you().ap<1
+ const disWhy=s.phase!=='action'?'Attendez la phase d’action.':you().ap<1?'Points d’action insuffisants.':''
+ const scopeTxt=!inPower(s)
+  ?'Hors gouvernement : votre choix s’exprime comme une prise de position publique, une médiation ou une proposition de norme sans engager directement le Trésor.'
+  :'En majorité : votre arbitrage oriente l’action de l’État et des services déconcentrés dans le respect des compétences de la collectivité.'
+ const leftCol=`<div>
+  <div class="eyebrow">${esc(d.actor)} · ${esc(REGION_DATA[d.region].name)}</div>
+  <p style="margin-top:6px">${esc(d.text)}</p>
+  ${d.hasMapSvg?`<details class="foldPlan" ${isWide?'open':''}><summary>Plan des deux emprises</summary><div style="padding:6px 0 10px">${deviationMiniMapSvg()}</div></details>`:''}
+  <details><summary>Qui décide et quelle est votre portée ?</summary><div style="padding:6px 0 10px"><p class="muted" style="margin:0">Compétence : <b>${esc(d.competence)}</b>. ${esc(scopeTxt)}</p></div></details>
+ </div>`
+ const rightCol=`<div>
+  <div class="eyebrow">Quelle position défendre ?</div>
+  ${disWhy?`<small class="block" style="margin:4px 0 8px">${esc(disWhy)}</small>`:''}
+  <div class="uxOptionList">${d.options.map((opt,oi)=>`<button type="button" class="uxOptionBtn" data-a="localAct ${oi}" ${noPa?'disabled title="'+esc(disWhy)+'"':''}>
+   <span class="uxStepNum" aria-hidden="true">${oi+1}</span>
+   <span><strong>${esc(opt.label)}</strong><small>${esc(opt.note)}</small></span>
+   <span class="uxOptionCost">1\u00a0PA</span>
+  </button>`).join('')}</div>
+ </div>`
+ show(esc(d.title),`<div class="uxDossierGrid">${leftCol}${rightCol}</div>`,true)
 }
 function foundationModal(){
  const cur=you()
@@ -513,7 +610,7 @@ function confirmTurn(){
  const queuedMine=s.queue.filter(b=>b.actor===s.me)
  const caducNote=s.leg===s.t+1&&queuedMine.some(b=>b.ready>s.t)?note('Attention : les législatives ont lieu dès la fin de ce trimestre. Tout texte encore en préparation sera caduc avant d’être voté.',true):''
  const renderTier=(title,cls,list)=>list.length?`<div class="eyebrow" style="margin-top:10px">${title}</div>`+list.map(it=>`<div class="nextRow"><div class="nextRowBody"><span class="nextBadge ${cls}">${title}</span> <b>${esc(it.label)}</b><small>${esc(it.sub)}</small></div>${btn('closeAndAct '+it.act,esc(it.cta),'soft')}</div>`).join(''):''
- if(!items.length&&!p.ap&&!queuedMine.length)return dispatch('end')
+ if(!mand.length&&!exp.length&&!opt.length&&!p.ap&&!queuedMine.length)return dispatch('end')
  show('Clore la phase d’action · '+date(s.t),`
   ${renderTier('Obligatoire','mand',mand)}
   ${renderTier('Expire ce trimestre','exp',exp)}
@@ -563,6 +660,19 @@ function pillarModal(){
  if(pickerTarget===null)pickerTarget=0
  show('Atelier du programme · Choisir vos 3 piliers',measurePicker({mode:'program',selected:edit})+btn('savePillars','Enregistrer mes 3 piliers (0 PA)','primary wide',unique(edit)?'':'Choisissez trois mesures distinctes.'),true)
 }
+function activePickerCtx(){
+ if(modal.open&&popup==='deal')return {mode:'deal',selected:edit?.program||[]}
+ if(modal.open&&(popup==='program'||popup==='pillar'))return {mode:'program',selected:edit||[]}
+ return {mode:'catalog'}
+}
+function updatePickerResultsInPlace(){
+ const host=document.querySelector((modal.open?'#modal ':'#root ')+'#measureResultsWrap')
+ if(host&&typeof measurePickerResults==='function'){
+  host.innerHTML=measurePickerResults(activePickerCtx())
+  return true
+ }
+ return false
+}
 function refreshActivePicker(){
  if(modal.open&&popup==='deal')deal()
  else if(modal.open&&popup==='program')programModal()
@@ -607,7 +717,10 @@ function click(a,trigger=null){
  case 'setup':startSettings();break
  case 'tutorial':startSettings(true);break
  case 'setupStep':setupStep=j;render(true);break
- case 'toggleScenes':setupShowScenarios=!setupShowScenarios;if(setupShowScenarios&&options.scenario<0)options.scenario=0;render(false);break
+ case 'setupCat':setupCat=j;render(false);break
+ case 'toggleScenes':setupShowScenarios=!setupShowScenarios;render(false);break
+ case 'setCustomize':setupCustomize=!!j;render(false);break
+ case 'openExplore':lawSub='explore';goto('pouvoir',1);break
  case 'pickChallenge':{
   if(options.challenge===v){options.challenge=null}
   else{
@@ -726,7 +839,9 @@ function click(a,trigger=null){
  case 'crisis':crisisView();break
  case 'openBreval':brevalModal();break
  case 'brevalAct':dispatch('breval',j,true);break
- case 'openLocal':localChoiceModal();break
+ case 'openLocal':
+  localOrigin={page,sub,activeGroup,mapLayer,scrollY:typeof window!=='undefined'?window.scrollY||0:0,act:'openLocal'}
+  localChoiceModal();break
  case 'localAct':dispatch('localChoice',j,true);break
  case 'openPress':pressModal(v);break
  case 'pressAct':{
@@ -841,10 +956,10 @@ function click(a,trigger=null){
  case 'commitFilter':commitFilter=v||'all';render(false);break
  case 'petCreate':{
   const cause=PETITION_CAUSES[petCauseIdx]||PETITION_CAUSES[0]
-  dispatch('petition',{action:'create',causeId:cause.id,region:petRegionIdx,recipient:PET_RECIPS[petRecipIdx]||PET_RECIPS[0]},true)
+  dispatch('petition',{action:'create',cause:cause.id,region:petRegionIdx,target:PET_RECIPS[petRecipIdx]||cause.target},true)
   break}
- case 'petRelay':dispatch('petition',{action:'relay',petitionId:v},true);break
- case 'petDeliver':dispatch('petition',{action:'deliver',petitionId:v},true);break
+ case 'petRelay':dispatch('petition',{action:'relay',id:v},true);break
+ case 'petDeliver':dispatch('petition',{action:'deliver',id:v},true);break
  case 'openPoi':{
   const pt=ATLAS_POIS.find(x=>x.id===v)
   const workLaw=v?.startsWith('work_')?policies[v.slice(5)]:null
@@ -867,7 +982,7 @@ function click(a,trigger=null){
   const vp=$('#atlasViewport');if(vp){
    vp.setAttribute('transform',atlasTransform())
    const lod=$('#atlasLod');if(lod)lod.classList.toggle('visible',atlasZoom>1.3)
-   const h=$('.atlasHint');if(h){const sp=MAP_LAYERS.find(l=>l.id===mapLayer)||MAP_LAYERS[0];h.innerHTML='Zoom '+Math.round(atlasZoom*100)+'\u00a0% · <b>'+esc(sp.label)+'</b> : '+esc(sp.legend||'')+(atlasZoom<=1.3?' · Zoomez >\u00a0130\u00a0% pour révéler villes & chantiers':'')}
+   const h=$('.atlasHint');if(h&&typeof atlasHintHtml==='function')h.innerHTML=atlasHintHtml()
   }else render(false)
   break}
  case 'mapMode':mapMode=v;render(false);break
@@ -903,7 +1018,20 @@ function click(a,trigger=null){
  }
 }
 function congress(){
- show('Congrès du parti',axisInputs(edit,'x',true)+note('Coût en crédibilité · '+fmt(4*distance(you().x,edit.x),0)+' points. Les revirements pèsent aussi sur la cohésion, mais réalignent votre image perçue.')+btn('position','Valider la ligne · 1 PA','primary wide'))
+ show('Congrès du parti',axisInputs(edit,'x',true)+note('Coût en crédibilité · '+fmt(4*distance(you().x,edit.x),0)+' points. Les revirements pèsent aussi sur la cohésion, mais réalignent votre image perçue.')+btn('position','Enregistrer les 5 axes · 1\u00a0PA','primary wide'))
+}
+function syncAxisSliderUI(el,ax,val,prefix){
+ const lbl=axisLabels[ax]?.[val+3]||''
+ const h=axisHelp[ax]?.[val+3]
+ el.setAttribute('aria-valuetext',lbl)
+ const wrap=el.closest('.uxAxis')
+ if(!wrap)return
+ const out=wrap.querySelector('[data-axis-out]')
+ if(out)out.textContent=lbl
+ const hint=wrap.querySelector('[data-axis-hint]')
+ if(hint&&h)hint.textContent=h.sense
+ const ib=wrap.querySelector('.ibtn')
+ if(ib){ib.dataset.a=`info axis-${ax}-${val+3}`;ib.setAttribute('aria-label','Détail de la position : '+lbl);ib.title='Détail de la position : '+lbl}
 }
 function reportError(e){
  if(modal.open&&$('#msg'))$('#msg').textContent=e.message
@@ -924,7 +1052,7 @@ document.addEventListener('wheel',e=>{
  atlasZoom=limit(round(atlasZoom*(e.deltaY<0?1.14:0.88)),.85,2.6)
  const vp=$('#atlasViewport');if(vp)vp.setAttribute('transform',atlasTransform())
  const lod=$('#atlasLod');if(lod)lod.classList.toggle('visible',atlasZoom>1.3)
- const h=$('.atlasHint');if(h){const sp=MAP_LAYERS.find(l=>l.id===mapLayer)||MAP_LAYERS[0];h.innerHTML='Zoom '+Math.round(atlasZoom*100)+'\u00a0% · <b>'+esc(sp.label)+'</b> : '+esc(sp.legend||'')}
+ const h=$('.atlasHint');if(h&&typeof atlasHintHtml==='function')h.innerHTML=atlasHintHtml()
 },{passive:false})
 document.addEventListener('pointerdown',e=>{
  const svg=e.target.closest?.('#atlasSvg')
@@ -942,7 +1070,7 @@ document.addEventListener('pointermove',e=>{
 })
 document.addEventListener('pointerup',e=>{
  if(!atlasDrag||atlasDrag.id!==e.pointerId)return
- if(atlasDrag.moved)atlasSuppressClick=true
+ if(atlasDrag.moved){atlasSuppressClick=true;setTimeout(()=>{atlasSuppressClick=false},80)}
  atlasDrag=null
 })
 document.addEventListener('touchmove',e=>{
@@ -952,6 +1080,7 @@ document.addEventListener('touchmove',e=>{
   if(atlasPinchDist>0){
    atlasZoom=limit(round(atlasZoom*(d/atlasPinchDist)),.85,2.6)
    const vp=$('#atlasViewport');if(vp)vp.setAttribute('transform',atlasTransform())
+   const lod=$('#atlasLod');if(lod)lod.classList.toggle('visible',atlasZoom>1.3)
   }
   atlasPinchDist=d
  }
@@ -976,9 +1105,22 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('input',e=>{
  const el=e.target,k=el.dataset.k
  if(!k)return
+ if(el.type==='range'){
+  const val=Number(el.value)
+  if(modal.open&&popup==='congress'&&/^x\d$/.test(k)){
+   const ax=+k[1];edit.x[ax]=val;syncAxisSliderUI(el,ax,val,'x');return
+  }
+  if(modal.open&&popup==='foundation'&&foundDraft&&/^fx\d$/.test(k)){
+   const ax=+k[2];foundDraft.x[ax]=val;syncAxisSliderUI(el,ax,val,'fx');return
+  }
+  if(page==='setup'&&!modal.open&&/^x\d$/.test(k)){
+   const ax=+k[1];options.custom.x[ax]=val;if(!setupManualAxes.includes(ax))setupManualAxes.push(ax);syncAxisSliderUI(el,ax,val,'x');return
+  }
+ }
  if(k==='msearch'){
   mSearch=el.value
   lawPage=0
+  if(updatePickerResultsInPlace())return
   const pos=el.selectionStart
   refreshActivePicker()
   const inp=document.querySelector((modal.open?'#modal ':'#root ')+'[data-k="msearch"]')
@@ -1013,7 +1155,7 @@ document.addEventListener('input',e=>{
   else options.custom[k]=el.value
  }
 })
-modal.addEventListener('cancel',()=>{popup='';pickerTarget=null})
+modal.addEventListener('cancel',e=>{e.preventDefault();close()})
 modal.addEventListener('click',e=>{if(e.target===modal)close()})
 if(helpBackdrop)helpBackdrop.addEventListener('click',()=>closeInfo())
 document.addEventListener('change',async e=>{
@@ -1026,8 +1168,16 @@ document.addEventListener('change',async e=>{
    restore(data);return
   }
   if(k==='expandedLandscape'&&page==='setup'){options.expandedLandscape=!!el.checked;render(false);return}
-  if(k==='lockFund'&&modal.open&&['law','amend'].includes(popup)){lockFund=!!el.checked;show((popup==='amend'?'Amender · ':'')+policies[edit.id].title,policyEditor(popup==='amend'),true);return}
-  if(k==='lawRegion'&&!modal.open){lawRegion=n-1;lawPage=0;render(false);return}
+  if(k==='lockFund'&&modal.open&&['law','amend'].includes(popup)){
+   const dState=[...modal.querySelectorAll('details')].map(d=>d.open)
+   lockFund=!!el.checked
+   show((popup==='amend'?'Amender · ':'')+policies[edit.id].title,policyEditor(popup==='amend'),true)
+   modal.querySelectorAll('details').forEach((d,i)=>{if(dState[i]!==undefined)d.open=dState[i]})
+   return
+  }
+  if(k==='mAreaSel'){mArea=n;lawPage=0;if(!updatePickerResultsInPlace())refreshActivePicker();return}
+  if(k==='mTagSel'){mTag=val||'';lawPage=0;if(!updatePickerResultsInPlace())refreshActivePicker();return}
+  if(k==='lawRegion'&&!modal.open){lawRegion=n-1;lawPage=0;if(!updatePickerResultsInPlace())render(false);return}
   if(k==='studioThemeSel'&&!modal.open){studioTheme=n;studioAngle=0;render(false);return}
   if(k==='studioFmtSel'&&!modal.open){studioFormat=STUDIO_FORMATS[n]?.id||'conference';render(false);return}
   if(k==='pressToneSel'&&!modal.open){pressTone=STUDIO_TONES[n]?.id||'pedagogique';render(false);return}
@@ -1035,6 +1185,13 @@ document.addEventListener('change',async e=>{
   if(k==='petCause'&&!modal.open){petCauseIdx=n;render(false);return}
   if(k==='petRegion'&&!modal.open){petRegionIdx=n;render(false);return}
   if(k==='petRecip'&&!modal.open){petRecipIdx=n;render(false);return}
+  if(el.type==='range'&&k){
+   if(modal.open&&popup==='congress'&&/^x\d$/.test(k)){edit.x[+k[1]]=n;congress()}
+   else if(modal.open&&popup==='foundation'&&foundDraft&&/^fx\d$/.test(k)){foundDraft.x[+k[2]]=n;foundationModal()}
+   else if(page==='setup'&&!modal.open&&/^x\d$/.test(k)){const ax=+k[1];options.custom.x[ax]=n;if(!setupManualAxes.includes(ax))setupManualAxes.push(ax);render(false)}
+   document.querySelector((modal.open?'#modal ':'#root ')+'[data-k="'+k+'"]')?.focus({preventScroll:true})
+   return
+  }
   if(!k||el.tagName!=='SELECT')return
   if(modal.open){
    if(popup==='settings'){settings[k]=['sound','tips','reduced','fast'].includes(k)?!!n:n;storeLocal('settings',settings);render(false);sound()}
@@ -1050,7 +1207,9 @@ document.addEventListener('change',async e=>{
     if(s.round<3&&unique(edit.program)){s=reduce(s,command(s,'editOffer',edit));save()}
     const state=[...modal.querySelectorAll('details')].map(d=>d.open);deal();modal.querySelectorAll('details').forEach((d,i)=>d.open=state[i])
    }else if(['law','amend'].includes(popup)){
+    const dState=[...modal.querySelectorAll('details')].map(d=>d.open)
     edit[k]=k==='repeal'?!!n:n;show((popup==='amend'?'Amender · ':'')+policies[edit.id].title,policyEditor(popup==='amend'),true)
+    modal.querySelectorAll('details').forEach((d,i)=>{if(dState[i]!==undefined)d.open=dState[i]})
    }else if(popup==='congress'){edit.x[+k[1]]=n;congress()}
    else if(popup==='foundation'&&foundDraft){
     if(k==='fhome')foundDraft.homeRegion=n

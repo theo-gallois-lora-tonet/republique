@@ -91,44 +91,44 @@ function programWorkshopView(){
 
  return pairs(
   stack(
-   panel('Atelier du programme & cap politique',`
+   panel('Programme du parti',`
     <div class="atelierSlogan">
-     ${input('sloganEdit','Votre slogan / cap public (modifiable librement)',s.profile.slogan,90)}
-     ${btn('saveSlogan','Enregistrer (0\u00a0PA)','primary')}
+     ${input('sloganEdit','Slogan et cap public',s.profile.slogan,90)}
+     ${btn('saveSlogan','Enregistrer le slogan (0\u00a0PA)','primary')}
     </div>
     <div class="eyebrow" style="margin-top:14px">Vos 3 piliers phares</div>
     <div class="pillarGrid">${s.profile.pillars.map((pid,idx)=>{
      const pol=policies[pid]
      return `<div class="pillarCard">
-      <div class="pillarTop"><small>Pilier #${idx+1}</small>${pol?infoBtn('pol-'+pol.id,'Fiche · '+pol.title):''}</div>
+      <div class="pillarTop"><small>Pilier ${idx+1}</small>${pol?infoBtn('pol-'+pol.id,'Fiche · '+pol.title):''}</div>
       <b>${pol?esc(pol.title):'—'}</b>
       <small>${pol?esc(areas[pol.area])+' · '+measureCostLabel(pol):''}</small>
-      ${btn('pickPillar '+idx,'Changer','soft')}
+      ${btn('pickPillar '+idx,'Changer le pilier '+(idx+1),'soft')}
      </div>`
     }).join('')}</div>
     <div class="diagBox">
-     <div class="eyebrow">Diagnostic en direct · Cohérence piliers / axes & impact finances</div>
+     <div class="eyebrow">Diagnostic en direct · Cohérence piliers / axes et impact budgétaire</div>
      <div class="kpiGrid smallKpi">
       <div class="kpiTile tone-${diag.coherence>=70?'good':diag.coherence>=50?'warn':'bad'}"><span>Cohérence piliers / axes</span><strong>${diag.coherence}/100</strong></div>
       <div class="kpiTile"><span>Coût brut / an</span><strong>${fmt(diag.grossCost,1)}\u00a0Md\u00a0C</strong></div>
       <div class="kpiTile tone-${defTone}"><span>Effet déficit / an</span><strong>${signed(diag.netDeficitEffect,1)}\u00a0Md\u00a0C</strong></div>
       <div class="kpiTile"><span>Alliés naturels</span><strong style="font-size:.84rem">${diag.partnerFit.length?diag.partnerFit.slice(0,3).join(', '):'Ciblé'}</strong></div>
      </div>
-     <small class="muted">${diag.coherence>=70?'Vos trois piliers reflètent fidèlement vos cinq axes idéologiques (couverture : '+diag.coveredZones+'/6 régions).':'Écart notable entre vos trois piliers phares et vos cinq axes : remplacez un pilier ci-dessus ou tenez un Congrès pour recaler votre ligne.'}</small>
+     <small class="muted">${diag.coherence>=70?'Vos trois piliers reflètent fidèlement vos cinq axes idéologiques (couverture : '+diag.coveredZones+'/6 régions).':'Écart notable entre vos trois piliers phares et vos cinq axes : remplacez un pilier ci-dessus ou convoquez un Congrès pour recaler vos cinq axes.'}</small>
     </div>
-    ${impactPreview({ap:1,up:['Réaligne ligne & image'],risk:'Coût crédibilité proportionnel au revirement'})}
-    ${s.phase==='action'?pa('congress','Tenir un congrès (réviser les 5 axes)',1,'soft wide'):`<small class="block">Congrès disponible après l’ouverture de la phase d’action.</small>`}
-   `,'Atelier du programme','','axes'),
-   panel('Alignement officiel / image perçue',`
+    ${impactPreview({ap:1,up:['Réaligne ligne et image'],risk:'Coût crédibilité proportionnel au revirement'})}
+    ${s.phase==='action'?pa('congress','Réviser les 5 axes en Congrès',1,'soft wide'):`<small class="block">Congrès disponible après l’ouverture de la phase d’action.</small>`}
+   `,'Slogan, piliers et ligne','','axes'),
+   panel('Ligne officielle et image perçue',`
     <div class="bipolarLegend">
      <span><i class="legSolid"></i>Ligne officielle</span>
      <span><i class="legRing"></i>Image perçue</span>
      <span class="semPill ${alignCls}">Alignement officiel / image : ${alignPct}\u00a0%</span>
     </div>
-    <p class="muted" style="margin:0 0 8px;font-size:.84rem">Distinct de la cohérence de vos 3 piliers : mesure si vos <b>discours médias</b> correspondent à votre <b>ligne officielle</b>. Un point cerclé d’or signifie qu’officiel et image coïncident.</p>
+    <p class="muted" style="margin:0 0 8px;font-size:.84rem">Mesure si vos <b>discours médias</b> correspondent à votre <b>ligne officielle</b>. Un point cerclé d’or signifie qu’officiel et image coïncident.</p>
     <div class="bipolarList">${p.x.map((v,i)=>bipolarBar(i,v,p.image?p.image[i]:v,p.color,true)).join('')}</div>
-    ${imgGap>=.8?note('Écart programme / image perçue ('+fmt(imgGap)+') : vos sorties médiatiques déplacent la perception publique. Un Congrès permet de réaligner la ligne.'):''}
-   `,'5 jauges bipolaires −3 à +3 · ⓘ → En savoir plus','','axes')
+    ${imgGap>=.8?note('Écart programme / image perçue ('+fmt(imgGap)+') : vos sorties médiatiques déplacent la perception publique. Un Congrès permet de réaligner vos cinq axes.'):''}
+   `,'5 jauges bipolaires −3 à +3','','axes')
   ),
   stack(
    panel('Personnalité, origine & traits dynamiques',`
@@ -196,8 +196,8 @@ function pressStudioView(){
  const probablePop=wear>=2?'Lassitude d’audience':curTone.pop>0?'Écho probable en hausse':'Effet mesuré'
  const expTone=isDivergent||wear>=2?'bad':curTone.cred>=1?'good':'warn'
 
- // 1. « ON VOUS DEMANDE DE RÉAGIR » (en premier : 2 demandes pertinentes max en tête)
- const reactPanel=panel('On vous demande de réagir',openReqs.length?openReqs.slice(0,2).map(it=>{
+ // 1. « INVITATIONS ET QUESTIONS REÇUES » (0 PA · Facultative)
+ const reactPanel=panel('Invitations et questions reçues',openReqs.length?openReqs.slice(0,3).map(it=>{
   const isLocal=it.media.includes('Invitation locale')||it.media.includes('Débat')
   const isRadio=it.media.includes('Radio')
   const who=isLocal?'Élus et habitants':isRadio?'Thomas Lefèvre':'Élodie Chassagne'
@@ -207,7 +207,7 @@ function pressStudioView(){
    <div class="partyHero" style="margin:0;width:100%;min-width:0">
     ${portraitSvg(portId,{size:44,accent:'#80571e',label:who})}
     <div style="min-width:0;flex:1">
-     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px"><span class="chip ${it.status==='relance'?'no':''}">${it.status==='relance'?'Relance':'Question'}</span><small>${esc(it.media)}</small></div>
+     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px"><span class="chip ${it.status==='relance'?'no':''}">${it.status==='relance'?'Relance · 0\u00a0PA':'Facultative · 0\u00a0PA'}</span><small>${esc(who)} · ${esc(it.media)}</small></div>
      <b style="display:block;font-size:.98rem;line-height:1.3">${esc(it.title)}</b>
      <small style="margin-top:2px">${esc(it.context)}</small>
     </div>
@@ -217,7 +217,7 @@ function pressStudioView(){
     ${it.canDefer&&it.status==='open'?btn(`pressAct ${it.id} defer 0`,'Répondre plus tard','soft'):''}
    </div>
   </div>`
- }).join('')+(openReqs.length>2?`<small class="muted">+ ${openReqs.length-2} autre(s) sollicitation(s) en attente.</small>`:''):'<p class="muted">Aucune demande de presse en attente ce trimestre.</p>','1 · Réactions attendues (0\u00a0PA)','','inbox')
+ }).join('')+(openReqs.length>3?`<small class="muted">+ ${openReqs.length-3} autre(s) sollicitation(s) en attente.</small>`:''):'<p class="muted">Aucune invitation ou question de presse en attente ce trimestre.</p>','Canal 1 · Répondre à la presse (0\u00a0PA · facultatif)','','inbox')
 
  // 2. « PRENDRE LA PAROLE » (Sujet d'abord -> Formats & coûts -> Position & Ton -> Lancer)
  const allOthers=s.parties.filter(q=>q.id!==s.me)

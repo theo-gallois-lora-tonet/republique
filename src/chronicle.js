@@ -6,7 +6,7 @@ function computeHistoriansEpitaph(s){
  const startSeats=s.initialSeats??s.initial[s.me]??0
  const delta=p.seats-startSeats
  const leaks=(s.v4.pacts||[]).filter(x=>x.leaked).length+(s.v4.scandalHistory||[]).filter(x=>x.leaked).length
- const keptPledges=(s.gov?.pledges||[]).filter(q=>q.status==='tenu').length+(p.promises||[]).filter(q=>q.done).length
+ const keptPledges=(inPower(s)?(s.gov?.pledges||[]).filter(q=>q.status==='tenu').length:0)+(p.promises||[]).filter(q=>q.done).length
  if(s.president===s.me&&p.passed>=3){
   return `« Figure tutélaire de la décennie, ${p.leader} aura durablement imprimé sa marque sur les institutions d’Astrée, conjuguant autorité présidentielle et réformes structurelles. »`
  }

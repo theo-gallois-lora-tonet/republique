@@ -1,6 +1,34 @@
 # République · Journal d’avancement
 
-## Statut : Grande Refonte (V6) validée et publiée sur `origin/main` (déploiement continu Vercel `https://republique-kappa.vercel.app`)
+## Statut : Passe UX, lisibilité, fluidité & qualité visuelle (locale, prête à inspecter — non publiée sur GitHub/Vercel)
+
+### Passe UX complète (interface et confort uniquement · 0 modification moteur / IA / règles / sauvegardes)
+- [x] **Contrat de parité stricte respecté à 100 %** :
+  - **0 ligne modifiée** dans les 21 modules moteur/données/IA/sauvegarde (`src/legacy-v1.js`, `data.js`, `content.js`, `economy.js`, `opinion.js`, `coalition.js`, `parliament.js`, `territories.js`, `press.js`, `events.js`, `stories.js`, `content-v5.js`, `bots.js`, `portraits.js`, `figures.js`, `info-sheets.js`, `scandals.js`, `governance.js`, `refonte.js`, `game.js`, `share.js`).
+  - **196/196 commandes** de `src/browser.js` conservées (+3 aides de navigation UX : `setupCat`, `setCustomize`, `openExplore`), **10/10 fichiers SHA-256** de `passation/reference-v1/` intacts, **0 mutation métier** lors des lectures/navigations/filtrages.
+- [x] **Accueil & Création en 3 étapes (`src/interface.js`, `src/style.css`, `src/browser.js`)** :
+  - Carte de menu unifiée (`.uxHomeMenu`), `Reprendre la partie` mis en tête avec rôle exact et suppression définitive du doublon `Session session d’hiver`.
+  - Étape 1 (`Format et difficulté`) : onglets `Formats · 5 | Défis · 3`, difficulté `Standard` visible d’emblée à `276 px` (contre `1 611 px` avant), indicateurs repliables et ouverture `Choisir le contexte ou la graine` sans mutation silencieuse ni reroll de graine (`toggleScenes` corrigé).
+  - Étape 2 (`Choisissez votre parti`) : liste radio compacte des 9 partis (et option 11 partis conservée) + dossier latéral fixe affichant `Identité et programme →` (`546 px`) et `Garder cette ligne et jouer` (`606 px` contre `1 193 px` avant) sans scroller.
+  - Étape 3 (`Identité et programme`) : un seul bouton de lancement cohérent avec le mode choisi (suppression de la concurrence à 2 boutons) ; curseurs `<input type="range">` 7 positions (`-3..+3`) avec libellé écrit en ligne, `aria-valuetext` mis à jour en direct sans remontage du DOM, et questionnaire de 6 dilemmes protégé.
+- [x] **Barre de contexte, Bureau & Dossier Montclair (`src/strategy.js`, `src/browser.js`, `src/style.css`)** :
+  - Barre de contexte persistante (`.uxContextBar`) réunissant saison/trimestre (`Automne 2028 · T4`), parti/sièges/rôle, trésorerie, bouton d’aide `PA` (`info pa` répondant à *de quoi s’agit-il ?* + *qu’est-ce que cela change ici ?*) et `Clore le trimestre`.
+  - Bandeau `Bureau` avec action principale intégrée (`Voir le projet →` + coût exact) : écart titre-bouton réduit de **`626 px → 170 px`** sur ordinateur (`1 137 px → 435 px` sur mobile `390×844`).
+  - Agenda `À l’ordre du jour` dédoublonné, suppression des faux badges `Expire ce trimestre` sur les engagements futurs de coalition (`Engagements de la coalition ⓘ` avec auteur, échéance exacte et lignes cliquables), règle `51 voix · seuil atteint` (zéro `+0 au-dessus du seuil`), et panneau `Votre situation` distinguant toujours votre parti du gouvernement.
+  - Dossier local `Montclair` en 2 colonnes : plan SVG entièrement redessiné sans aucune collision de texte + légende externe 3 lignes + `<details>` repliable sur mobile + **5 options numérotées à égalité visuelle stricte** (toutes visibles sans défilement, bas à `783 px`) + retour exact d’origine, de scroll et de focus.
+- [x] **Catalogue des mesures & Simulation (`src/strategy.js`, `src/browser.js`)** :
+  - `Explorer les mesures` ouvre directement `Explorer · 110` (1er bouton `Étudier` remonté de **`1 020 px → 505–562 px`**), filtres regroupés en barre structurée (recherche + `Thème`, `Région`, `Critère`), `Recommandations de cette partie` repliables, recherche instantanée in-place (`hopital == hôpital`, focus et curseur intacts, médiane **`28 ms`**), comparateur limité à 3 textes (y compris dans les recommandations), et restitution exacte des filtres/scroll/focus à l’annulation.
+  - Modale de simulation restructurée en 2 colonnes (`.uxSimGrid`) : réglages et bande `Au dépôt / Par trimestre / En année pleine` à gauche, projection de vote + règle complète (`vm.ruleTitle`, correction du texte brut `loi`) + **`Déposer le texte · 1 PA`** visible sans défilement à droite (`modalScrollH 1 185 px → 651 px`, zéro scroll), synchronisation exacte des variantes avec le financement actif.
+- [x] **Séance de vote, Atlas, Médias, Le Courrier d’Astrée, Carrière & Bilan (`src/hemicycle.js`, `src/atlas.js`, `src/press-studio.js`, `src/screens.js`, `src/chronicle.js`)** :
+  - En séance (`vote`), 3 boutons à égalité visuelle (`Pour`, `Contre`, `Abstention`), règle complète, titre explicite au-dessus de l’hémicycle (`Répartition des sièges` / `Projection de vote` / `Résultat du scrutin`).
+  - `Atlas` : légende unique claire sous la carte (zéro jargon *Pastel serré → profond bastion*), fin de la troncature `Trains du quotidie`, 0 bouton `< 44 px` (contre 7 avant), conservation de la région lors du basculement `Intentions ↔ Dernier scrutin`, correction de l’affichage de `canTreaty.why` / `canPact.why` pour les mouvements 0 siège (ancien `undefined` éliminé).
+  - `Le Courrier d’Astrée` : têtière éditoriale en tête, Une 2 colonnes avec `Dans le studio · 0 PA`, `Journal officiel` repliable et 13 dépêches en accordéons propres (`scrollH 3 282 px → 1 521 px`, Une remontée de `542 px → 419 px`).
+  - `Carrière` : suppression du doublon `Atelier du programme` (`Programme du parti`), boutons d’enregistrement nommés par leur périmètre exact (`Enregistrer le slogan (0 PA)`, `Enregistrer les 5 axes · 1 PA`), correction des champs de suivi des pétitions dans `Campagne` (`causeLabel`, `target`, `status`, `resultNote`, `0,3 M C`).
+  - `Bilan` : verdict 2 colonnes (`Résultat national` + `Sièges obtenus`), seuil national `4 %` explicite, comparatif national vs meilleur territoire, titre exact selon gain/conservation et épitaphe filtrée sur le rôle réel (`inPower(s)`).
+
+---
+
+## Historique : Grande Refonte (V6 · publiée sur `origin/main` · `8373e82`)
 
 ### Grande Refonte (6 Lots · Moteur & Rôles, DA Palais d’Astrée, Lois & Bréval, Médias & Débat TV, Atlas & Coulisses, Soirée 20h00 & Livre d’Histoire)
 - [x] **Lot 1 · Moteur, règles de rôle, cohérence budget/votes & zéro doublon (`src/refonte.js`, `src/governance.js`, `src/parliament.js`, `src/scandals.js`, `src/territories.js`, `src/game.js`)** :

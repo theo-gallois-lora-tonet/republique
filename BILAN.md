@@ -1,8 +1,52 @@
-# Bilan de vérification · République (Grande Refonte locale)
+# Bilan de vérification · République (Passe UX locale)
 
-Ce bilan distingue explicitement les **tests du moteur**, les **24 tests d’acceptation**, les **vérifications de rendu**, la **campagne de 200+ simulations**, les **parcours réellement joués et inspectés dans Chrome sur 6 viewports** et les **limites assumées** (aucun testeur humain externe n’a été sollicité ; aucune publication GitHub/Vercel n’a été effectuée).
+Ce bilan documente la **Passe UX, lisibilité, fluidité et qualité visuelle** (strictement interface et confort, **0 modification du moteur, de l’IA, des règles, des données ni du format de sauvegarde**), testée localement dans Node et Google Chrome headless sans aucune publication GitHub/Vercel.
 
-## 00. Synthèse des preuves · Grande Refonte (locale, avant publication)
+## 000. Synthèse des preuves · Passe UX (locale, avant publication)
+
+| Contrôle | Méthode | Résultat mesuré |
+| --- | --- | --- |
+| **Parité moteur / IA / données / V1** | `git diff origin/main` sur les 21 modules moteur + `shasum -a 256` | **0 ligne modifiée** dans les 21 modules moteur · **10/10 SHA-256** de `passation/reference-v1/` intacts · **196/196 commandes** `browser.js` conservées (+3 aides UX) · **0 mutation métier** sur 14 navigations/lectures |
+| **Recette UX 30 cas obligatoires (Chrome réel)** | `node tests/ux-recette-30.mjs` | **30 / 30 réussis** · **0 erreur console** · **0 débordement** sur **11 viewports** (`320×640` à `1440×900` + `844×390` paysage) + **zoom 200 %** + `prefers-reduced-motion` |
+| **Latences UI mesurées (Chrome headless rAF, 10 cycles)** | `performance.now()` dans Chrome sur `dist/index.html` | Recherche locale : **28,6 ms** médiane (**32,6 ms** max, seuil `< 100 ms`) · Modale locale : **29,1 ms** médiane (**36,6 ms** max, seuil `< 100 ms`) · Transition de vue : **28,5 ms** médiane (**29,4 ms** max, seuil `< 250 ms`) |
+| **Moteur V1–V6, Rendus, Acceptation 24 & 200 simulations** | `check-v2.mjs`, `views-v2.mjs`, `acceptation-24.mjs`, `simulate-200.mjs` | **30/30** moteur · **836/836** rendus dynamiques · **24/24** acceptation · **200/200** simulations (**2 544 trimestres**, **0 échec**, chiffres strictement identiques à `origin/main`) |
+| **Autonomie du livrable** | `node build.mjs` | `dist/index.html` autonome (**1 997 Ko**, 0 dépendance réseau à l’exécution) |
+
+### Mesures géométriques réelles AVANT / APRÈS (même partie `seed 139`, T4 2028, UC 11 sièges, Chrome `1363×936` & mobile `390×844`)
+
+| Parcours & repère mesuré | Avant (`8373e82`) | Après (Passe UX) | Constat |
+| --- | ---: | ---: | --- |
+| **Format (Étape 1)** · hauteur / bouton `Standard` | `1 852 px` / `1 611 px` (hors écran) | **`936 px`** / **`276 px`** | Zéro scroll ; difficulté visible immédiatement |
+| **Parti (Étape 2)** · bouton `Garder cette ligne et jouer` | `1 193 px` (hors écran) | **`606 px`** | Accès programme (`546 px`) et lancement direct sans scroller |
+| **Programme (Étape 3)** · boutons de lancement concurrents | 2 boutons (`2 149 px`) | **1 bouton unique (`936 px`)** | Zéro concurrence entre deux CTA |
+| **Bureau (`1363×936`)** · écart titre `Montclair` → `Voir le projet` | `626 px` (`110 → 736 px`) | **`170 px`** (`191 → 361 px`) | Même zone visuelle, cible `< 250 px` tenue |
+| **Bureau (`390×844` mobile)** · position `Voir le projet` | `1 137 px` (hors écran) | **`435 px`** (`0 px` overflow) | Dossier et action principale visibles au premier écran |
+| **Bureau** · faux `Expire ce trimestre` sur engagements futurs | Présent (`true`) | **Supprimé (`false`)** | Échéance datée + propriétaire de coalition + `ⓘ` |
+| **Montclair** · 5 options à égalité visuelle / bas 5e option | Inégales (`primary` vs `soft`) / `1 214 px` | **Égales (`.uxOptionBtn`) / `783 px`** | 5 choix complets visibles sans scroll, plan SVG sans collision |
+| **Mesures (`Explorer`)** · 1er bouton `Étudier` | `1 020 px` (hors écran) | **`505–562 px`** | 1er résultat exploitable dès le premier écran |
+| **Simulation (`Équipes hospitalières`)** · scroll / `Déposer` | `1 185 px` / `1 167 px` (hors écran) | **`651 px` (0 scroll) / `545 px`** | Coûts, règle complète, projection et dépôt visibles sans scroll |
+| **Atlas (`1363×936`)** · contrôles `< 44 px` | 7 boutons | **`0` bouton** | Tous les contrôles tactiles ≥ 44 px |
+| **Le Courrier d’Astrée** · hauteur / 1er titre Une | `3 282 px` / `542 px` | **`1 521 px` / `419 px`** | Têtière en tête, dépêches en accordéons propres |
+| **Carrière** · doublon titre `Atelier du programme` | `2` | **`0`** (`Programme du parti`) | Bouton `Enregistrer le slogan (0 PA)` nommé par périmètre |
+
+### Anomalies moteur/données isolées (NON modifiées dans cette passe UX)
+1. **Écart de coût catalogue vs simulation (`3,0 Md C/an` vs `3,03–3,18 Md C/an`)** : le catalogue affiche le coût de base (`p.cost`), tandis que `terms()` dans le moteur indexe les montants sur `s.m.gdp / 500`. L’interface affiche désormais une précision explicite dans la modale de simulation (« Base catalogue X Md C indexée sur le PIB actuel ») sans toucher `terms()`.
+2. **Rejeu inter-moteurs JS sur une sauvegarde fondateur (`mode: 4, founder: true`, graine 77 sans `custom`)** : constaté de façon identique sur `origin/main` (avant la passe UX), un export de 73 commandes généré dans Node v20 peut rejeter le rejeu `unpack()` dans Chrome headless avec `Ordre périmé`, alors qu’il se recharge dans Node et que les sauvegardes générées/rechargées dans Chrome ou en formats standards (`mode: 1/2`) passent dans les deux environnements. À investiguer dans une passe moteur dédiée (`src/game.js`).
+3. **Temps de rejeu `unpack()` sur des sauvegardes longues (12–16 trimestres)** : la sauvegarde étant stockée comme journal de commandes rejoué depuis le tour 0 dans `src/game.js`, le chargement initial d’une partie tardive prend ~3–4 s de calcul moteur (distinct des transitions UI mesurées à 27–37 ms).
+
+### Protocole d’essai humain à froid recommandé (Section 10 · aucun testeur sollicité)
+1. *« Vous souhaitez jouer un mandat en Difficile avec un programme personnalisé. Montrez ce que vous avez choisi avant de commencer. »*
+2. *« Vous revenez après trois jours. Qui gouverne ? Quel dossier vous concerne ? Ouvrez-le sans dépenser de point. »*
+3. *« Trouvez une mesure pour les hôpitaux. Dites ce que vous payez maintenant, ce que le pays paierait sur un an et ce qui reste à voter. Revenez à votre recherche. »*
+4. *« Consultez la région de Montclair puis expliquez quelle autorité décide et ce qui distingue les deux tracés. Retrouvez votre Bureau. »*
+
+### Limites assumées
+- Tests conduits sur **Chrome headless (macOS)** en émulation pour les viewports mobiles/tablettes (non vérifié sur Safari iOS, Firefox, ni smartphone physique).
+- Synthèse Web Audio vérifiée côté commandes/états (`aria-pressed`, 0 exception), sans écoute physique.
+
+---
+
+## 00. Synthèse des preuves · Grande Refonte (V6 · conservée sur `origin/main` · `8373e82`)
 
 | Contrôle | Méthode | Résultat mesuré |
 | --- | --- | --- |

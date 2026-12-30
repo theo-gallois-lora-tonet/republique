@@ -59,16 +59,31 @@ const MAP_GROUPS=[
  {id:'projets',label:'Projets',layers:['projects']}
 ]
 const MAP_LAYERS=[
- {id:'party',group:'votes',label:'Intentions & scrutins',unit:'marge %',legend:'Pastel serré → profond bastion · ≈ signale un coude-à-coude (< 0,5 pt)'},
- {id:'care',group:'vie',label:'Accès aux soins',unit:'/ 100',legend:'Plus élevé = meilleur accès aux soins (vert ≥ 65 · ambre 45–64 · carmin < 45)'},
- {id:'housing',group:'vie',label:'Tension logement',unit:'/ 100',legend:'Plus élevé = loyers plus tendus (vert < 45 faible · carmin ≥ 68 forte)'},
- {id:'mob',group:'vie',label:'Mobilisation',unit:'/ 100',legend:'Plus élevé = mobilisation forte (vert calme · carmin cortèges)'},
+ {id:'party',group:'votes',label:'Intentions & scrutins',unit:'marge %',legend:'Teinte du parti en tête (plus soutenue si l’écart est large) · ≈ écart inférieur à 0,5\u00a0pt'},
+ {id:'care',group:'vie',label:'Accès aux soins',unit:'/ 100',legend:'Vert ≥\u00a065 · Ambre 45–64 · Carmin <\u00a045'},
+ {id:'housing',group:'vie',label:'Tension logement',unit:'/ 100',legend:'Vert <\u00a045 (calme) · Ambre 45–67 · Carmin ≥\u00a068 (forte tension)'},
+ {id:'mob',group:'vie',label:'Mobilisation',unit:'/ 100',legend:'Vert calme · Ambre modérée · Carmin cortèges'},
  {id:'env',group:'vie',label:'Environnement',unit:'/ 100',legend:'Plus élevé = meilleure qualité écologique (0–100)'},
  {id:'migration',group:'vie',label:'Accueil & migration',unit:'% accueil',legend:'Répartition régionale de l’accueil et flux frontaliers'},
- {id:'unemp',group:'activite',label:'Chômage & emploi',unit:'% chômage',legend:'Vert < 6 % · Ambre 6–10 % · Carmin > 10 %'},
+ {id:'unemp',group:'activite',label:'Chômage & emploi',unit:'% chômage',legend:'Vert <\u00a06\u00a0% · Ambre 6–10\u00a0% · Carmin >\u00a010\u00a0%'},
  {id:'diplomacy',group:'activite',label:'Échanges & voisins',unit:'flux',legend:'Flux commerciaux et frontières (vert fluide · ambre tendu · carmin crise)'},
  {id:'projects',group:'projets',label:'Chantiers publics',unit:'chantiers',legend:'Nombre de lois et chantiers actifs dans le territoire'}
 ]
+
+function atlasLayerLegend(){
+ const sp=MAP_LAYERS.find(l=>l.id===mapLayer)||MAP_LAYERS[0]
+ if(mapLayer==='party'){
+  const useElec=mapMode==='election'&&s?.lastElection
+  return useElec
+   ?`Dernier scrutin (${s.lastElection.date}) · teinte du parti arrivé en tête (≈ écart <\u00a00,5\u00a0pt)`
+   :`Intentions de vote (${s?date(s.t):''}) · teinte du parti en tête (≈ écart <\u00a00,5\u00a0pt)`
+ }
+ return `${sp.label} · ${sp.legend}`
+}
+
+function atlasHintHtml(){
+ return `Zoom ${Math.round(atlasZoom*100)}\u00a0% · <b>${esc(atlasLayerLegend())}</b>${atlasZoom<=1.3?' · Zoomez >\u00a0130\u00a0% pour révéler villes et chantiers':''}`
+}
 
 // 4 pays voisins exactement positionnés comme la maquette (Lydor O, Valmont N, Maréa E, Sévérie SE)
 const NEIGHBOR_GEO={
@@ -357,7 +372,7 @@ function mapView(){
  // 4c. LOD progressif (révélé quand zoom > 1,3x) : villes secondaires, ports, CHU, sites industriels & chantiers actifs cliquables
  const activeWorks=s.laws.filter(b=>b.work<policies[b.id].lag).slice(0,4).map((b,idx)=>{
   const z=policies[b.id].zones[0]??0,ar=ATLAS_REGIONS[z]
-  return {id:'work_'+b.id,reg:z,x:ar.city2[0]+idx*14,y:ar.city2[1]-12,kind:'work',short:policies[b.id].title.slice(0,18),name:'Chantier : '+policies[b.id].title,desc:'Travaux en cours ('+b.work+'/'+policies[b.id].lag+' trim.)',law:b.id}
+  return {id:'work_'+b.id,reg:z,x:ar.city2[0]+idx*14,y:ar.city2[1]-12,kind:'work',short:policies[b.id].title,name:'Chantier : '+policies[b.id].title,desc:'Travaux en cours ('+b.work+'/'+policies[b.id].lag+' trim.)',law:b.id}
  })
  const poiNodes=[...ATLAS_POIS,...activeWorks].map(pt=>{
   const glyph=pt.kind==='chu'?'+':pt.kind==='port'?'⚓':pt.kind==='rail'?'═':pt.kind==='work'?'⚒':pt.kind==='agri'?'✿':'●'
@@ -369,7 +384,6 @@ function mapView(){
   </g>`
  }).join('')
  const lodLayer=`<g id="atlasLod" class="atlasLod ${atlasZoom>1.3?'visible':''}">${poiNodes}</g>`
- const curLayerSpec=MAP_LAYERS.find(l=>l.id===mapLayer)||MAP_LAYERS[0]
 
  return `<div class="atlasFrame">
   <div id="atlasTip" class="atlasTip" hidden></div>
@@ -381,11 +395,11 @@ function mapView(){
    ${atlasCheckeredFrame()}
   </svg>
   <div class="atlasFootBar">
-   <span class="atlasHint">Zoom ${Math.round(atlasZoom*100)}\u00a0% · <b>${esc(curLayerSpec.label)}</b> : ${esc(curLayerSpec.legend||'')} ${atlasZoom<=1.3?'· Zoomez >\u00a0130\u00a0% pour révéler villes & chantiers':''}</span>
+   <span class="atlasHint">${atlasHintHtml()}</span>
    <div class="atlasControls" role="group" aria-label="Contrôles de zoom de l’atlas">
-    ${btn('atlasZoom out','−','atlasBtn')}
-    ${btn('atlasZoom reset','↺','atlasBtn')}
-    ${btn('atlasZoom in','+','atlasBtn')}
+    ${btn('atlasZoom out','−','atlasBtn','','aria-label="Dézoomer l’Atlas"')}
+    ${btn('atlasZoom reset','↺','atlasBtn','','aria-label="Recentrer l’Atlas"')}
+    ${btn('atlasZoom in','+','atlasBtn','','aria-label="Zoomer dans l’Atlas"')}
    </div>
   </div>
  </div>`
@@ -447,15 +461,17 @@ function neighborInspectorHtml(nbId){
   const relatedLaws=nb.id==='lydor'?['accord','diversifier','reserve']:nb.id==='valmont'?['hopital','rail','accueil_etudes']:nb.id==='marea'?['missions','diversifier','reserve']:['frontieres_controle','asile_delais','repartition_accueil']
  const trSpec=typeof TREATIES_V5!=='undefined'?TREATIES_V5.find(x=>x.nb===nb.id):null
  const trState=trSpec?s.v5?.treaties?.[trSpec.id]:null
- const canTreaty=typeof roleCapability==='function'?roleCapability(s,'treaty'):{ok:s.gov?.pm===s.me,reason:'Réservé au Premier ministre.'}
- const canDiplo=typeof roleCapability==='function'?roleCapability(s,'diplo_state'):{ok:inPower(s),reason:'Réservé au gouvernement.'}
+ const canTreaty=typeof roleCapability==='function'?roleCapability(s,'treaty'):{ok:s.gov?.pm===s.me,why:'Réservé au Premier ministre.'}
+ const canDiplo=typeof roleCapability==='function'?roleCapability(s,'diplo_state'):{ok:inPower(s),why:'Réservé au gouvernement.'}
+ const treatyWhy=canTreaty.why||canTreaty.reason||'Réservé au Premier ministre.'
  const trHtml=trSpec?`<div class="companyCard" style="margin-top:10px">
   <div class="companyHead"><b>${esc(trSpec.title)}</b><span class="semPill ${trState?.active?'is-good':'is-muted'}" style="flex-shrink:0">${trState?.active?'En vigueur':'Non ratifié'}</span></div>
   <small>${esc(trSpec.desc)}</small>
   <p style="margin:4px 0 8px"><b>Effet :</b> ${esc(trSpec.bonus)} ${infoBtn('traites','Comprendre les traités')}</p>
   ${a?(canTreaty.ok
     ?((trState?.lastAct??-10)>=s.t?'<small class="muted">Décision déjà prise sur ce traité ce trimestre.</small>':trState?.active?pa('treaty '+trSpec.id+' suspend','Suspendre le traité',1,'soft'):pa('treaty '+trSpec.id+' sign','Ratifier / Renouveler',1,'primary'))
-    :`<small class="muted">${esc(canTreaty.reason)} Vous pouvez toutefois exercer une influence publique ci-dessous.</small>`):''}
+    :`<small class="muted">${esc(treatyWhy)} Vous pouvez toutefois exercer une influence publique ci-dessous.</small>`)
+    :`<small class="muted">${esc(treatyWhy)}</small>`}
  </div>`:''
  const nonGovInfluence=a&&!canDiplo.ok?`<div class="eyebrow" style="margin-top:12px">Actions d’influence (hors gouvernement · sans signature d’État)</div>
   <div class="btns">

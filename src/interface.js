@@ -1,9 +1,9 @@
 const $=q=>document.querySelector(q),root=$('#root'),modal=$('#modal'),helpPop=$('#helpPop'),helpBackdrop=$('#helpBackdrop')
 let s=null,page='home',sub=0,edit=null,options=null,setupStep=1,quizAnswers=[1,1,1,1,1,0],settings={volume:25,sound:false,size:1,reduced:false,fast:false,tips:true}
 let picking=0,guide=0,activeGroup=0,localError='',mapMode='poll',mapLayer='party',mapDisplayMode='map',mapHighlightLaw='',mSearch='',mArea=-1,mTag='',pickerTarget=null,foundDraft=null,feedbackPage='bureau',portraitFilter='all',figureFilter='all',figureView='grid',pressTone='pedagogique',studioFormat='conference',studioTheme=0,studioAngle=0,studioRegion=0,studioRival=-1,simSelected=[],journalCat=0,govSub=0,journalArchiveIdx=0,pendingChallenge=null,quickSearchQuery=''
-let setupCustomize=false,setupQuizMode=false,setupQuizStep=0,setupQuizSet=null,setupManualAxes=[],setupCompareParty=-1,setupShowScenarios=false
+let setupCustomize=false,setupQuizMode=false,setupQuizStep=0,setupQuizSet=null,setupManualAxes=[],setupCompareParty=-1,setupShowScenarios=false,setupCat=0
 let budgetChoiceKey='maintain',primeChoiceKey='range',coalStep=1,coalDraftA=null,coalDraftB=null,coalCompare=false
-let lawSub='mine',lawPage=0,lawRegion=-1,lawCompare=[],lockFund=false,medTopic=-1,medShowFormats=false,electionTab=0,lastScrollY=0
+let lawSub='explore',lawPage=0,lawRegion=-1,lawCompare=[],lockFund=false,medTopic=-1,medShowFormats=false,electionTab=0,lastScrollY=0,localOrigin='bureau',catalogReturn=null
 
 let seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]||1
 const icons={
@@ -43,7 +43,7 @@ function crest(w=42){
  const leaves=[0,1,2,3,4,5].map(i=>`<path transform="rotate(${i*15} 40 38)" d="M12 38Q3 32 6 25Q13 30 12 38M12 38Q13 28 20 26Q19 35 12 38"/>`).join('')
  return `<svg aria-hidden="true" width="${w}" height="${w*.85}" viewBox="0 0 80 68" fill="currentColor"><g transform="rotate(-73 40 38)">${leaves}</g><g transform="translate(80 0) scale(-1 1) rotate(-73 40 38)">${leaves}</g><path d="M40 1l2.4 6.7h7L44 12l2 7-6-4.1-6 4.1 2-7-5.4-4.3h7zM20 33l20-11 20 11zM21 50h38v3H21zM24 35h5v13h-5zm9 0h5v13h-5zm9 0h5v13h-5zm9 0h5v13h-5z"/><path d="M12 32q1 23 30 30m26-30Q67 55 38 62" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`
 }
-const btn=(a,label,cls='soft',disabled='')=>`<button type="button" class="${cls}" data-a="${esc(a)}" ${disabled?'disabled title="'+esc(disabled)+'"':''}>${label}</button>`
+const btn=(a,label,cls='soft',disabled='',extra='')=>`<button type="button" class="${cls}" data-a="${esc(a)}" ${disabled?'disabled title="'+esc(disabled)+'"':''} ${extra}>${label}</button>`
 const iconBtn=(a,k,title)=>`<button type="button" class="icon" data-a="${a}" aria-label="${title}" title="${title}">${ic(k)}</button>`
 const infoBtn=(key,label='Aide contextuelle')=>`<button type="button" class="ibtn" data-a="info ${esc(key)}" aria-label="${esc(label)}" title="${esc(label)}"><span>ⓘ</span></button>`
 const field=(key,label,values,current,keys=null)=>`<label>${label}<select data-k="${key}">${values.map((v,i)=>`<option value="${esc(keys?keys[i]:i)}" ${(keys?keys[i]:i)==current?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`
@@ -116,17 +116,26 @@ function dynamicHelpContent(key){
  return {...h,example}
 }
 
+function seasonDate(t){
+ const names=['Hiver','Printemps','Été','Automne']
+ const y=2027+Math.floor(t/4),q=(t%4)+1
+ return {season:names[(q-1)%4],year:y,q:'T'+q,full:`${names[(q-1)%4]}\u00a0${y}\u00a0·\u00a0T${q}`}
+}
+
+function resumeRoleShort(st){
+ if(!st)return ''
+ const rk=getPlayerRoleKey(st)
+ return ({hors:'Hors Assemblée',pm:'Premier ministre',president:'Président',majorite:'Majorité',opposition:'Opposition',chef_groupe:'Consultations'})[rk]||getPlayerTitle(st)
+}
+
 function resumeStake(st){
  if(!st)return ''
- if(st.phase==='formation')return 'Consultations pour former un gouvernement'
- if(st.phase==='vote')return 'Séance parlementaire en cours'
- if(st.phase==='résultat')return 'Résultat d’un scrutin à suivre'
+ if(st.phase==='formation')return 'Consultations'
+ if(st.phase==='vote')return 'Séance parlementaire'
+ if(st.phase==='résultat')return 'Résultat de scrutin'
  if(st.phase==='bilan')return 'Résultats législatifs'
  if(st.phase==='rapport')return 'Bilan du trimestre'
- if(typeof detectBudgetConflict==='function'){const cf=detectBudgetConflict(st);if(cf&&cf.hasConflict&&cf.mainDissenter)return 'Budget contesté par '+cf.mainDissenter.tag}
- if(st.terr?.breval?.stage>=1&&!st.terr.breval.resolved&&st.terr.breval.stance===null)return 'Dossier Aciéries de Bréval'
- if(st.crisis&&st.crisis.answer===null){const ev=events.find(e=>e.id===st.crisis.id);if(ev)return ev.title}
- return st.parties[st.me]?.seats===0?'Implantation hors Assemblée':'Session '+quarterSeason(st.t).short.toLowerCase()
+ return resumeRoleShort(st)
 }
 
 function toolsUI(home=false){
@@ -139,29 +148,31 @@ function homeScreen(){
   <p><b>${esc(profiles[pendingChallenge.party]?.name||'Parti')}</b> · Format ${esc(modes[pendingChallenge.mode]||'Mandat')} (${esc(DIFFS[diffKey(pendingChallenge.diff)].name)})</p>
   ${actionsBar(btn('acceptChallenge',ic('play')+'Relever ce défi','primary'),btn('dismissChallenge','Ignorer','soft'))}
  </div>`:''
- const activeStake=s?resumeStake(s):''
+ const activeRole=s?resumeStake(s):''
+ const primaryRow=s
+  ?`<button type="button" class="uxActiveRun" data-a="resume">${ic('play',22)}<span><strong>Reprendre la partie</strong><small>${esc(you().name)} · ${date(s.t)} · ${esc(activeRole)}</small></span></button>
+    <button type="button" class="uxMenuRow" data-a="quickStart">${ic('star',19)}<span><strong>Partie rapide</strong><small>16\u00a0trimestres · Standard · 15 à 25\u00a0min</small></span></button>`
+  :`<button type="button" class="uxActiveRun" data-a="quickStart">${ic('play',22)}<span><strong>Partie rapide</strong><small>16\u00a0trimestres · Standard · 15 à 25\u00a0min</small></span></button>`
  return `<div class="home"><div class="homeTop">${toolsUI(true)}</div><div class="titleblock">
- <div class="seal"><span></span>${crest(83)}<span></span></div>
+ <div class="seal"><span></span>${crest(78)}<span></span></div>
  <h1>République</h1>
  <div class="motto">Stratégie politique</div>
  ${chalBox}
- <div class="menu">${s
-  ?btn('resume',ic('play')+'Reprendre la partie','primary large')+'<div class="resumeMeta">'+esc(you().name)+' · '+date(s.t)+'<small style="font-weight:400;color:#2e4861">'+esc(activeStake)+'</small></div>'+btn('quickStart',ic('star')+'Partie rapide','paper large')+btn('setup',ic('plus')+'Configurer une partie','paper large')
-  :btn('quickStart',ic('play')+'Partie rapide','primary large')+btn('setup',ic('plus')+'Configurer une partie','paper large')}
- ${btn('tutorial',ic('book')+'Initiation guidée','paper large')}
- ${btn('saves',ic('folder')+'Charger une sauvegarde','text large')}
+ <div class="uxHomeMenu">
+  ${primaryRow}
+  <button type="button" class="uxMenuRow" data-a="setup">${ic('plus',19)}<span><strong>Configurer une partie</strong><small>Format, difficulté, parti et programme</small></span></button>
+  <button type="button" class="uxMenuRow" data-a="tutorial">${ic('book',19)}<span><strong>Initiation guidée</strong><small>Premiers pas sans écraser votre carrière</small></span></button>
+  <button type="button" class="uxMenuRow" data-a="saves">${ic('folder',19)}<span><strong>Charger une sauvegarde</strong></span></button>
  </div>
- <div class="homeExplain">
-  <b>Partie rapide</b> : une législature de 16 trimestres (15–25 min) en Standard.<br>
-  <b>Initiation guidée</b> : premiers pas accompagnés, sans jamais écraser une carrière en cours.<br>
-  <span style="color:var(--ink-muted)">Sauvegarde automatique dans votre navigateur (export JSON possible à tout moment).</span>
- </div></div><div class="stamp">Astrée &nbsp; ◆ &nbsp; Simulation politique</div></div>`
+ <div class="uxHomeFoot">Sauvegarde automatique dans ce navigateur</div>
+ </div><div class="stamp">Astrée &nbsp; ◆ &nbsp; Simulation politique</div></div>`
 }
 
 function startSettings(tutorial=false){
  const sd=seed()
  options={...defaults,seed:sd,mode:tutorial?0:2,scenario:-1,diff:tutorial?'decouverte':'standard',founder:false,homeRegion:0,portraitId:'party_0',originId:'maire',challenge:null,expandedLandscape:false,custom:clone(profiles[0])}
  setupStep=1
+ setupCat=0
  setupCustomize=false
  setupQuizMode=false
  setupQuizStep=0
@@ -187,11 +198,17 @@ function setupPreview(o){
 function axisInputs(p,prefix='x',showHelp=true){
  return axes.map((a,j)=>{
   const val=limit(Math.round(p.x[j]),-3,3)
+  const lbl=axisLabels[j][val+3]
   const h=axisHelp[j][val+3]
-  return `<div class="axisControl">
-   <div class="axisHead"><span><b>${a.join(' / ')}</b></span>${showHelp?infoBtn(`axis-${j}-${val+3}`,'Détail de la position : '+axisLabels[j][val+3]):''}</div>
-   <select data-k="${prefix}${j}" aria-label="${a.join(' / ')}">${AXIS_LEVELS.map((lv,k)=>`<option value="${lv}" ${lv===val?'selected':''}>${esc(axisLabels[j][k])}</option>`).join('')}</select>
-   <small class="axisHint">${esc(h.sense)}</small>
+  const inpId=`ax_${prefix}_${j}`
+  return `<div class="uxAxis" data-axis-wrap="${prefix}${j}">
+   <div class="uxAxisHead">
+    <label for="${inpId}">${a.join(' / ')}</label>
+    <span class="uxAxisVal"><b data-axis-out="${prefix}${j}">${esc(lbl)}</b>${showHelp?infoBtn(`axis-${j}-${val+3}`,'Détail de la position : '+lbl):''}</span>
+   </div>
+   <input id="${inpId}" type="range" min="-3" max="3" step="1" value="${val}" data-k="${prefix}${j}" aria-valuetext="${esc(lbl)}">
+   <div class="uxAxisEnds"><span>${a[0]}</span><span>${a[1]}</span></div>
+   <small class="axisHint" data-axis-hint="${prefix}${j}">${esc(h.sense)}</small>
   </div>`
  }).join('')
 }
@@ -201,127 +218,159 @@ function setupScreen(){
  const baseProfile=profiles[o.me]||profiles[0]
  const rupture=isFounder?0:round(distance(c.x,baseProfile.x)+c.goals.filter(g=>!baseProfile.goals.includes(g)).length*.35)
  const mInfo=modeMeta[o.mode],dInfo=DIFFS[diffKey(o.diff)]
+ const activeChal=o.challenge?CHALLENGES_V6.find(x=>x.id===o.challenge):null
  const remainingQuarters=prev.leg-prev.startT
  const qSet=setupQuizSet||pickQuizSet(o.seed)
- const stepper=`<div class="stepper" role="tablist" aria-label="Étapes de création">
-  ${[['1','Format et contexte'],['2','Parti ou fondation'],['3','Identité et programme']].map(([num,lbl],idx)=>
-   `<button type="button" class="stepbtn ${setupStep===idx+1?'on':setupStep>idx+1?'done':''}" data-a="setupStep ${idx+1}"><i>${num}</i><span>${lbl}</span></button>`
+ const shortDurs=['16\u00a0trim.','6\u00a0trim.','16\u00a0trim.¹','Illimitée','12\u00a0trim.']
+ const shortDescs=[
+  'Apprenez à négocier, voter et clore un premier tour.',
+  'La majorité est déjà en place. Le scrutin approche.',
+  'Défendez votre programme jusqu’aux législatives.',
+  'Continuez au fil des gouvernements et des élections.',
+  'Fondez un mouvement et faites élire vos premiers députés.'
+ ]
+ const stepTitles=['Format et difficulté','Choisissez votre parti','Identité et programme']
+ const stepper=`<nav class="uxSteps" aria-label="Étapes de création">
+  ${[['1','Format'],['2','Parti'],['3','Programme']].map(([num,lbl],idx)=>
+   `<button type="button" class="uxStepBtn ${setupStep>idx+1?'done':''}" data-a="setupStep ${idx+1}" ${setupStep===idx+1?'aria-current="step"':''}><span class="uxStepNum">${num}</span><span>${lbl}</span></button>`
   ).join('')}
- </div>`
+ </nav>`
 
  let body=''
  if(setupStep===1){
-  body=pairs(
-   stack(
-    panel('Format et difficulté',`
-     <div class="modeGrid">${modeMeta.map(m=>`<button type="button" class="modeCard ${o.mode===m.id&&!o.challenge?'chosen':''}" data-a="pickMode ${m.id}">
-      <strong>${esc(m.name)}</strong><small>${esc(m.desc)}</small>
-      <div class="modeMeta">
-       <span><b>Objectif :</b> ${esc(m.objective)}</span>
-       <span><b>Durée :</b> ${esc(m.length)}</span>
-       <span><b>Rôle initial :</b> ${esc(m.role)}</span>
-       <span><b>Fin :</b> ${esc(m.endCondition)}</span>
-      </div>
-     </button>`).join('')}</div>
-     <div class="eyebrow" style="margin-top:14px">Défis ciblés (optionnel)</div>
-     <div class="challengeGrid">${CHALLENGES_V6.map(ch=>`<button type="button" class="challengeCard ${o.challenge===ch.id?'chosen':''}" data-a="pickChallenge ${ch.id}">
-      <strong>${esc(ch.name)}</strong>
-      <small>${esc(ch.duration)} · ${esc(ch.role)}</small>
-      <small style="margin-top:4px;color:var(--ink)">${esc(ch.desc)}</small>
-     </button>`).join('')}</div>
-     <div class="diffRow"><div class="eyebrow">Niveau de difficulté (3 points d’action et 6\u00a0M\u00a0C de plafond pour tous)</div>
-     <div class="diffGrid">${DIFF_KEYS.map(dk=>{const d=DIFFS[dk];return `<button type="button" class="diffBtn ${o.diff===dk?'chosen':''}" data-a="pickDiff ${dk}"><b>${esc(d.name)}</b></button>`}).join('')}</div>
-     <p class="note"><b>${esc(dInfo.name)} :</b> ${esc(dInfo.desc)}<br><small style="margin-top:4px">${esc(dInfo.contrast)}</small></p></div>
-    `,'Étape 1 / 3','','formats')
-   ),
-   stack(
-    panel('Contexte d’Astrée',`
-     <div class="briefing" style="margin-top:0">
-      <div class="briefHead"><h3>${esc(prev.title)}</h3>${chip(remainingQuarters+'\u00a0trimestres avant législatives',prev.earlyElection?'no':'')}</div>
-      <p>${esc(prev.desc)}</p>
-      ${prev.earlyElection?note('Élection rapprochée : les objectifs et délais sont adaptés aux '+remainingQuarters+' trimestres disponibles.',true):''}
-      <div class="miniStats">
+  const activeName=activeChal?activeChal.name:mInfo.name
+  const activeDur=activeChal?activeChal.duration:(shortDurs[o.mode]||mInfo.length).replace('¹','')
+  const listHtml=setupCat===0
+   ?`<div class="uxChoiceList isFormats">${modeMeta.map(m=>{
+     const on=o.mode===m.id&&!o.challenge
+     return `<button type="button" class="uxChoice" data-a="pickMode ${m.id}" aria-pressed="${on?'true':'false'}">
+      <span class="uxCircle" aria-hidden="true"></span>
+      <span class="uxChoiceGrow"><strong>${esc(m.name)}</strong><small>${esc(shortDescs[m.id]||m.desc)}</small></span>
+      <span class="uxChoiceEnd">${shortDurs[m.id]||esc(m.length)}</span>
+     </button>`
+    }).join('')}</div>
+    <small style="margin-top:8px">¹ Le mandat dure six trimestres en cas d’élections anticipées. ${esc(mInfo.endCondition)}</small>`
+   :`<div class="uxChoiceList">${CHALLENGES_V6.map(ch=>{
+     const on=o.challenge===ch.id
+     return `<button type="button" class="uxChoice" data-a="pickChallenge ${ch.id}" aria-pressed="${on?'true':'false'}">
+      <span class="uxCircle" aria-hidden="true"></span>
+      <span class="uxChoiceGrow"><strong>${esc(ch.name)}</strong><small>${esc(ch.desc)} (${esc(ch.role)})</small></span>
+      <span class="uxChoiceEnd">${esc(ch.duration)}</span>
+     </button>`
+    }).join('')}</div>
+    <small style="margin-top:8px">Sélectionnez un défi pour le tester, ou revenez à « Formats · 5 » pour une partie classique.</small>`
+
+  body=`<div class="cols" style="grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:24px">
+   <section class="panel">
+    <div class="uxTabs" role="group" aria-label="Formats ou défis">
+     <button type="button" data-a="setupCat 0" aria-pressed="${setupCat===0?'true':'false'}">Formats · 5</button>
+     <button type="button" data-a="setupCat 1" aria-pressed="${setupCat===1?'true':'false'}">Défis · 3${o.challenge?' (actif)':''}</button>
+    </div>
+    ${listHtml}
+   </section>
+   <aside class="panel uxSticky">
+    <div class="panelHelp">${infoBtn('formats','Comprendre les formats et la difficulté')}</div>
+    <h2 style="margin:0 0 8px">Difficulté</h2>
+    <div class="uxSeg" role="group" aria-label="Niveau de difficulté">${DIFF_KEYS.map(dk=>`<button type="button" data-a="pickDiff ${dk}" aria-pressed="${o.diff===dk?'true':'false'}">${esc(DIFFS[dk].name)}</button>`).join('')}</div>
+    <small style="margin-bottom:12px"><b>${esc(dInfo.name)} :</b> ${esc(dInfo.desc)}</small>
+    <div style="border-top:1px solid var(--border);padding-top:12px">
+     <div class="eyebrow">Contexte d’Astrée · ${o.scenario===-1?'Aléatoire':'Scénario '+(['A','B','C'][o.scenario])}</div>
+     <h3 style="margin:3px 0 4px">${esc(prev.title)}</h3>
+     <p style="margin:0 0 6px;font-size:.9rem;color:var(--ink-muted)">${esc(prev.desc)}</p>
+     ${prev.earlyElection?`<small class="bad" style="margin-bottom:6px">Élection rapprochée : ${remainingQuarters}\u00a0trimestres avant législatives.</small>`:''}
+     <details>
+      <summary>Indicateurs et répartition des sièges</summary>
+      <div class="miniStats" style="margin:6px 0 8px">
        <span><small>Inflation</small><b>${pct(prev.inflation)}</b></span>
        <span><small>Chômage</small><b>${pct(prev.unemployment)}</b></span>
        <span><small>Croissance</small><b>${pct(prev.growth)}</b></span>
        <span><small>Dette / PIB</small><b>${pct(prev.debt/5)}</b></span>
       </div>
-      <div class="eyebrow" style="margin-top:12px">Parlement issu du contexte · 100 sièges</div>
-      <div class="seatChips">${profiles.map((p,i)=>prev.seats[i]>0?`<span class="seatChip">${dot(p)}${p.tag} <b>${prev.seats[i]}</b></span>`:`<span class="seatChip muted">${dot(p)}${p.tag} 0</span>`).join('')}</div>
-     </div>
-     <div class="contextToggle" style="margin:10px 0">
-      ${btn('pickScene -1','Situation aléatoire (défaut)',o.scenario===-1?'primary':'soft')}
-      ${btn('toggleScenes','Choisir un contexte',o.scenario>=0||setupShowScenarios?'primary':'soft')}
-     </div>
-     ${(setupShowScenarios||o.scenario>=0)?`<div style="margin:8px 0">${field('scenario','Scénario de référence',scenarios.map((x,i)=>(['A','B','C'][i])+' · '+x[0]),Math.max(0,o.scenario))}</div>`:''}
-     ${o.scenario===-1?`<details><summary>Options avancées (tirage et graine)</summary><div class="seedBar" style="margin-top:8px">${input('seed','Numéro de tirage (graine)',o.seed,12,'number')}${btn('rerollSeed','Nouveau tirage','soft')}</div><small class="muted">À décisions égales, un même numéro reproduit exactement la situation de départ.</small></details>`:''}
-     ${actionsBar(btn('setupStep 2','Choisir mon parti →','primary wide large'))}
-    `,'Le contexte reste le même si vous revenez en arrière')
-   ),'setupgrid'
-  )
+      <div class="seatChips" style="margin-bottom:8px">${profiles.map((p,i)=>prev.seats[i]>0?`<span class="seatChip">${dot(p)}${p.tag} <b>${prev.seats[i]}</b></span>`:`<span class="seatChip muted">${dot(p)}${p.tag} 0</span>`).join('')}</div>
+     </details>
+     <button type="button" class="projLink" data-a="toggleScenes">${setupShowScenarios?'Masquer contexte et graine':'Choisir le contexte ou la graine →'}</button>
+     ${setupShowScenarios?`<div style="padding:8px 0 4px">
+      <div class="contextToggle" style="margin-bottom:8px">
+       ${btn('pickScene -1','Aléatoire (défaut)',o.scenario===-1?'primary':'soft')}
+       ${btn('pickScene 0','Scénario A',o.scenario===0?'primary':'soft')}
+       ${btn('pickScene 1','Scénario B',o.scenario===1?'primary':'soft')}
+       ${btn('pickScene 2','Scénario C',o.scenario===2?'primary':'soft')}
+      </div>
+      ${o.scenario===-1?`<div class="seedBar">${input('seed','Numéro de tirage (graine)',o.seed,12,'number')}${btn('rerollSeed','Nouveau tirage','soft')}</div>`:''}
+     </div>`:''}
+    </div>
+    <div class="uxShade"><b>${esc(activeName)}</b> · ${esc(activeDur)} · ${esc(dInfo.name)}</div>
+    ${btn('setupStep 2','Choisir mon parti →','primary wide large')}
+   </aside>
+  </div>`
  }else if(setupStep===2){
   const sel=profiles[o.me]||profiles[0]
   const cmp=setupCompareParty>=0&&setupCompareParty!==o.me?profiles[setupCompareParty]:null
   const startDiffLabel=seatsN=>seatsN>=20?'Position de tête':seatsN>=10?'Groupe pivot':seatsN>=5?'Petit groupe parlementaire':seatsN>0?'Non-inscrits (< 5 sièges)':'Hors Assemblée (0 siège)'
-  body=pairs(
-   panel('Choisissez une formation ou fondez un mouvement',`
-    <div class="contextToggle">
-     ${btn('founderMode 0','Reprendre un parti existant',!isFounder?'primary':'soft',o.mode===4?'Le format Percée démarre par une fondation à 0 siège.':'')}
-     ${btn('founderMode 1','Fonder un nouveau mouvement (0 siège)',isFounder?'primary':'soft')}
+  body=`<div class="cols" style="grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:24px">
+   <section class="panel">
+    <div class="panelHelp">${infoBtn('hemicycle','Sièges et majorité')}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-right:40px">
+     <h2 style="margin:0">${isFounder?'Fonder un mouvement':'Partis existants'}</h2>
+     ${!isFounder?btn('founderMode 1','Fonder un mouvement →','projLink'):btn('founderMode 0','← Partis existants','projLink',o.mode===4?'Le format Percée démarre par une fondation à 0 siège.':'')}
     </div>
-    <p class="muted" style="margin-top:6px"><b>Reprendre</b> hérite des sièges et alliances d’un parti. <b>Fonder</b> démarre à 0 siège avec une antenne régionale. <b>Scinder</b> reste possible en cours de partie.</p>
-    ${isFounder?`<div class="briefing"><h3>Mouvement émergent · 0 siège au départ</h3>
+    ${isFounder?`<div class="briefing" style="margin-top:12px"><h3>Mouvement émergent · 0 siège au départ</h3>
      <p>Vous démarrez hors Assemblée avec une implantation locale, <b>1\u00a0400 sympathisants</b> et <b>4,20\u00a0M\u00a0C</b>. Recrutez, portez des pétitions et répondez à la presse pour franchir le seuil national de 4\u00a0% aux législatives (${remainingQuarters}\u00a0trimestres).</p>
-     ${row('Ancrage initial',REGION_DATA[o.homeRegion].name)}
-     ${row('Soutiens et fonds','1\u00a0400 sympathisants · 4,20\u00a0M\u00a0C')}
-     ${row('Faisabilité','Accessible · sans vote en séance avant 4\u00a0%')}
-     ${field('homeRegion','Changer de région d’ancrage',REGION_DATA.map(r=>r.name+' · '+r.summary),o.homeRegion)}</div>`:
-    `<p class="muted">Les 100 sièges proviennent du dernier scrutin. Il faut <b>51 voix</b> pour investir un gouvernement et au moins <b>5 députés</b> pour former un groupe parlementaire.</p>
-    <div class="parties">${profiles.map((p,i)=>{
-     const st=prev.seats[i]
-     return `<button type="button" class="pick partyTint ${o.me===i?'chosen':''}" style="--party-color:${esc(p.color)}" data-a="pick ${i}">${portraitSvg('party_'+i,{size:46,accent:p.color,label:p.leader})}<span><b>${esc(p.name)}</b> <span class="orient">(${esc(p.orientation)})</span><small>${esc(p.leader)} · ${esc(p.distinctive||p.atypical)}</small></span><strong>${st}\u00a0siège${st>1?'s':''}</strong></button>`
+     ${field('homeRegion','Région d’ancrage',REGION_DATA.map(r=>r.name+' · '+r.summary),o.homeRegion)}</div>`:
+    `<div class="uxChoiceList">${profiles.map((p,i)=>{
+     const st=prev.seats[i],on=o.me===i
+     return `<button type="button" class="uxChoice" data-a="pick ${i}" aria-pressed="${on?'true':'false'}">
+      <span class="uxCircle" aria-hidden="true"></span>
+      <span class="uxChoiceGrow"><strong><i class="uxPip" style="--dot:${esc(p.color)}"></i>${esc(p.name)}</strong><small>${esc(p.orientation)} · ${esc(p.leader)}</small></span>
+      <span class="uxChoiceEnd">${st}\u00a0siège${st>1?'s':''}</span>
+     </button>`
     }).join('')}</div>
-    <label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:600;cursor:pointer"><input type="checkbox" data-k="expandedLandscape" ${o.expandedLandscape?'checked':''} style="width:20px;min-height:20px;margin:0"> <span>Paysage élargi (11 partis : ajouter Libertés publiques et Coopératives et métiers sans inventer de sièges)</span></label>`}
-   `,'Étape 2 / 3','','hemicycle'),
-   stack(
-    panel(isFounder?'Votre futur mouvement':sel.name+' ('+sel.orientation+')',isFounder?`
-     <p>À l’étape suivante, vérifiez votre cap et ajustez si vous le souhaitez votre nom, vos trois priorités et vos cinq axes (ou utilisez le questionnaire d’arbitrages).</p>
-     ${row('Sièges au départ','0 / 100 (hors Assemblée)')}
+    <label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:600;font-size:.88rem;cursor:pointer"><input type="checkbox" data-k="expandedLandscape" ${o.expandedLandscape?'checked':''} style="width:19px;min-height:19px;margin:0"> <span>Paysage élargi (11 partis : ajouter Libertés publiques et Coopératives et métiers, 100 sièges conservés)</span></label>`}
+   </section>
+   <aside class="panel uxSticky">
+    ${isFounder?`
+     <div class="eyebrow">Fondation · 0 siège</div>
+     <h2>Votre futur mouvement</h2>
+     <p>Définissez votre identité, votre parcours d’origine, vos trois priorités et vos cinq axes à l’étape suivante.</p>
      ${row('Région d’ancrage',REGION_DATA[o.homeRegion].name)}
+     ${row('Soutiens et fonds','1\u00a0400 sympathisants · 4,20\u00a0M\u00a0C')}
      ${row('Objectif','Franchir les 4\u00a0% nationaux')}
-     ${actionsBar(btn('setupStep 3','Définir identité et programme →','primary wide large'),btn('setupStep 1','← Retour au contexte','soft wide'))}
+     ${btn('setupStep 3','Identité et programme →','primary wide large')}
+     ${btn('setupStep 1','← Retour au format','text wide')}
     `:`
-     <div class="dossierHero partyTint" style="--party-color:${esc(sel.color)}">
-      ${portraitSvg('party_'+o.me,{size:82,accent:sel.color,label:sel.leader})}
-      <div style="flex:1;min-width:0">
-       <span class="chip">${esc(startDiffLabel(prev.seats[o.me]))}</span>
-       <h3>${esc(sel.leader)}</h3>
-       <small>${prev.seats[o.me]}\u00a0siège${prev.seats[o.me]>1?'s':''} sur 100 · ${esc(sel.line)}</small>
-       <div class="track" style="height:7px;margin-top:6px"><i style="width:${prev.seats[o.me]}%;--c:${esc(sel.color)}"></i></div>
+     <div class="eyebrow">${esc(sel.orientation)}</div>
+     <div style="display:flex;align-items:center;gap:12px;margin:4px 0 8px">
+      ${portraitSvg('party_'+o.me,{size:54,accent:sel.color,label:sel.leader})}
+      <div style="min-width:0">
+       <h2 style="margin:0">${esc(sel.name)}</h2>
+       <p style="margin:2px 0 0;font-size:.92rem">${esc(sel.leader)} · <b>${prev.seats[o.me]}\u00a0siège${prev.seats[o.me]>1?'s':''} sur 100</b></p>
       </div>
      </div>
-     <p style="margin:8px 0;font-size:.93rem">${esc(sel.distinctive||sel.atypical)}</p>
-     <div class="strongholdWrap">
-      <div>
-       <small><b>Électorat :</b> ${esc(sel.electorate)}</small>
-       <small><b>Priorités :</b> ${sel.goals.map(g=>areas[g]).join(' · ')}</small>
-       <small><b>Alliés possibles :</b> ${esc(sel.alliesHint)}</small>
-       <small><b>Lignes rouges :</b> ${esc(sel.redLines)}</small>
-      </div>
-      <div>${strongholdMiniMap(o.me)}<small style="text-align:center">Bastions régionaux</small></div>
+     <div class="track" style="height:7px;margin:6px 0"><i style="width:${prev.seats[o.me]}%;--c:${esc(sel.color)}"></i></div>
+     <small style="margin-bottom:10px">Il faut 51 voix pour investir le gouvernement (${esc(startDiffLabel(prev.seats[o.me]))}).</small>
+     <div style="border-top:1px solid var(--border);padding-top:10px;display:grid;gap:6px;margin-bottom:12px">
+      <div><b>Priorités</b><small>${sel.goals.map(g=>areas[g]).join(' · ')}</small></div>
+      <div><b>Alliés possibles</b><small>${esc(sel.alliesHint)}</small></div>
+      <div><b>Lignes rouges</b><small>${esc(sel.redLines)}</small></div>
      </div>
-     <div class="bipolarList">${sel.x.map((v,j)=>bipolarBar(j,v,null,sel.color,false)).join('')}</div>
+     ${btn('setupStep 3','Identité et programme →','primary wide large')}
+     ${btn('beginKeep','Garder cette ligne et jouer','text wide')}
+     <details style="margin-top:8px"><summary>Cinq axes et bastions régionaux</summary>
+      <p style="font-size:.86rem;margin:6px 0">${esc(sel.distinctive||sel.atypical)}</p>
+      <div style="display:flex;justify-content:center;margin:6px 0">${strongholdMiniMap(o.me)}</div>
+      <div class="bipolarList">${sel.x.map((v,j)=>bipolarBar(j,v,null,sel.color,false)).join('')}</div>
+     </details>
      <details ${cmp?'open':''}><summary>Comparer avec un autre parti</summary>
       ${field('compareParty','Second parti à comparer',['— Choisir —',...profiles.map((q,idx)=>q.name+' ('+prev.seats[idx]+' sièges)')],setupCompareParty+1)}
       ${cmp?`<div class="partyCompareGrid">
-       <div class="coalAbCard"><b>${esc(sel.name)}</b><small>${prev.seats[o.me]}\u00a0sièges · ${esc(startDiffLabel(prev.seats[o.me]))}</small><small>Priorités : ${sel.goals.map(g=>areas[g]).join(', ')}</small><small>Lignes rouges : ${esc(sel.redLines)}</small></div>
-       <div class="coalAbCard"><b>${esc(cmp.name)}</b><small>${prev.seats[setupCompareParty]}\u00a0sièges · ${esc(startDiffLabel(prev.seats[setupCompareParty]))}</small><small>Priorités : ${cmp.goals.map(g=>areas[g]).join(', ')}</small><small>Lignes rouges : ${esc(cmp.redLines)}</small></div>
+       <div class="coalAbCard"><b>${esc(sel.name)}</b><small>${prev.seats[o.me]}\u00a0sièges</small><small>${sel.goals.map(g=>areas[g]).join(', ')}</small></div>
+       <div class="coalAbCard"><b>${esc(cmp.name)}</b><small>${prev.seats[setupCompareParty]}\u00a0sièges</small><small>${cmp.goals.map(g=>areas[g]).join(', ')}</small></div>
       </div>`:''}
      </details>
-     ${actionsBar(btn('setupStep 3','Identité et programme →','primary wide large'),btn('beginKeep',ic('play')+'Garder cette ligne et jouer','soft wide'),btn('setupStep 1','← Retour au contexte','text wide'))}
-    `,'Fiche du parti')
-   ),'setupgrid'
-  )
+     ${btn('setupStep 1','← Changer de format','text wide')}
+    `}
+   </aside>
+  </div>`
  }else{
   const curPid=o.portraitId||(isFounder?'p01':'party_'+o.me)
   const curOrig=o.originId||'maire'
@@ -330,27 +379,6 @@ function setupScreen(){
   const at=atypicalProfileNote(curOrig,c.x)
   const showEditor=setupCustomize||isFounder
 
-  // Synthèse immédiate d'abord (Section 04.3 : Garder cette ligne et jouer / Personnaliser)
-  const summaryPanel=panel(isFounder?'Votre mouvement avant le départ':'Votre ligne de départ · '+esc(c.name),`
-   <div class="dossierHero partyTint" style="--party-color:${esc(c.color)}">
-    ${portraitSvg(curPid,{size:72,accent:c.color,label:c.leader})}
-    <div style="flex:1;min-width:0">
-     <h3 style="margin:0">${esc(c.leader)}</h3>
-     <small>${esc(c.name)} (${esc(c.tag)}) · ${esc(inferOrientation(c.x))}</small>
-     <small><b>Priorités :</b> ${c.goals.map(g=>areas[g]).join(' · ')}</small>
-    </div>
-   </div>
-   ${!isFounder?note(rupture>0?`<b>Écart avec la ligne héritée : ${fmt(rupture)}</b> · S’écarter du programme d’origine réduit la cohésion initiale et recalcule la confiance des autres partis.`:'<b>Fidèle à la ligne héritée (0,0 d’écart)</b> · Vous démarrez sans coût de rupture interne.',rupture>=1.8):note('Mouvement fondé à 0 siège en '+REGION_DATA[o.homeRegion].name+' · 1\u00a0400 sympathisants · 4,20\u00a0M\u00a0C.')}
-   ${at?`<div class="note atypicalNote"><span class="semPill is-warn">${esc(at.badge)}</span> ${esc(at.text)}</div>`:''}
-   ${actionsBar(
-    btn('begin',ic('play')+(isFounder?'Fonder et commencer':'Garder cette ligne et jouer'),'primary large'),
-    !isFounder?btn('toggleCustomize',showEditor?'Fermer la personnalisation':'Personnaliser','paper large'):'',
-    btn('setupStep 2','← Changer de parti','text')
-   )}
-   ${s?'<small style="margin-top:8px">Votre partie en cours sera protégée avant tout remplacement.</small>':''}
-  `,'Étape 3 / 3 · Identité et programme','','axes')
-
-  // Questionnaire 1 dilemme à la fois (banque de 12 cas) avec protection des axes manuels
   let quizHtml=''
   if(setupQuizMode){
    const doneAll=setupQuizStep>=qSet.length
@@ -389,25 +417,27 @@ function setupScreen(){
    }
   }
 
-  const customizePanel=showEditor?panel('Personnalisation du mouvement et du programme',`
-   <div class="contextToggle" style="margin-bottom:12px">
-    ${btn('setQuizMode 0','Réglage direct',!setupQuizMode?'primary':'soft')}
-    ${btn('setQuizMode 1','Questionnaire pas à pas ('+qSet.length+' dilemmes)',setupQuizMode?'primary':'soft')}
+  const editorHtml=showEditor?`<div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+    <h3 style="margin:0">${setupQuizMode?'Questionnaire ('+qSet.length+' dilemmes)':'Réglage direct des cinq axes'}</h3>
+    ${btn('setQuizMode '+(setupQuizMode?0:1),setupQuizMode?'← Réglage direct':'Les '+qSet.length+' dilemmes →','projLink')}
    </div>
    ${setupQuizMode?quizHtml:`
-    <div class="form two">
-     ${input('name','Nom du parti',c.name)}
-     ${input('tag','Sigle (5 car. max)',c.tag,5)}
-     ${input('leader','Dirigeant',c.leader)}
-     ${field('personal','Objectif personnel',['Aucun objectif fixe','Diriger le gouvernement','Remporter la présidence','Faire adopter deux textes','Obtenir mes premiers sièges (≥ 4 %)'],o.personal)}
-    </div>
-    ${isFounder?field('homeRegion','Région d’ancrage',REGION_DATA.map(r=>r.name),o.homeRegion):''}
-    <div class="form three">${c.goals.map((v,i)=>field('g'+i,'Priorité '+(i+1),areas,v)).join('')}</div>
-    <div class="eyebrow" style="margin-top:12px">Parcours d’origine</div>
-    <div class="originGrid">${ORIGINS.map(og=>`<button type="button" class="originBtn ${curOrig===og.id?'chosen':''}" data-a="pickOrigin ${og.id}"><b>${esc(og.name)}</b><small>${esc(og.tag)}</small></button>`).join('')}</div>
-    <p class="note" style="margin-top:6px"><b>${esc(origSpec.name)} :</b> ${esc(origSpec.desc)} <i>${esc(origSpec.bonus)}</i></p>
-    <details style="margin:10px 0"><summary>Portrait et couleur du parti</summary>
-     <div style="padding:10px 0">
+    <div class="axisStack">${axisInputs(c,'x',true)}</div>
+    <details style="margin-top:10px" ${isFounder?'open':''}><summary>Nom, dirigeant, priorités et objectif</summary>
+     <div class="form two" style="margin-top:8px">
+      ${input('name','Nom du parti',c.name,80)}
+      ${input('tag','Sigle (5 car. max)',c.tag,5)}
+      ${input('leader','Dirigeant',c.leader,80)}
+      ${field('personal','Objectif personnel',['Aucun objectif fixe','Diriger le gouvernement','Remporter la présidence','Faire adopter deux textes','Obtenir mes premiers sièges (≥ 4 %)'],o.personal)}
+     </div>
+     ${isFounder?field('homeRegion','Région d’ancrage',REGION_DATA.map(r=>r.name),o.homeRegion):''}
+     <div class="form three">${c.goals.map((v,i)=>field('g'+i,'Priorité '+(i+1),areas,v)).join('')}</div>
+    </details>
+    <details><summary>Parcours d’origine, portrait et couleur</summary>
+     <div style="padding:8px 0">
+      <div class="originGrid">${ORIGINS.map(og=>`<button type="button" class="originBtn ${curOrig===og.id?'chosen':''}" data-a="pickOrigin ${og.id}"><b>${esc(og.name)}</b><small>${esc(og.tag)}</small></button>`).join('')}</div>
+      <p class="note" style="margin:6px 0 10px"><b>${esc(origSpec.name)} :</b> ${esc(origSpec.desc)} <i>${esc(origSpec.bonus)}</i></p>
       <div class="form two" style="margin-bottom:8px">${input('color','Couleur du parti',c.color,7,'color')}</div>
       <div class="chipRow chipRail" style="margin-bottom:8px">
        ${btn('portraitFilter all','Tous (16)','chipBtn '+(portraitFilter==='all'?'on':''))}
@@ -417,17 +447,48 @@ function setupScreen(){
       <div class="portraitGrid">${shownPortraits.map(pt=>`<button type="button" class="portraitTile ${curPid===pt.id?'chosen':''}" data-a="pickPortrait ${pt.id}" aria-label="${esc(pt.name)}">${portraitSvg(pt.id,{size:50,accent:curPid===pt.id?c.color:'#80571e',label:pt.name})}<span>${esc(pt.name.split(' ')[0])}</span><small>${esc(pt.age)}</small></button>`).join('')}</div>
      </div>
     </details>
-    <div class="eyebrow" style="margin-top:14px">Positions sur les 5 axes (7 niveaux)</div>
-    <div class="axisStack">${axisInputs(c,'x',true)}</div>
-    ${actionsBar(btn('begin',ic('play')+'Commencer la partie','primary large'),!isFounder?btn('resetLine','Revenir à la ligne héritée','soft'):'')}
+    ${!isFounder?`<div style="margin-top:8px">${btn('resetLine','Revenir à la ligne héritée du parti','text')}</div>`:''}
    `}
-  `,'Personnalisation facultative'):''
+  </div>`:''
 
-  body=stack(summaryPanel,customizePanel)
+  const launchLbl=isFounder?'Fonder et commencer':showEditor?'Commencer la partie':'Garder cette ligne et jouer'
+  body=`<div class="cols" style="grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:24px">
+   <section class="panel">
+    <div class="panelHelp">${infoBtn('axes','Comprendre les cinq axes')}</div>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+     ${portraitSvg(curPid,{size:56,accent:c.color,label:c.leader})}
+     <div><h2 style="margin:0">${esc(c.name)}</h2><small>${esc(c.leader)} · ${esc(inferOrientation(c.x))}</small></div>
+    </div>
+    <div class="uxShade"><b>Priorités retenues :</b> ${c.goals.map(g=>areas[g]).join(' · ')}</div>
+    ${!isFounder?`<div class="uxChoiceList">
+     <button type="button" class="uxChoice" data-a="setCustomize 0" aria-pressed="${!showEditor?'true':'false'}">
+      <span class="uxCircle" aria-hidden="true"></span>
+      <span class="uxChoiceGrow"><strong>Garder la ligne du parti</strong><small>Commencez immédiatement avec le programme existant.</small></span>
+     </button>
+     <button type="button" class="uxChoice" data-a="setCustomize 1" aria-pressed="${showEditor?'true':'false'}">
+      <span class="uxCircle" aria-hidden="true"></span>
+      <span class="uxChoiceGrow"><strong>Personnaliser mon programme</strong><small>Réglez les cinq axes, l’identité ou répondez aux six dilemmes.</small></span>
+     </button>
+    </div>`:''}
+    ${editorHtml}
+   </section>
+   <aside class="panel uxSticky">
+    <div class="eyebrow">Votre départ</div>
+    <h2 style="margin:2px 0 10px">${esc(activeChal?activeChal.name:mInfo.name)}</h2>
+    ${row('Difficulté',esc(dInfo.name))}
+    ${row('Parti',esc(c.tag)+' · '+(isFounder?'0 siège':prev.seats[o.me]+'\u00a0sièges'))}
+    ${row('Programme',isFounder?'Mouvement fondé':showEditor?'Personnalisé':'Ligne du parti')}
+    ${!isFounder?note(rupture>0?`Écart avec la ligne héritée : <b>${fmt(rupture)}</b>. S’écarter du programme d’origine réduit la cohésion initiale et recalcule la confiance des autres partis.`:'Fidèle à la ligne héritée (0,0 d’écart) : aucun coût de rupture interne.',rupture>=1.8):note('Ancrage initial : '+REGION_DATA[o.homeRegion].name+' · 1\u00a0400 sympathisants · 4,20\u00a0M\u00a0C.')}
+    ${at?`<div class="note atypicalNote"><span class="semPill is-warn">${esc(at.badge)}</span> ${esc(at.text)}</div>`:''}
+    ${s?note('Votre partie en cours sera protégée avant tout remplacement.'):''}
+    ${btn(showEditor||isFounder?'begin':'beginKeep',ic('play')+launchLbl,'primary wide large')}
+    ${btn('setupStep 2','Changer de parti','text wide')}
+   </aside>
+  </div>`
  }
 
  return `<div class="setup"><header class="simple">${btn('home',crest()+'République','brand')}${toolsUI(true)}</header>
- <div class="wrap"><div class="heading"><div>${small('République d’Astrée · '+mInfo.name+' · '+dInfo.name)}<h1>Nouvelle partie</h1></div>${btn('home','Retour au menu','soft')}</div>
+ <div class="wrap"><div class="heading"><div><div class="eyebrow">Nouvelle partie · Étape ${setupStep} sur 3</div><h1 tabindex="-1">${stepTitles[setupStep-1]}</h1></div>${btn('home','Retour au menu','soft')}</div>
  ${stepper}${body}</div></div>`
 }
 
@@ -435,51 +496,54 @@ function turnButton(compact=false){
  const labels=compact
   ?{formation:'Former',action:'Clore',vote:you().seats?'Voter':'Séance',résultat:'Résultat',signature:'Signer',duel:'Duel',présidence:'Résultat',bilan:'Bilan',rapport:'Bilan'}
   :{formation:'Former un gouvernement',action:'Clore le trimestre',vote:you().seats?'Rejoindre le vote':'Observer la séance',résultat:'Voir le résultat',signature:'Promulgation',duel:'Second tour',présidence:'Présidentielle',bilan:'Bilan électoral',rapport:'Bilan trimestriel'}
- return btn(s.phase==='formation'?'deal':s.phase==='action'?'closeTurn':'page bureau',ic(s.phase==='action'?'time':'vote',compact?16:18)+labels[s.phase],compact?'primary compactTurn':'soft')
+ return btn(s.phase==='formation'?'deal':s.phase==='action'?'closeTurn':'page bureau',compact?ic(s.phase==='action'?'time':'vote',16)+labels[s.phase]:labels[s.phase],compact?'primary compactTurn':'uxCloseQ')
 }
 
 function header(){
- const p=you()
- const hasActiveBureauChoice=page==='bureau'&&(s.phase==='formation'||(typeof detectBudgetConflict==='function'&&!!detectBudgetConflict(s)?.hasConflict))
  return `<header class="gamebar"><div class="inside">
   ${btn('home',crest(34)+'<span class="brandTxt">République</span>','brand')}
-  <nav class="deskNav" aria-label="Navigation principale">${nav.map(([key,n])=>btn('page '+key,ic(key,18)+n,'navbtn '+(page===key?'on':''))).join('')}</nav>
-  <div class="mobQuick">${stage()?`<span class="mobAp" aria-label="${p.ap} points d’action">${p.ap}\u00a0PA</span>`:''}${(stage()&&!hasActiveBureauChoice)||page!=='bureau'?turnButton(true):''}</div>
+  <nav class="deskNav" aria-label="Navigation principale">${nav.map(([key,n])=>btn('page '+key,ic(key,18)+n,'navbtn '+(page===key?'on':''),'',page===key?'aria-current="page"':'')).join('')}</nav>
   ${toolsUI()}
  </div></header>`
 }
 
+function contextBar(){
+ const p=you(),sd=seasonDate(s.t),roleLabel=getPlayerTitle(s)
+ const paAria=`${p.ap} point${p.ap>1?'s':''} d’action restant${p.ap>1?'s':''}. Comprendre leur rôle`
+ return `<div class="uxContextBar"><div class="uxContextIn">
+  <div class="uxMetas">
+   <span><b>${sd.season}\u00a0${sd.year}</b> · ${sd.q}</span>
+   <span><i class="uxPip" style="--dot:${esc(p.color)}"></i>${esc(p.tag)} · ${p.seats}\u00a0siège${p.seats>1?'s':''}<span class="uxRoleHide"> · ${esc(roleLabel)}</span></span>
+   <span class="uxAux">Trésorerie ${fmt(p.money,2)}\u00a0M\u00a0C</span>
+  </div>
+  <div class="uxRes">
+   ${stage()?`<button type="button" class="uxPaBtn" data-a="info pa" aria-label="${paAria}" title="${paAria}"><span class="uxPaPips" aria-hidden="true">${[0,1,2].map(j=>'<i class="'+(p.ap>j?'full':'')+'"></i>').join('')}</span><span>${p.ap}\u00a0<span class="uxPaFull">point${p.ap>1?'s':''} d’action</span><span class="uxPaShort" aria-hidden="true">PA</span></span></button>`:''}
+   ${stage()||page!=='bureau'?turnButton(false):''}
+  </div>
+ </div></div>`
+}
+
 function mobileDock(){
- return `<nav class="mobileDock" aria-label="Navigation mobile">${nav.map(([key,full,short])=>`<button type="button" class="dockBtn ${page===key?'on':''}" data-a="page ${key}" aria-label="${full}">${ic(key,19)}<span>${short}</span></button>`).join('')}</nav>`
+ return `<nav class="mobileDock" aria-label="Navigation mobile">${nav.map(([key,full,short])=>`<button type="button" class="dockBtn ${page===key?'on':''}" data-a="page ${key}" aria-label="${full}" ${page===key?'aria-current="page"':''}>${ic(key,19)}<span>${short}</span></button>`).join('')}</nav>`
 }
 
 function feedbackStrip(){
  if(!stage())return ''
  const f=s.feedback
  if(!f||f.t!==s.t)return ''
- const isBureauConflict=page==='bureau'&&typeof detectBudgetConflict==='function'&&!!detectBudgetConflict(s)?.hasConflict
- const samePage=feedbackPage===page&&!isBureauConflict
- if(!samePage){
-  return `<div class="feedbackMini" role="status"><span><b>${esc(f.title)}</b> · ${esc(f.immediate)}</span>${btn('dismissFeedback','×','icon smallIcon')}</div>`
- }
- return `<div class="feedbackStrip" role="status">
-  <div class="fbHead"><strong>${ic('check',18)}<span>${esc(f.title)}</span></strong>${btn('dismissFeedback','×','icon smallIcon')}</div>
-  <div class="fbGrid">
-   <div><span class="fbTag now">Fait</span><p>${esc(f.immediate)}</p></div>
-   <div><span class="fbTag wait">À suivre</span><p>${esc(f.pending)}</p></div>
-   <div><span class="fbTag where">Où suivre</span><p>${esc(f.where)}</p></div>
-  </div>
+ // Ne jamais envahir un autre onglet (ex. Médias ou Courrier) avec la confirmation d'une action précédente
+ if(feedbackPage!==page)return ''
+ return `<div class="uxFeedback" role="status">
+  <p><b>${esc(f.title)}</b> — ${esc(f.immediate)}${f.pending?' <span>'+esc(f.pending)+'</span>':''}</p>
+  ${btn('dismissFeedback','×','icon smallIcon','','aria-label="Fermer ce message"')}
  </div>`
 }
 
 function layout(){
  const navHit=nav.find(a=>a[0]===page)||nav[0]
- const title=page==='bureau'&&!stage()?({duel:'Présidentielle',présidence:'Résultats présidentiels',bilan:'Législatives',rapport:'Fin du trimestre',vote:you().seats?'Séance publique':'Séance (observateur)',signature:'Présidence',résultat:'Résultat du vote'})[s.phase]:navHit[1]
- const p=you()
- const roleLabel=getPlayerTitle(s)
- const season=quarterSeason(s.t)
+ const title=page==='bureau'&&!stage()?({duel:'Présidentielle',présidence:'Résultats présidentiels',bilan:'Résultats législatifs',rapport:'Fin du trimestre',vote:you().seats?'Séance publique':'Séance (observateur)',signature:'Présidence',résultat:'Résultat du vote'})[s.phase]:navHit[1]
  const isEditorialBureau=page==='bureau'&&stage()
- const paText=s.t===s.start?p.ap+'\u00a0point'+(p.ap>1?'s':'')+' d’action (PA)':p.ap+'\u00a0PA'
+ const isGazette=page==='medias'&&sub===1
  const mainHtml=isEditorialBureau?desk()
   :page==='bureau'?procedure()
   :page==='country'?country()
@@ -487,13 +551,13 @@ function layout(){
   :page==='medias'?mediasView()
   :carriereView()
  const heroBand=isEditorialBureau&&typeof bureauHeroBand==='function'?bureauHeroBand():''
- const topHeading=isEditorialBureau?'':`<div class="heading"><div><div class="meta">${date(s.t)} · <span class="seasonTag">${esc(season.short)}</span><i></i>${modes[s.mode]} (${esc(DIFFS[diffKey(s.diff)].name)})<i></i>${partyName(s.me,true)} · ${p.seats}\u00a0siège${p.seats>1?'s':''} · <b>${esc(roleLabel)}</b></div><h1>${title}</h1></div><div class="right deskRight">${stage()?`<span class="actioncount" title="Points d’action restants ce trimestre"><span>${[0,1,2].map(j=>'<i class="'+(p.ap>j?'full':'')+'"></i>').join('')}</span>${paText}</span>`:''}${stage()||page!=='bureau'?turnButton():''}</div></div>`
- return header()+heroBand+`<div class="wrap ${heroBand?'hasHero':''} viewEnter">${topHeading}
+ const topHeading=isEditorialBureau||isGazette?'':`<div class="heading" style="margin-bottom:10px"><div><h1 tabindex="-1">${title}</h1></div></div>`
+ return header()+contextBar()+heroBand+`<div class="wrap ${heroBand?'hasHero':''} viewEnter">${topHeading}
  ${localError?note(localError,true):''}
  ${s.learn?lesson():''}
  ${feedbackStrip()}
  ${mainHtml}
- <footer><span>Astrée · ${fmt((s.demo?.residents||32000000)/1e6,2)}\u00a0M résidents (${fmt((s.demo?.voters||29800000)/1e6,2)}\u00a0M électeurs)</span><span>République · Graine #${s.config.seed}</span></footer></div>${mobileDock()}`
+ <footer><span>Astrée · ${fmt((s.demo?.residents||32000000)/1e6,2)}\u00a0M résidents (${fmt((s.demo?.voters||29800000)/1e6,2)}\u00a0M électeurs)</span><span>République · ${modes[s.mode]} (${esc(DIFFS[diffKey(s.diff)].name)}) · Graine #${s.config.seed}</span></footer></div>${mobileDock()}`
 }
 
 function lesson(){
@@ -511,7 +575,7 @@ function lesson(){
   cta=btn('deal','Négocier un accord')
  }else if(guide===2||(!s.queue.some(b=>b.actor===s.me)&&s.crisis&&s.crisis.answer===null)){
   text=`Le dossier prioritaire (« ${events.find(e=>e.id===s.crisis.id).title} ») attend votre décision. Vous pouvez aussi explorer les mesures au Parlement (1 point d’action).`
-  cta=btn('page pouvoir 1','Explorer les mesures')
+  cta=btn('openExplore','Explorer les mesures')
  }else{
   text='Quand vos arbitrages sont prêts, cliquez sur « Clore le trimestre » : les autres partis jouent à leur tour, puis les textes passent au vote.'
   cta=btn('closeTurn','Clore le trimestre')

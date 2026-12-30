@@ -1,7 +1,7 @@
 // Hémicycle SVG vivant V4 : 100 sièges colorés, infobulle au survol, seuils 51 & 67,
 // cartes pastel pour TOUS les partis + Simulateur de majorité interactif & projets recommandés.
 
-function chamber(splits=null,need67=false){
+function chamber(splits=null,need67=false,modeHeading=''){
  const ordered=[...s.parties].filter(p=>p.seats>0).sort((a,b)=>(a.x[0]*3+a.x[1]*1.5+a.x[3]*.7)-(b.x[0]*3+b.x[1]*1.5+b.x[3]*.7))
  const list=[]
  for(const p of ordered)for(let n=0;n<p.seats;n++)list.push(p.id)
@@ -21,12 +21,12 @@ function chamber(splits=null,need67=false){
   let color=party?.color||'#9aa4ab'
   let tip=party?`${party.name} (${party.tag}) · ${party.seats}\u00a0sièges`+(i===s.me?' · Votre groupe':' · Confiance '+Math.round(party.trust[s.me]??50)+'/100'):''
   if(splits){
-   if(z<splits.yes){color='#2d7a57';tip='Pour · '+splits.yes+'\u00a0voix'}
-   else if(z<splits.yes+splits.no){color='#b23b3b';tip='Contre · '+splits.no+'\u00a0voix'}
-   else if(z<100-splits.away){color='#b8761c';tip='Abstention · '+splits.abstain+'\u00a0voix'}
+   if(z<splits.yes){color='#146658';tip='Pour · '+splits.yes+'\u00a0voix'}
+   else if(z<splits.yes+splits.no){color='#98394a';tip='Contre · '+splits.no+'\u00a0voix'}
+   else if(z<100-splits.away){color='#80571e';tip='Abstention · '+splits.abstain+'\u00a0voix'}
    else{color='#9aa4ab';tip='Absent'}
   }
-  const stroke=i===s.me&&!splits?'#13263a':'#fffdf7'
+  const stroke=i===s.me&&!splits?'#10283f':'#fffef9'
   const sw=i===s.me&&!splits?1.8:.9
   return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7.1" fill="${color}" stroke="${stroke}" stroke-width="${sw}" ${splits?'':`data-a="profile ${i}" tabindex="0" role="button"`} data-htip="${esc(tip)}" aria-label="${esc(tip)}" style="--j:${pos++%22}"><title>${esc(tip)}</title></circle>`
  }).join('')
@@ -40,27 +40,36 @@ function chamber(splits=null,need67=false){
   return `<g pointer-events="none">
    <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${clr}" stroke-width="1.6" stroke-dasharray="4 3"/>
    <rect x="${(lx-25).toFixed(1)}" y="${(ly-9).toFixed(1)}" width="50" height="17" rx="8" fill="${clr}"/>
-   <text x="${lx.toFixed(1)}" y="${(ly+3).toFixed(1)}" text-anchor="middle" fill="#fffdf7" font-size="9.5" font-weight="700" font-family="DM,sans-serif">${lbl}</text>
+   <text x="${lx.toFixed(1)}" y="${(ly+3).toFixed(1)}" text-anchor="middle" fill="#fffef9" font-size="9.5" font-weight="700" font-family="DM,sans-serif">${lbl}</text>
   </g>`
  }
 
- const rings=[72,98,124,150,176].map(r=>`<path d="M${cx-r},${cy} A${r},${r} 0 0 1 ${cx+r},${cy}" fill="none" stroke="#13263a" stroke-opacity=".08" stroke-width="1"/>`).join('')
- const tribune=`<path d="M${cx-44},${cy} A44,44 0 0 1 ${cx+44},${cy} Z" fill="#efe8da" stroke="#b89143" stroke-width="1.4"/>`
+ const rings=[72,98,124,150,176].map(r=>`<path d="M${cx-r},${cy} A${r},${r} 0 0 1 ${cx+r},${cy}" fill="none" stroke="#10283f" stroke-opacity=".08" stroke-width="1"/>`).join('')
+ const tribune=`<path d="M${cx-44},${cy} A44,44 0 0 1 ${cx+44},${cy} Z" fill="#edeae0" stroke="#80571e" stroke-width="1.4"/>`
  const centerBig=splits?splits.yes:you().seats
  const centerSub=splits?(need67?'pour (67 req.)':'pour · maj. 51'):'vos sièges'
+ const headingLabel=modeHeading||(splits?'Projection de vote':'Répartition des sièges')
  const legendVote=splits
-  ?`<div class="hemiVoteLegend"><span><i style="background:#2d7a57"></i>Pour (${splits.yes})</span><span><i style="background:#b23b3b"></i>Contre (${splits.no})</span><span><i style="background:#b8761c"></i>Abst. (${splits.abstain})</span><span><i style="background:#9aa4ab"></i>Absents (${splits.away||0})</span></div>`
+  ?`<div class="uxVoteCount" style="margin-top:8px">
+     <div><span class="good">${splits.yes}</span>Pour</div>
+     <div><span class="bad">${splits.no}</span>Contre</div>
+     <div><span class="muted">${splits.abstain}</span>Abst.${splits.away?' · '+splits.away+' abs.':''}</div>
+    </div>
+    <div class="uxVoteBar" aria-hidden="true"><i class="vYes" style="width:${splits.yes}%"></i><i class="vNo" style="width:${splits.no}%"></i><i class="vAbs" style="width:${splits.abstain}%"></i></div>`
   :`<div class="hemiThresholds"><span><b>51\u00a0voix</b> · Majorité / investiture</span><span><b>67\u00a0voix</b> · Révision constitutionnelle</span></div>`
 
- return `<div class="chamberWrap"><div id="hemiTip" class="hemiTip">Survolez un siège pour inspecter le groupe · Cliquez pour ouvrir sa fiche</div><div class="chamber ${splits?'reveal':''}">
-  <svg viewBox="0 0 420 222" role="img" aria-label="Hémicycle de 100 sièges, seuils à 51 et 67 voix">
-   ${rings}${tribune}
-   ${marker(51,'51 · Maj.','#b89143')}
-   ${marker(67,'67 · Const.','#b23b3b')}
-   ${dots}
-  </svg>
-  <div class="chamberCenter"><b>${centerBig}</b><small>${centerSub}</small></div>
- </div>${legendVote}</div>`
+ return `<div class="chamberWrap">
+  <div class="eyebrow" style="margin-bottom:4px">${esc(headingLabel)}</div>
+  <div id="hemiTip" class="hemiTip">Survolez un siège pour inspecter le groupe · Cliquez pour ouvrir sa fiche</div>
+  <div class="chamber ${splits?'reveal':''}">
+   <svg viewBox="0 0 420 222" role="img" aria-label="${esc(headingLabel)} · 100 sièges, seuils à 51 et 67 voix">
+    ${rings}${tribune}
+    ${marker(51,'51 · Maj.','#80571e')}
+    ${marker(67,'67 · Const.','#98394a')}
+    ${dots}
+   </svg>
+   <div class="chamberCenter"><b>${centerBig}</b><small>${centerSub}</small></div>
+  </div>${legendVote}</div>`
 }
 
 function seatPanel(){
